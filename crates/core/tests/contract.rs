@@ -92,6 +92,7 @@ fn data_shapes() {
         .upsert_snippet("my address", "Example Street 1")
         .unwrap();
     store.record_usage(3, 1000, "Mail", "email", 900).unwrap();
+    store.add_suggestion("Priya", "Pria").unwrap();
     let h: Vec<HistoryEntry> = store.history(None, 1, 0).unwrap();
     let d: Vec<DictionaryEntry> = store.dictionary().unwrap();
     let s: Vec<SnippetEntry> = store.snippets().unwrap();
@@ -99,6 +100,7 @@ fn data_shapes() {
         "history_entry": shape(&serde_json::to_value(&h[0]).unwrap()),
         "dictionary_entry": shape(&serde_json::to_value(&d[0]).unwrap()),
         "snippet": shape(&serde_json::to_value(&s[0]).unwrap()),
+        "dictionary_suggestion": shape(&serde_json::to_value(&store.suggestions().unwrap()[0]).unwrap()),
         "stats": shape(&serde_json::to_value(store.stats().unwrap()).unwrap()),
     });
     snapshot("data-shapes.json", &pretty(&v));

@@ -209,6 +209,20 @@ const handlers: Record<string, (a: Args) => unknown> = {
     if (i >= 0) fx.dictionary.splice(i, 1);
     return null;
   },
+  get_dictionary_suggestions: () => structuredClone(fx.suggestions),
+  accept_dictionary_suggestion: (a) => {
+    const i = fx.suggestions.findIndex((e) => e.id === a.id);
+    if (i < 0) throw "This suggestion is no longer pending.";
+    const [sg] = fx.suggestions.splice(i, 1);
+    const id = nextId++;
+    fx.dictionary.push({ id, term: sg.term, heard_as: sg.heard_as, created_at: new Date().toISOString() });
+    return id;
+  },
+  dismiss_dictionary_suggestion: (a) => {
+    const i = fx.suggestions.findIndex((e) => e.id === a.id);
+    if (i >= 0) fx.suggestions.splice(i, 1);
+    return null;
+  },
   import_dictionary: () => 3,
   export_dictionary: () => fx.dictionary.length,
   get_snippets: () => structuredClone(fx.snippets),
@@ -260,6 +274,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
   reset_all: () => {
     fx.history.splice(0);
     fx.dictionary.splice(0);
+    fx.suggestions.splice(0);
     fx.snippets.splice(0);
     fx.settings.onboarding_done = false;
     return null;

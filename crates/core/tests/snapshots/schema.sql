@@ -18,6 +18,14 @@ CREATE TABLE dictionary (
         created_at TEXT NOT NULL,
         UNIQUE(term, heard_as)
     );
+CREATE TABLE dictionary_suggestions (
+        id INTEGER PRIMARY KEY,
+        term TEXT NOT NULL,
+        heard_as TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        dismissed INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(term, heard_as)
+    );
 CREATE TABLE history (
         id INTEGER PRIMARY KEY,
         created_at TEXT NOT NULL,

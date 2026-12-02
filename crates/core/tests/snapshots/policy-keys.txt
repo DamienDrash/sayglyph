@@ -5,8 +5,10 @@ AuditLog
 BlockedApps
 CleanupLevel
 CommandModeEnabled
+ContextFromField
 ContextFromSelection
 HistoryEnabled
 Language
+LearnFromCorrections
 MaxHistoryRetentionDays
 Organization

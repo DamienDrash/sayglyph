@@ -72,9 +72,11 @@
     "BlockedApps": "null",
     "CleanupLevel": "null",
     "CommandModeEnabled": "null",
+    "ContextFromField": "null",
     "ContextFromSelection": "null",
     "HistoryEnabled": "null",
     "Language": "null",
+    "LearnFromCorrections": "null",
     "MaxHistoryRetentionDays": "null",
     "Organization": "null"
   },
@@ -88,6 +90,7 @@
       "app_categories": {},
       "cleanup": "string",
       "command_mode": "bool",
+      "context_from_field": "bool",
       "context_from_selection": "bool",
       "hands_free_double_tap": "bool",
       "history": "bool",
@@ -96,6 +99,7 @@
       "insert": "string",
       "language": "string",
       "launch_at_login": "bool",
+      "learn_from_corrections": "bool",
       "llm": {
         "kind": "string",
         "model": "string"

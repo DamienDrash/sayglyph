@@ -345,6 +345,12 @@
       "description": "Permission identifier",
       "oneOf": [
         {
+          "description": "Enables the accept_dictionary_suggestion command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-accept-dictionary-suggestion",
+          "markdownDescription": "Enables the accept_dictionary_suggestion command without any pre-configured scope."
+        },
+        {
           "description": "Enables the add_dictionary command without any pre-configured scope.",
           "type": "string",
           "const": "allow-add-dictionary",
@@ -405,6 +411,12 @@
           "markdownDescription": "Enables the delete_snippet command without any pre-configured scope."
         },
         {
+          "description": "Enables the dismiss_dictionary_suggestion command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-dismiss-dictionary-suggestion",
+          "markdownDescription": "Enables the dismiss_dictionary_suggestion command without any pre-configured scope."
+        },
+        {
           "description": "Enables the download_model command without any pre-configured scope.",
           "type": "string",
           "const": "allow-download-model",
@@ -439,6 +451,12 @@
           "type": "string",
           "const": "allow-get-dictionary",
           "markdownDescription": "Enables the get_dictionary command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the get_dictionary_suggestions command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-get-dictionary-suggestions",
+          "markdownDescription": "Enables the get_dictionary_suggestions command without any pre-configured scope."
         },
         {
           "description": "Enables the get_history command without any pre-configured scope.",
@@ -579,6 +597,12 @@
           "markdownDescription": "Enables the transcribe_file command without any pre-configured scope."
         },
         {
+          "description": "Denies the accept_dictionary_suggestion command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-accept-dictionary-suggestion",
+          "markdownDescription": "Denies the accept_dictionary_suggestion command without any pre-configured scope."
+        },
+        {
           "description": "Denies the add_dictionary command without any pre-configured scope.",
           "type": "string",
           "const": "deny-add-dictionary",
@@ -639,6 +663,12 @@
           "markdownDescription": "Denies the delete_snippet command without any pre-configured scope."
         },
         {
+          "description": "Denies the dismiss_dictionary_suggestion command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-dismiss-dictionary-suggestion",
+          "markdownDescription": "Denies the dismiss_dictionary_suggestion command without any pre-configured scope."
+        },
+        {
           "description": "Denies the download_model command without any pre-configured scope.",
           "type": "string",
           "const": "deny-download-model",
@@ -673,6 +703,12 @@
           "type": "string",
           "const": "deny-get-dictionary",
           "markdownDescription": "Denies the get_dictionary command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the get_dictionary_suggestions command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-get-dictionary-suggestions",
+          "markdownDescription": "Denies the get_dictionary_suggestions command without any pre-configured scope."
         },
         {
           "description": "Denies the get_history command without any pre-configured scope.",

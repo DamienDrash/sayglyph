@@ -73,6 +73,10 @@ fn database_of_0_2_0_opens_with_all_data() {
     assert_eq!(stats.total_dictations, 2);
     assert_eq!(stats.apps[0].name, "Slack");
 
+    // Tables added after 0.2.0 exist and work.
+    assert!(store.suggestions().unwrap().is_empty());
+    assert!(store.add_suggestion("Priya", "Pria").unwrap().is_some());
+
     // It stays writable and readable after the upgrade.
     store.add_dictionary("Ferris", None).unwrap();
     drop(store);

@@ -15,6 +15,7 @@ use serde_json::json;
 use crate::audio::Recorder;
 use crate::context::{self, AppInfo};
 use crate::hotkey::KeyEvent;
+use crate::learn::{self, Correction, Step};
 use crate::llm::Llm;
 use crate::pipeline;
 use crate::policy::{Effective, Policy};
@@ -22,7 +23,7 @@ use crate::settings::{CleanupLevel, Settings};
 use crate::sounds::{self, Cue};
 use crate::store::{HistoryEntry, Store};
 use crate::stt::{self, Transcriber};
-use crate::{audit, insert, prompt, text};
+use crate::{audit, hints, insert, prompt, text};
 
 /// Second press within this time after a short tap starts hands-free mode.
 const DOUBLE_TAP: Duration = Duration::from_millis(400);
@@ -217,6 +218,8 @@ fn merge_unlocked(current: Settings, mut new: Settings, locked: &[&str]) -> Sett
             "language" => new.language = current.language.clone(),
             "command_mode" => new.command_mode = current.command_mode,
             "context_from_selection" => new.context_from_selection = current.context_from_selection,
+            "learn_from_corrections" => new.learn_from_corrections = current.learn_from_corrections,
+            "context_from_field" => new.context_from_field = current.context_from_field,
             "llm" => new.llm = current.llm.clone(),
             "speech_model" => new.speech_model = current.speech_model.clone(),
             _ => {}
@@ -307,6 +310,9 @@ struct Recording {
     /// Set after a short tap: waiting whether a second tap follows.
     tap_released: Option<Instant>,
     app: AppInfo,
+    /// Names and terms near the caret, read when the recording started
+    /// (hints from the field, opt-in). In memory only.
+    context_terms: Vec<String>,
 }
 
 struct Worker {
@@ -321,6 +327,8 @@ struct Worker {
     /// Raw transcript of the last dictation (not command mode), kept in
     /// memory so it works with the history switched off.
     last_raw: Option<String>,
+    /// The last dictation, watched for a correction (learning dictionary).
+    watch: Option<learn::Watch>,
 }
 
 impl Worker {
@@ -335,6 +343,7 @@ impl Worker {
             rec: None,
             last_text: None,
             last_raw: None,
+            watch: None,
         }
     }
 
@@ -426,9 +435,12 @@ impl Worker {
         self.load_models();
         let mut last_level = Instant::now();
         let mut last_purge = Instant::now();
+        let mut last_watch = Instant::now();
         loop {
             let timeout = if self.rec.is_some() {
                 LEVEL_EVERY
+            } else if self.watch.is_some() {
+                learn::POLL_EVERY
             } else {
                 Duration::from_secs(30)
             };
@@ -444,6 +456,13 @@ impl Worker {
                     level: self.recorder.level.get(),
                     seconds: self.recorder.seconds(),
                 });
+            }
+            if self.rec.is_none()
+                && self.watch.is_some()
+                && last_watch.elapsed() >= learn::POLL_EVERY
+            {
+                last_watch = Instant::now();
+                self.poll_watch();
             }
             if self.rec.is_none() {
                 self.llm.unload_if_idle(LLM_IDLE_UNLOAD);
@@ -677,6 +696,8 @@ impl Worker {
             return;
         }
         let s = self.settings();
+        // A new dictation ends the watch on the previous one.
+        self.watch = None;
         let app = context::frontmost_app();
         if self.refuse_blocked_app(&app, "start") {
             if s.sounds {
@@ -701,14 +722,114 @@ impl Worker {
         if s.sounds {
             sounds::play(Cue::Start);
         }
+        // Read while the person speaks, so it adds no wait afterwards.
+        let context_terms = if mode == Mode::Dictate {
+            self.field_hints(&app, &s)
+        } else {
+            Vec::new()
+        };
         self.rec = Some(Recording {
             mode,
             hands_free,
             started: Instant::now(),
             tap_released: None,
             app,
+            context_terms,
         });
         self.phase(Phase::Recording { mode, hands_free });
+    }
+
+    /// Whether the focused field of `app` may be read now: the platform can,
+    /// the app is identified and not blocked by the organisation, and no
+    /// password field or locked screen has the input.
+    fn field_readable(&self, app: &AppInfo) -> bool {
+        context::FIELD_READABLE
+            && app.bundle_id.is_some()
+            && !self.shared.policy.app_blocked(app.bundle_id.as_deref())
+            && !context::secure_input_active()
+    }
+
+    /// Names and terms before the caret, if hints from the field are on.
+    /// The text itself is dropped here; only capped single terms remain.
+    fn field_hints(&self, app: &AppInfo, s: &Settings) -> Vec<String> {
+        if !s.context_from_field || !self.field_readable(app) {
+            return Vec::new();
+        }
+        let Some(text) = context::text_before_caret(hints::CONTEXT_CHARS) else {
+            return Vec::new();
+        };
+        let language = (s.language != "auto").then_some(s.language.as_str());
+        hints::extract_terms(&text, language)
+    }
+
+    /// Starts watching the field that just received `text` for a correction.
+    fn start_watch(&mut self, text: &str, s: &Settings) {
+        self.watch = None;
+        if !s.learn_from_corrections || self.shared.store.lock().unwrap().is_none() {
+            return;
+        }
+        let app = context::frontmost_app();
+        if self.field_readable(&app) {
+            self.watch = Some(learn::Watch::new(
+                text,
+                app.bundle_id.as_deref(),
+                Instant::now(),
+            ));
+        }
+    }
+
+    fn poll_watch(&mut self) {
+        if self.watch.is_none() {
+            return;
+        }
+        if !self.settings().learn_from_corrections {
+            self.watch = None;
+            return;
+        }
+        let app = context::frontmost_app();
+        let value = if self.field_readable(&app) {
+            context::focused_text(learn::MAX_FIELD_CHARS)
+        } else {
+            None
+        };
+        let Some(watch) = self.watch.as_mut() else {
+            return;
+        };
+        match watch.observe(Instant::now(), app.bundle_id.as_deref(), value.as_deref()) {
+            Step::Continue => {}
+            Step::Done(found) => {
+                self.watch = None;
+                if let Some(c) = found {
+                    self.propose(&c);
+                }
+            }
+        }
+    }
+
+    /// Records a proposed dictionary entry and tells the person. Never adds
+    /// it: that takes their consent (Dictionary → Suggestions).
+    fn propose(&self, c: &Correction) {
+        let id = self
+            .shared
+            .store
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|st| st.add_suggestion(&c.written, &c.heard).ok().flatten());
+        if id.is_none() {
+            return;
+        }
+        self.notice_with(
+            NoticeLevel::Info,
+            "dictionary_suggestion",
+            format!(
+                "You corrected \"{}\" to \"{}\". Add it to the dictionary? See Dictionary → Suggestions.",
+                c.heard, c.written
+            ),
+            Some(format!("{} → {}", c.heard, c.written)),
+        );
+        // Metadata only: never the words.
+        audit::log("dictionary_suggested", json!({}));
     }
 
     /// The organisation's `BlockedApps`: tells the user and writes an audit
@@ -824,7 +945,10 @@ impl Worker {
             samples,
             &stt::Options {
                 language: (s.language != "auto").then(|| s.language.clone()),
-                vocabulary: pipeline::vocabulary(&dictionary),
+                vocabulary: hints::stt_vocabulary(
+                    &pipeline::vocabulary(&dictionary),
+                    &rec.context_terms,
+                ),
             },
         )?;
         let stt_ms = t0.elapsed().as_millis() as u32;
@@ -847,6 +971,7 @@ impl Worker {
                         app_name: rec.app.name.as_deref(),
                         dictionary: &dictionary,
                         snippets: &snippets,
+                        context_terms: &rec.context_terms,
                     },
                     &mut |m| llm.complete(&provider, m, 1024),
                 );
@@ -904,6 +1029,9 @@ impl Worker {
                 false
             }
         };
+        if inserted && rec.mode == Mode::Dictate {
+            self.start_watch(&final_text, s);
+        }
         let words = text::word_count(&final_text);
         let app_label = rec.app.name.clone().unwrap_or_else(|| "Unknown".into());
         let mut history_id = None;
@@ -1012,6 +1140,7 @@ pub fn transcribe_file(
             app_name: None,
             dictionary: &dictionary,
             snippets: &snippets,
+            context_terms: &[],
         },
         &mut |m| llm.complete(&provider, m, 4096),
     );

@@ -329,7 +329,17 @@
     "listTitle": "Palabras",
     "filter": "Filtrar palabras",
     "added_on": "Añadida",
-    "spellingOnly": "solo grafía"
+    "spellingOnly": "solo grafía",
+    "suggestions": {
+      "title": "Sugerencias",
+      "lead": "De palabras que corregiste justo después de dictar. No se añade nada al diccionario hasta que lo aceptes.",
+      "becomes": "se convierte en",
+      "accept": "Añadir",
+      "dismiss": "Descartar",
+      "acceptAria": "Añadir {heard} → {term} al diccionario",
+      "dismissAria": "Descartar la sugerencia {heard} → {term}",
+      "dismissed": "Sugerencia para {term} descartada."
+    }
   },
   "snippets": {
     "title": "Fragmentos",
@@ -611,6 +621,10 @@
       "forever": "Hasta que los borre",
       "selection": "Leer el texto seleccionado en modo comando",
       "selectionText": "El modo comando lee el texto que seleccionaste para reescribirlo. Nunca se guarda.",
+      "learn": "Sugerir entradas del diccionario a partir de correcciones",
+      "learnText": "Si corriges una palabra dictada en menos de un minuto, Sayglyph compara el campo con lo que insertó y sugiere una entrada del diccionario. No se añade nada sin ti; nunca se leen campos de contraseña ni apps bloqueadas.",
+      "fieldContext": "Usar nombres del campo en el que dictas",
+      "fieldContextText": "Al empezar a dictar, Sayglyph lee el texto antes del cursor y pasa sus nombres y términos al reconocimiento y a la limpieza como pistas de ortografía. Nunca se guarda; nunca se lee de campos de contraseña ni de apps bloqueadas.",
       "audit": "Registro de auditoría",
       "auditText": "Un registro local de eventos como descargas de modelos y cambios de ajustes; nunca texto dictado.",
       "auditForced": "Exigido por tu organización. Registra eventos, nunca texto dictado.",
@@ -861,7 +875,8 @@
     "dictation_failed": "El dictado falló: {detail}",
     "copied_instead": "No se pudo insertar el texto, así que se copió al portapapeles. Pégalo con ⌘V.",
     "cleanup_unavailable": "El modelo de pulido no pudo iniciarse; por ahora el pulido solo usa reglas. ({detail})",
-    "app_blocked": "Tu organización no permite dictar en {detail}."
+    "app_blocked": "Tu organización no permite dictar en {detail}.",
+    "dictionary_suggestion": "Corregiste {detail}. ¿Añadirlo al diccionario? Mira Diccionario → Sugerencias."
   },
   "pc": {
     "nav": {
@@ -1008,6 +1023,10 @@
       "permissions": {
         "lead": "Tu escritorio pregunta una vez por cada uno. Puedes retirarlos en sus ajustes de privacidad o de apps.",
         "openSettings": "Volver a preguntar"
+      },
+      "privacy": {
+        "learnText": "No disponible en Linux: aquí Sayglyph no puede leer los campos de texto de otras apps.",
+        "fieldContextText": "No disponible en Linux: aquí Sayglyph no puede leer los campos de texto de otras apps."
       }
     }
   }

@@ -158,6 +158,13 @@ pub struct Settings {
     pub history_retention_days: u32,
     /// Opt-in: read the selected text of the focused app for command mode.
     pub context_from_selection: bool,
+    /// Learning dictionary: after inserting, watch the focused field for a
+    /// minute and propose a dictionary entry when a word is corrected. Only
+    /// proposes; nothing is added without the person's consent.
+    pub learn_from_corrections: bool,
+    /// Opt-in: read the text before the caret in the focused field and use
+    /// names and terms from it as spelling hints. Never stored.
+    pub context_from_field: bool,
     pub launch_at_login: bool,
     /// "system" or one of [`UI_LANGUAGES`].
     pub ui_language: String,
@@ -201,6 +208,8 @@ impl Default for Settings {
             history: true,
             history_retention_days: 30,
             context_from_selection: true,
+            learn_from_corrections: true,
+            context_from_field: false,
             launch_at_login: false,
             ui_language: "system".into(),
             onboarding_done: false,

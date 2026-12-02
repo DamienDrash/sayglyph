@@ -2,6 +2,7 @@
   "app_categories": {},
   "cleanup": "full",
   "command_mode": true,
+  "context_from_field": false,
   "context_from_selection": true,
   "hands_free_double_tap": true,
   "history": true,
@@ -10,6 +11,7 @@
   "insert": "paste",
   "language": "auto",
   "launch_at_login": false,
+  "learn_from_corrections": true,
   "llm": {
     "kind": "builtin",
     "model": "qwen3-4b"

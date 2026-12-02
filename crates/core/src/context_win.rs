@@ -1,7 +1,8 @@
 //! Windows: the foreground app (its executable name stands in for the
 //! bundle id), the locked or secure desktop, and the focused element through
-//! UI Automation: password fields (`IsPassword`), the selected text and the
-//! character before the caret.
+//! UI Automation: password fields (`IsPassword`), the selected text, the
+//! character before the caret and the text of the focused field (learning
+//! dictionary, hints from the field).
 
 use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::System::Com::{
@@ -16,8 +17,8 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{
     CUIAutomation, IUIAutomation, IUIAutomation2, IUIAutomationTextPattern, IUIAutomationTextRange,
-    TextPatternRangeEndpoint_End, TextPatternRangeEndpoint_Start, TextUnit_Character,
-    UIA_TextPatternId,
+    IUIAutomationValuePattern, TextPatternRangeEndpoint_End, TextPatternRangeEndpoint_Start,
+    TextUnit_Character, UIA_TextPatternId, UIA_ValuePatternId,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GW_OWNER, GWL_EXSTYLE, GetForegroundWindow, GetWindow, GetWindowLongW,
@@ -225,6 +226,56 @@ pub fn insert_via_accessibility(_: &str) -> bool {
 
 pub fn focused_value() -> Option<String> {
     None
+}
+
+/// Text of the focused field for the learning dictionary: `None` for a
+/// password field, without text, or above `max_chars`. Text pattern first
+/// (rich edits, browsers), value pattern for simple edit controls.
+pub fn focused_text(max_chars: usize) -> Option<String> {
+    let limit = i32::try_from(max_chars.saturating_add(1)).unwrap_or(i32::MAX);
+    with_focused(|el| {
+        // Unknown counts as a password field.
+        let password = unsafe { el.CurrentIsPassword() }.ok();
+        if password.is_none_or(|b| b.as_bool()) {
+            return None;
+        }
+        let text = unsafe { el.GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId) }
+            .ok()
+            .and_then(|p| unsafe { p.DocumentRange() }.ok())
+            .and_then(|r| unsafe { r.GetText(limit) }.ok())
+            .map(|b| b.to_string())
+            .or_else(|| {
+                unsafe { el.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId) }
+                    .ok()
+                    .and_then(|p| unsafe { p.CurrentValue() }.ok())
+                    .map(|b| b.to_string())
+            })?;
+        (text.encode_utf16().count() <= max_chars).then_some(text)
+    })
+}
+
+/// Up to `max_chars` characters before the caret (start of the selection)
+/// in the focused field, for hints. `None` in a password field.
+pub fn text_before_caret(max_chars: usize) -> Option<String> {
+    let sel = selection()?;
+    let r = unsafe { sel.Clone() }.ok()?;
+    unsafe {
+        r.MoveEndpointByRange(
+            TextPatternRangeEndpoint_End,
+            &sel,
+            TextPatternRangeEndpoint_Start,
+        )
+    }
+    .ok()?;
+    let count = i32::try_from(max_chars).unwrap_or(i32::MAX);
+    let moved =
+        unsafe { r.MoveEndpointByUnit(TextPatternRangeEndpoint_Start, TextUnit_Character, -count) }
+            .ok()?;
+    if moved == 0 {
+        return None;
+    }
+    let text = unsafe { r.GetText(count) }.ok()?.to_string();
+    (!text.is_empty()).then_some(text)
 }
 
 /// "Let desktop apps access your microphone" and the switches above it:

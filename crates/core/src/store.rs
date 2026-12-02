@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 /// Schema steps, oldest first: step `i` takes the database from
 /// `user_version` `i` to `i + 1`. Never edit a released step; add one.
 /// Sayglyph 0.2.x writes version 1.
-const MIGRATIONS: &[&str] = &[SCHEMA_V1];
+const MIGRATIONS: &[&str] = &[SCHEMA_V1, SCHEMA_V2];
 
 /// The schema version this build writes (`PRAGMA user_version`).
 pub const SCHEMA_VERSION: i32 = MIGRATIONS.len() as i32;
@@ -67,6 +67,21 @@ const SCHEMA_V1: &str = "
         total_ms INTEGER NOT NULL
     );";
 
+/// Learning dictionary: proposals from corrections. Dismissed ones stay
+/// (dismissed = 1) so they are not proposed again.
+const SCHEMA_V2: &str = "
+    CREATE TABLE dictionary_suggestions (
+        id INTEGER PRIMARY KEY,
+        term TEXT NOT NULL,
+        heard_as TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        dismissed INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(term, heard_as)
+    );";
+
+/// Pending dictionary suggestions kept at most; older ones are dropped.
+const MAX_SUGGESTIONS: i64 = 50;
+
 pub struct Store {
     conn: Connection,
 }
@@ -97,6 +112,16 @@ pub struct DictionaryEntry {
     pub term: String,
     /// Optional misrecognised spelling that is replaced by `term`.
     pub heard_as: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// A dictionary entry Sayglyph proposes after the person corrected a
+/// dictated word (learning dictionary). Added only when accepted.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DictionarySuggestion {
+    pub id: i64,
+    pub term: String,
+    pub heard_as: String,
     pub created_at: DateTime<Utc>,
 }
 
@@ -490,6 +515,92 @@ impl Store {
             > 0)
     }
 
+    // ---- dictionary suggestions (learning dictionary) ----
+
+    /// Records a proposal. `None` when it is already in the dictionary, was
+    /// proposed before (pending or dismissed), or is not a valid entry.
+    pub fn add_suggestion(&self, term: &str, heard_as: &str) -> Result<Option<i64>> {
+        let (term, heard_as) = (term.trim(), heard_as.trim());
+        if term.is_empty()
+            || heard_as.is_empty()
+            || term.chars().count() > 100
+            || heard_as.chars().count() > 100
+            || term == heard_as
+        {
+            return Ok(None);
+        }
+        // A word the dictionary already replaces is not proposed again.
+        let known: i64 = self.conn.query_row(
+            "SELECT count(*) FROM dictionary WHERE heard_as = ?1 COLLATE NOCASE",
+            [heard_as],
+            |r| r.get(0),
+        )?;
+        if known > 0 {
+            return Ok(None);
+        }
+        let n = self.conn.execute(
+            "INSERT OR IGNORE INTO dictionary_suggestions(term, heard_as, created_at) VALUES (?1, ?2, ?3)",
+            params![term, heard_as, Utc::now().to_rfc3339()],
+        )?;
+        if n == 0 {
+            return Ok(None);
+        }
+        let id = self.conn.last_insert_rowid();
+        self.conn.execute(
+            "DELETE FROM dictionary_suggestions WHERE dismissed = 0 AND id NOT IN
+             (SELECT id FROM dictionary_suggestions WHERE dismissed = 0 ORDER BY id DESC LIMIT ?1)",
+            [MAX_SUGGESTIONS],
+        )?;
+        Ok(Some(id))
+    }
+
+    /// Pending proposals, newest first.
+    pub fn suggestions(&self) -> Result<Vec<DictionarySuggestion>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, term, heard_as, created_at FROM dictionary_suggestions WHERE dismissed = 0 ORDER BY id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            let created: String = r.get(3)?;
+            Ok(DictionarySuggestion {
+                id: r.get(0)?,
+                term: r.get(1)?,
+                heard_as: r.get(2)?,
+                created_at: DateTime::parse_from_rfc3339(&created)
+                    .map(|d| d.to_utc())
+                    .unwrap_or_default(),
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Adds a pending proposal to the dictionary; returns the new entry's id,
+    /// `None` if there is no such pending proposal.
+    pub fn accept_suggestion(&self, id: i64) -> Result<Option<i64>> {
+        let row: Option<(String, String)> = self
+            .conn
+            .query_row(
+                "SELECT term, heard_as FROM dictionary_suggestions WHERE id = ?1 AND dismissed = 0",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
+        let Some((term, heard_as)) = row else {
+            return Ok(None);
+        };
+        let entry = self.add_dictionary(&term, Some(&heard_as))?;
+        self.conn
+            .execute("DELETE FROM dictionary_suggestions WHERE id = ?1", [id])?;
+        Ok(Some(entry))
+    }
+
+    /// Dismisses a pending proposal; it is not proposed again.
+    pub fn dismiss_suggestion(&self, id: i64) -> Result<bool> {
+        Ok(self.conn.execute(
+            "UPDATE dictionary_suggestions SET dismissed = 1 WHERE id = ?1 AND dismissed = 0",
+            [id],
+        )? > 0)
+    }
+
     // ---- snippets ----
 
     pub fn snippets(&self) -> Result<Vec<SnippetEntry>> {
@@ -700,6 +811,78 @@ mod tests {
     }
 
     #[test]
+    fn suggestions_accept_dismiss_and_no_repeats() {
+        let s = Store::open_in_memory().unwrap();
+        let a = s.add_suggestion("Sayglyph", "Seigliff").unwrap().unwrap();
+        assert_eq!(s.add_suggestion("Sayglyph", "Seigliff").unwrap(), None);
+        let b = s
+            .add_suggestion("Kubernetes", "cooper nettis")
+            .unwrap()
+            .unwrap();
+        assert_eq!(s.suggestions().unwrap().len(), 2);
+        assert_eq!(s.suggestions().unwrap()[0].id, b, "newest first");
+        // Accepting adds the entry and removes the proposal.
+        let id = s.accept_suggestion(a).unwrap().unwrap();
+        let d = s.dictionary().unwrap();
+        assert!(d.iter().any(|e| e.id == id
+            && e.term == "Sayglyph"
+            && e.heard_as.as_deref() == Some("Seigliff")));
+        assert_eq!(s.accept_suggestion(a).unwrap(), None);
+        // Already in the dictionary: not proposed again.
+        assert_eq!(s.add_suggestion("Sayglyph", "seigliff").unwrap(), None);
+        // Dismissed: gone from the list and never proposed again.
+        assert!(s.dismiss_suggestion(b).unwrap());
+        assert!(!s.dismiss_suggestion(b).unwrap());
+        assert!(s.suggestions().unwrap().is_empty());
+        assert_eq!(
+            s.add_suggestion("Kubernetes", "cooper nettis").unwrap(),
+            None
+        );
+        assert_eq!(s.accept_suggestion(b).unwrap(), None);
+        // Invalid input is ignored.
+        assert_eq!(s.add_suggestion(" ", "x").unwrap(), None);
+        assert_eq!(s.add_suggestion("Same", "Same").unwrap(), None);
+    }
+
+    #[test]
+    fn version_1_database_gains_the_suggestions_table() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE dictionary (id INTEGER PRIMARY KEY, term TEXT NOT NULL, heard_as TEXT,
+                created_at TEXT NOT NULL, UNIQUE(term, heard_as));
+             INSERT INTO dictionary(term, heard_as, created_at) VALUES ('Sayglyph', 'Seigliff', '2026-01-01T00:00:00Z');
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        let s = Store { conn };
+        s.migrate(None, MIGRATIONS).unwrap();
+        let v: i32 = s
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, SCHEMA_VERSION);
+        assert_eq!(s.dictionary().unwrap().len(), 1);
+        assert_eq!(s.add_suggestion("Sayglyph", "seigliff").unwrap(), None);
+        assert!(s.add_suggestion("Priya", "Pria").unwrap().is_some());
+        // Running it again changes nothing.
+        s.migrate(None, MIGRATIONS).unwrap();
+        assert_eq!(s.suggestions().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn suggestions_are_capped() {
+        let s = Store::open_in_memory().unwrap();
+        for i in 0..(MAX_SUGGESTIONS + 5) {
+            s.add_suggestion(&format!("Term{i}"), &format!("heard {i}"))
+                .unwrap()
+                .unwrap();
+        }
+        let list = s.suggestions().unwrap();
+        assert_eq!(list.len() as i64, MAX_SUGGESTIONS);
+        assert_eq!(list[0].term, format!("Term{}", MAX_SUGGESTIONS + 4));
+    }
+
+    #[test]
     fn stats_count_words_and_streaks() {
         let s = Store::open_in_memory().unwrap();
         s.record_usage(30, 12_000, "Mail", "email", 900).unwrap();
@@ -747,7 +930,7 @@ mod tests {
         );
     }
 
-    fn v1_file_with_data(dir: &Path) -> std::path::PathBuf {
+    fn file_with_data(dir: &Path) -> std::path::PathBuf {
         let path = dir.join("t.db");
         let s = Store::open(&path, &[3; 32]).unwrap();
         s.add_history(&entry("Treffen am Mittwoch")).unwrap();
@@ -758,31 +941,35 @@ mod tests {
     #[test]
     fn a_new_step_backs_up_first_and_keeps_the_data() {
         let dir = tempfile::tempdir().unwrap();
-        let path = v1_file_with_data(dir.path());
+        let path = file_with_data(dir.path());
         let s = Store::open(&path, &[3; 32]).unwrap();
-        assert_eq!(s.schema_version().unwrap(), 1);
+        assert_eq!(s.schema_version().unwrap(), SCHEMA_VERSION);
         s.migrate(
             Some(&path),
-            &[SCHEMA_V1, "CREATE TABLE later (id INTEGER PRIMARY KEY);"],
+            &[
+                SCHEMA_V1,
+                SCHEMA_V2,
+                "CREATE TABLE later (id INTEGER PRIMARY KEY);",
+            ],
         )
         .unwrap();
-        assert_eq!(s.schema_version().unwrap(), 2);
+        assert_eq!(s.schema_version().unwrap(), 3);
         assert_eq!(s.history_count().unwrap(), 1);
-        let backup = dir.path().join("t.db.bak-v1");
+        let backup = dir.path().join("t.db.bak-v2");
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = backup.metadata().unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600);
         }
-        // The copy is a complete, still encrypted version-1 database.
+        // The copy is a complete, still encrypted version-2 database.
         let old = Store {
             conn: Connection::open(&backup).unwrap(),
         };
         old.conn
             .execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode([3u8; 32])))
             .unwrap();
-        assert_eq!(old.schema_version().unwrap(), 1);
+        assert_eq!(old.schema_version().unwrap(), 2);
         assert_eq!(old.history_count().unwrap(), 1);
         assert!(
             Connection::open(&backup)
@@ -795,19 +982,20 @@ mod tests {
     #[test]
     fn a_failed_step_changes_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let path = v1_file_with_data(dir.path());
+        let path = file_with_data(dir.path());
         let s = Store::open(&path, &[3; 32]).unwrap();
         let err = s
             .migrate(
                 Some(&path),
                 &[
                     SCHEMA_V1,
+                    SCHEMA_V2,
                     "CREATE TABLE half (id INTEGER); CREATE TABLE history (x);",
                 ],
             )
             .unwrap_err();
-        assert!(format!("{err:#}").contains("step 2"), "{err:#}");
-        assert_eq!(s.schema_version().unwrap(), 1);
+        assert!(format!("{err:#}").contains("step 3"), "{err:#}");
+        assert_eq!(s.schema_version().unwrap(), 2);
         assert_eq!(s.history_count().unwrap(), 1);
         assert_eq!(s.dictionary().unwrap().len(), 1);
         let half: i64 = s
@@ -819,13 +1007,13 @@ mod tests {
             )
             .unwrap();
         assert_eq!(half, 0, "the failed step was rolled back");
-        assert!(dir.path().join("t.db.bak-v1").exists());
+        assert!(dir.path().join("t.db.bak-v2").exists());
     }
 
     #[test]
     fn a_newer_schema_is_refused_untouched() {
         let dir = tempfile::tempdir().unwrap();
-        let path = v1_file_with_data(dir.path());
+        let path = file_with_data(dir.path());
         {
             let s = Store::open(&path, &[3; 32]).unwrap();
             s.conn
@@ -842,6 +1030,6 @@ mod tests {
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
         assert_eq!(v, SCHEMA_VERSION + 1);
-        assert!(!dir.path().join("t.db.bak-v2").exists());
+        assert!(!dir.path().join("t.db.bak-v3").exists());
     }
 }

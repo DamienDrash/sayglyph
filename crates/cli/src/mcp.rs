@@ -124,6 +124,12 @@ impl Server {
                 true,
             ),
             tool(
+                "list_dictionary_suggestions",
+                "Dictionary entries Sayglyph proposes because the person corrected a dictated word (learning dictionary). Pending only; none is in effect until accepted.",
+                obj(json!({}), &[]),
+                true,
+            ),
+            tool(
                 "list_snippets",
                 "Spoken cues and the text each expands to.",
                 obj(json!({}), &[]),
@@ -187,6 +193,18 @@ impl Server {
                 ),
                 tool("remove_dictionary_term", "Remove a dictionary entry by id.", obj(json!({"id": {"type": "integer"}}), &["id"]), false),
                 tool(
+                    "accept_dictionary_suggestion",
+                    "Add a proposed entry (by id from list_dictionary_suggestions) to the dictionary.",
+                    obj(json!({"id": {"type": "integer"}}), &["id"]),
+                    false,
+                ),
+                tool(
+                    "dismiss_dictionary_suggestion",
+                    "Dismiss a proposed entry by id; it is not proposed again.",
+                    obj(json!({"id": {"type": "integer"}}), &["id"]),
+                    false,
+                ),
+                tool(
                     "add_snippet",
                     "Add or replace a snippet: saying `cue` inserts `text`.",
                     obj(json!({
@@ -218,6 +236,26 @@ impl Server {
             })),
             "get_stats" => Ok(serde_json::to_value(self.store()?.stats().map_err(e)?).unwrap()),
             "list_dictionary" => Ok(json!({"entries": self.store()?.dictionary().map_err(e)?})),
+            "list_dictionary_suggestions" => {
+                Ok(json!({"suggestions": self.store()?.suggestions().map_err(e)?}))
+            }
+            "accept_dictionary_suggestion" => {
+                let id = args
+                    .get("id")
+                    .and_then(Value::as_i64)
+                    .ok_or("missing integer `id`")?;
+                match self.store()?.accept_suggestion(id).map_err(e)? {
+                    Some(entry) => Ok(json!({"id": entry})),
+                    None => Err(format!("no pending suggestion {id}")),
+                }
+            }
+            "dismiss_dictionary_suggestion" => {
+                let id = args
+                    .get("id")
+                    .and_then(Value::as_i64)
+                    .ok_or("missing integer `id`")?;
+                Ok(json!({"dismissed": self.store()?.dismiss_suggestion(id).map_err(e)?}))
+            }
             "list_snippets" => Ok(json!({"snippets": self.store()?.snippets().map_err(e)?})),
             "search_history" => {
                 let q = args.get("query").and_then(Value::as_str);
@@ -265,6 +303,7 @@ impl Server {
                         app_name: None,
                         dictionary: &dict,
                         snippets: &snippets,
+                        context_terms: &[],
                     },
                     &mut |m| llm.complete(&provider, m, 4096),
                 );
@@ -488,6 +527,71 @@ mod tests {
         let e = &r["result"]["structuredContent"]["entry"];
         assert_eq!(e["raw"], "ähm Sayglyph ist fertig", "{r}");
         assert_eq!(e["text"], "Sayglyph ist fertig.");
+    }
+
+    #[test]
+    fn dictionary_suggestions() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store
+            .add_suggestion("Sayglyph", "Seigliff")
+            .unwrap()
+            .unwrap();
+        let other = store
+            .add_suggestion("Kubernetes", "cooper nettis")
+            .unwrap()
+            .unwrap();
+        let mut s = Server::with_store(store, false);
+        let r = rpc(
+            &mut s,
+            1,
+            "tools/call",
+            json!({"name": "list_dictionary_suggestions", "arguments": {}}),
+        );
+        let text = r["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Seigliff") && text.contains("Kubernetes"));
+        let r = rpc(
+            &mut s,
+            2,
+            "tools/call",
+            json!({"name": "accept_dictionary_suggestion", "arguments": {"id": id}}),
+        );
+        assert_ne!(r["result"]["isError"], true, "{r}");
+        let r = rpc(
+            &mut s,
+            3,
+            "tools/call",
+            json!({"name": "accept_dictionary_suggestion", "arguments": {"id": id}}),
+        );
+        assert_eq!(r["result"]["isError"], true);
+        let r = rpc(
+            &mut s,
+            4,
+            "tools/call",
+            json!({"name": "dismiss_dictionary_suggestion", "arguments": {"id": other}}),
+        );
+        assert!(
+            r["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("true")
+        );
+        let r = rpc(
+            &mut s,
+            5,
+            "tools/call",
+            json!({"name": "list_dictionary", "arguments": {}}),
+        );
+        let text = r["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("Seigliff") && !text.contains("Kubernetes"));
+        // Read-only: only the list.
+        let ro = Server::with_store(Store::open_in_memory().unwrap(), true);
+        let names: Vec<String> = ro
+            .tools()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_string())
+            .collect();
+        assert!(names.contains(&"list_dictionary_suggestions".to_string()));
+        assert!(!names.iter().any(|n| n.ends_with("_suggestion")));
     }
 
     #[test]

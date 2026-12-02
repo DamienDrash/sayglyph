@@ -24,12 +24,14 @@ Protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05.
 | `get_status` | reads | version, installed models and the active settings that matter for dictation |
 | `get_stats` | reads | words, wpm, streaks, time saved, top apps – counts only |
 | `list_dictionary` | reads | dictionary terms and replacements |
+| `list_dictionary_suggestions` | reads | entries the learning dictionary proposes after you corrected a dictated word; none is in effect until accepted |
 | `list_snippets` | reads | snippet cues and texts |
 | `clean_text` | reads | runs the clean-up pipeline on a text (dictionary, snippets, fillers, local model) in a chosen style |
 | `transcribe_file` | reads | transcribes an audio file given by **absolute** path, optionally cleaned up |
 | `search_history` | reads | searches the dictation history; only offered if the history is on and `--no-history` is not set |
 | `get_last_raw_text` | reads | the last dictation before clean-up (with dictionary spellings) next to the cleaned text; returns text, never pastes; offered like `search_history` |
 | `add_dictionary_term` / `remove_dictionary_term` | changes | maintain the dictionary |
+| `accept_dictionary_suggestion` / `dismiss_dictionary_suggestion` | changes | add a proposed entry to the dictionary, or dismiss it for good |
 | `add_snippet` / `remove_snippet` | changes | maintain snippets |
 
 Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint: false`).

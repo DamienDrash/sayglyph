@@ -67,6 +67,8 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `Language` | string | `auto` or a language code such as `de`, `en` |
 | `CommandModeEnabled` | bool | `false`: no rewriting of selected text |
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
+| `LearnFromCorrections` | bool | `false`: no learning dictionary – the focused field is never read after inserting and no dictionary entries are proposed; `true`: on and locked |
+| `ContextFromField` | bool | `false`: the text near the cursor is never read for spelling hints; `true`: on and locked (off by default for users) |
 | `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
 | `BlockedApps` | array of strings | dictation is refused in these apps: macOS bundle ids (`com.apple.Terminal`), Windows executables (`notepad.exe`), Linux window classes (`WM_CLASS`, e.g. `KeePassXC`). Exact match, case-insensitive; `.exe` may be left out |
 

@@ -295,7 +295,17 @@
     "listTitle": "Kata",
     "filter": "Filter kata",
     "added_on": "Ditambahkan",
-    "spellingOnly": "ejaan saja"
+    "spellingOnly": "ejaan saja",
+    "suggestions": {
+      "title": "Saran",
+      "lead": "Dari kata yang Anda koreksi tepat setelah mendikte. Tidak ada yang ditambahkan ke kamus sampai Anda menerimanya.",
+      "becomes": "menjadi",
+      "accept": "Tambahkan",
+      "dismiss": "Abaikan",
+      "acceptAria": "Tambahkan {heard} → {term} ke kamus",
+      "dismissAria": "Abaikan saran {heard} → {term}",
+      "dismissed": "Saran untuk {term} diabaikan."
+    }
   },
   "snippets": {
     "title": "Cuplikan",
@@ -565,6 +575,10 @@
       "forever": "Sampai saya menghapusnya",
       "selection": "Baca teks terpilih untuk mode perintah",
       "selectionText": "Mode perintah membaca teks yang Anda pilih untuk menulisnya ulang. Teks itu tidak pernah disimpan.",
+      "learn": "Sarankan entri kamus dari koreksi",
+      "learnText": "Jika Anda mengoreksi kata hasil dikte dalam satu menit, Sayglyph membandingkan kolom dengan teks yang disisipkan dan menyarankan entri kamus. Tidak ada yang ditambahkan tanpa Anda; kolom kata sandi dan aplikasi yang diblokir tidak pernah dibaca.",
+      "fieldContext": "Gunakan nama dari kolom tempat Anda mendikte",
+      "fieldContextText": "Saat Anda mulai mendikte, Sayglyph membaca teks sebelum kursor dan meneruskan nama serta istilah darinya ke pengenalan dan perapian sebagai petunjuk ejaan. Tidak pernah disimpan; tidak pernah dibaca dari kolom kata sandi atau aplikasi yang diblokir.",
       "audit": "Log audit",
       "auditText": "Catatan lokal peristiwa seperti unduhan model dan perubahan pengaturan – tidak pernah berisi teks yang didikte.",
       "auditForced": "Diwajibkan oleh organisasi Anda. Mencatat peristiwa, tidak pernah teks yang didikte.",
@@ -811,7 +825,8 @@
     "dictation_failed": "Dikte gagal: {detail}",
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
     "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})",
-    "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}."
+    "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}.",
+    "dictionary_suggestion": "Anda mengoreksi {detail}. Tambahkan ke kamus? Lihat Kamus → Saran."
   },
   "pc": {
     "nav": {
@@ -956,6 +971,10 @@
       "permissions": {
         "lead": "Desktop Anda bertanya sekali untuk masing-masing. Anda dapat mencabutnya di pengaturan privasi atau app desktop.",
         "openSettings": "Tanya lagi"
+      },
+      "privacy": {
+        "learnText": "Tidak tersedia di Linux: di sini Sayglyph tidak dapat membaca kolom teks aplikasi lain.",
+        "fieldContextText": "Tidak tersedia di Linux: di sini Sayglyph tidak dapat membaca kolom teks aplikasi lain."
       }
     }
   }

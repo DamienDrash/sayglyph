@@ -116,10 +116,14 @@ jobs:
           chmod +x /tmp/appimagetool
           ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run --no-appstream squashfs-root "$img"
           rm -rf squashfs-root
-          "$img" --appimage-extract >/dev/null
-          bad=$(find squashfs-root ! -perm -o=r -print; find squashfs-root -type f -perm -u=x ! -perm -o=x -print)
+          # Check the modes stored in the image itself: the runtime's --appimage-extract creates
+          # files with its own restrictive modes, so an extracted copy says nothing about them.
+          command -v unsquashfs >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q squashfs-tools; }
+          off=$("$img" --appimage-offset)
+          listing=$(unsquashfs -o "$off" -lln "$img")
+          bad=$(awk '$1 ~ /^[-d]/ { m = $1; if (substr(m, 8, 1) != "r" || ((substr(m, 1, 1) == "d" || substr(m, 4, 1) == "x") && substr(m, 10, 1) != "x")) print }' <<<"$listing")
           if [[ -n $bad ]]; then echo "::error::not readable/executable for others:"; echo "$bad"; exit 1; fi
-          rm -rf squashfs-root
+          grep -E ' squashfs-root/AppRun(\.wrapped)?$' <<<"$listing"
           ls -l "$img"
 
       - name: Collect files

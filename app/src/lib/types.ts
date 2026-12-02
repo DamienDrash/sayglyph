@@ -64,6 +64,10 @@ export interface Settings {
   history: boolean;
   history_retention_days: number;
   context_from_selection: boolean;
+  /** Learning dictionary: propose entries after a dictated word is corrected. */
+  learn_from_corrections: boolean;
+  /** Names and terms near the caret as spelling hints (opt-in). */
+  context_from_field: boolean;
   launch_at_login: boolean;
   ui_language: string; // "system" or a code from LOCALES (lib/i18n.svelte.ts)
   onboarding_done: boolean;
@@ -189,6 +193,14 @@ export interface DictionaryEntry {
   id: number;
   term: string;
   heard_as: string | null;
+  created_at: string;
+}
+
+/** A dictionary entry proposed after a correction; added only when accepted. */
+export interface DictionarySuggestion {
+  id: number;
+  term: string;
+  heard_as: string;
   created_at: string;
 }
 

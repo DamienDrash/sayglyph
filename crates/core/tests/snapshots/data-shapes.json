@@ -5,6 +5,12 @@
     "id": "int",
     "term": "string"
   },
+  "dictionary_suggestion": {
+    "created_at": "string",
+    "heard_as": "string",
+    "id": "int",
+    "term": "string"
+  },
   "history_entry": {
     "app_bundle": "string",
     "app_name": "string",

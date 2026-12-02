@@ -70,6 +70,22 @@
           "openWorldHint": false,
           "readOnlyHint": true
         },
+        "description": "Dictionary entries Sayglyph proposes because the person corrected a dictated word (learning dictionary). Pending only; none is in effect until accepted.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_dictionary_suggestions"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
         "description": "Spoken cues and the text each expands to.",
         "inputSchema": {
           "additionalProperties": false,
@@ -232,6 +248,50 @@
           "type": "object"
         },
         "name": "remove_dictionary_term"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Add a proposed entry (by id from list_dictionary_suggestions) to the dictionary.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "accept_dictionary_suggestion"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Dismiss a proposed entry by id; it is not proposed again.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "dismiss_dictionary_suggestion"
       },
       {
         "annotations": {

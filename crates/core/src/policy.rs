@@ -46,6 +46,11 @@ pub struct Policy {
     pub command_mode_enabled: Option<bool>,
     /// false: command mode never reads the selected text of other apps.
     pub context_from_selection: Option<bool>,
+    /// false: no learning dictionary; the focused field is never read after
+    /// inserting and no entries are proposed.
+    pub learn_from_corrections: Option<bool>,
+    /// false: the text near the caret is never read for hints.
+    pub context_from_field: Option<bool>,
     /// The audit log (metadata only) is on by default; false switches it
     /// off, true marks it as required by the organisation.
     pub audit_log: Option<bool>,
@@ -179,6 +184,14 @@ impl Policy {
         if let Some(v) = self.context_from_selection {
             s.context_from_selection = v;
             locked.push("context_from_selection");
+        }
+        if let Some(v) = self.learn_from_corrections {
+            s.learn_from_corrections = v;
+            locked.push("learn_from_corrections");
+        }
+        if let Some(v) = self.context_from_field {
+            s.context_from_field = v;
+            locked.push("context_from_field");
         }
         if self.allow_local_endpoint == Some(false) {
             if matches!(s.llm, LlmProvider::LocalEndpoint { .. }) {
@@ -369,6 +382,8 @@ pub mod registry_value {
             language: string("Language"),
             command_mode_enabled: boolean("CommandModeEnabled"),
             context_from_selection: boolean("ContextFromSelection"),
+            learn_from_corrections: boolean("LearnFromCorrections"),
+            context_from_field: boolean("ContextFromField"),
             audit_log: boolean("AuditLog"),
             organization: string("Organization"),
             blocked_apps: list("BlockedApps"),
@@ -545,6 +560,36 @@ mod tests {
         assert!(!p.is_empty());
         // Blocking apps fixes no setting.
         assert!(p.apply(Settings::default()).locked.is_empty());
+    }
+
+    #[test]
+    fn field_reading_can_be_switched_off() {
+        let p: Policy =
+            serde_json::from_str(r#"{"LearnFromCorrections":false,"ContextFromField":false}"#)
+                .unwrap();
+        let user = Settings {
+            learn_from_corrections: true,
+            context_from_field: true,
+            ..Settings::default()
+        };
+        let e = p.apply(user);
+        assert!(!e.settings.learn_from_corrections && !e.settings.context_from_field);
+        assert!(e.locked.contains(&"learn_from_corrections"));
+        assert!(e.locked.contains(&"context_from_field"));
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.plist");
+        std::fs::write(
+            &path,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>LearnFromCorrections</key><false/>
+<key>ContextFromField</key><true/>
+</dict></plist>"#,
+        )
+        .unwrap();
+        let p = Policy::from_file(&path).unwrap();
+        assert_eq!(p.learn_from_corrections, Some(false));
+        assert_eq!(p.context_from_field, Some(true));
     }
 
     #[test]

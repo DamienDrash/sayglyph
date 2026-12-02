@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dismiss-dictionary-suggestion"
+description = "Enables the dismiss_dictionary_suggestion command without any pre-configured scope."
+commands.allow = ["dismiss_dictionary_suggestion"]
+
+[[permission]]
+identifier = "deny-dismiss-dictionary-suggestion"
+description = "Denies the dismiss_dictionary_suggestion command without any pre-configured scope."
+commands.deny = ["dismiss_dictionary_suggestion"]
