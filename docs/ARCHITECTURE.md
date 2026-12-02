@@ -36,6 +36,8 @@ Fn up   ──► engine: Processing
 
 Typical timings on an M-series Mac with the default models: recognition 0.8–1.9 s for 5–10 s of speech, clean-up 0.9–1.4 s.
 
+The flow shows macOS. Windows and Linux have their own key listener, context and insertion modules (`hotkey_win.rs`, `context_win.rs`, `insert_win.rs`, and the `_linux` counterparts) behind the same engine; what differs per system is in [PLATFORMS.md](PLATFORMS.md). Security boundaries and how they are defended: [THREAT-MODEL.md](THREAT-MODEL.md), [SECURITY-ASSURANCE.md](SECURITY-ASSURANCE.md).
+
 ## Engine
 
 `engine::spawn` starts one worker thread that owns the recorder, the transcriber and the model host client; all input arrives as `Command`s on a channel (key events, toggle, stop, cancel, paste last, reload, shutdown), all output leaves as `Event`s through a callback (phase, level, done, notice). The app forwards events to the webview; the CLI prints them. `Handle::shutdown` stops the worker and frees Metal resources before the process exits.
@@ -57,3 +59,6 @@ Typical timings on an M-series Mac with the default models: recognition 0.8–1.
 | Unit | text rules, prompt, policy, settings, store, models, MCP protocol | `cargo test --workspace` |
 | Live end-to-end | synthetic Fn press → speech (macOS `say`) → recognition → clean-up → insertion into TextEdit → clipboard restored → hands-free → stats and history | `scripts/e2e-live.sh` |
 | UI | type check, locale completeness, build | `cd app && npm run check && npm run build` |
+| Contract | command line, `--json`, MCP tools, policy keys, settings, schema, upgrades from 0.2 ([STABILITY.md](STABILITY.md)) | `cargo test --workspace` (snapshots in `crates/*/tests/snapshots/`) |
+| Fuzz | policy parsers, settings, shortcuts, model-host protocol, text pipeline | `cargo +nightly fuzz run <target>` in `fuzz/`; weekly in CI |
+| Coverage | line coverage of the Rust tests on Linux | [`coverage.yml`](../.github/workflows/coverage.yml), shown in the run summary |

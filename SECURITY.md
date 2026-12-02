@@ -30,3 +30,21 @@ The full threat model – assets, trust boundaries, STRIDE table with file refer
 - `Cargo.lock` and `app/package-lock.json` are committed; CI builds with `--locked` and `npm ci`.
 - `cargo audit` runs on every push and pull request. Advisories that cannot be fixed yet are listed with a reason in [`.cargo/audit.toml`](.cargo/audit.toml) – nothing is ignored silently.
 - Workflow actions are pinned to commit SHAs and kept current by Dependabot.
+
+## Response times
+
+How a private report is handled, step by step. The times are upper limits, counted in calendar days from the report.
+
+| Step | Within |
+|---|---|
+| Acknowledgement of the report | 7 days |
+| Assessment (confirmed or not, severity with [CVSS](https://www.first.org/cvss/)) and a fix plan, shared with the reporter | 30 days |
+| Fixed release for a vulnerability of medium severity or higher (CVSS 4.0+) | 60 days |
+| Fixed release for a critical vulnerability (CVSS 9.0+) | as fast as possible, target 14 days |
+| Public advisory ([GitHub Security Advisories](https://github.com/DamienDrash/sayglyph/security/advisories)) with CVE, affected and fixed versions, and credit | with the fixed release |
+
+The reporter is kept informed at each step and credited in the advisory and the changelog unless they ask to stay anonymous. Fixes of vulnerabilities are listed under **Security** in the [changelog](CHANGELOG.md), with the advisory's identifier.
+
+## Verifying releases
+
+macOS downloads are signed with the maintainer's Developer ID and notarized by Apple; Windows and Linux files carry build-provenance attestations; every release has `SHA256SUMS`; in-app updates are minisign-signed and bound to their version. How to check each one: [docs/VERIFYING.md](docs/VERIFYING.md). What Sayglyph does and does not promise about security, and why: [docs/SECURITY-ASSURANCE.md](docs/SECURITY-ASSURANCE.md).
