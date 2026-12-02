@@ -134,6 +134,8 @@
     "stop": "停止并插入",
     "commandNow": "用语音编辑所选文本",
     "unavailable": "听写不可用。",
+    "policyInvalidTitle": "无法使用组织策略。",
+    "policyInvalid": "在管理员修复 {file} 之前，听写、模型下载和更新检查均被阻止。",
     "needsTitle": "开始听写前需要你处理",
     "wordsToday": "今日字词",
     "vsAverage": "与你过去四周平均每天 {avg} 个字词相比。",
@@ -829,6 +831,7 @@
     "listening": "正在聆听……",
     "transcribing": "正在转写……",
     "needsSetup": "需要设置：{reason}",
+    "policyInvalid": "已阻止：无法使用组织策略 {file}",
     "startHandsFree": "开始免按住听写",
     "stop": "停止听写",
     "pasteLast": "粘贴上次听写",
@@ -859,6 +862,7 @@
     "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 ⌘V 粘贴。",
     "cleanup_unavailable": "润色模型无法启动；目前润色仅使用规则。（{detail}）",
     "app_blocked": "你的组织不允许在 {detail} 中听写。",
+    "policy_invalid": "无法使用你所在组织的策略，因此听写已被阻止：{detail}",
     "dictionary_suggestion": "你修改了 {detail}。要加入词典吗？请查看 词典 → 建议。"
   },
   "pc": {

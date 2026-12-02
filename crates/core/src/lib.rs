@@ -33,3 +33,25 @@ pub mod text;
 pub mod update;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Whether variables meant for tests (`SAYGLYPH_TEST_AUDIO`,
+/// `SAYGLYPH_LLM_BIN`) are honoured: in debug builds (`cargo test`) and in
+/// builds with the `test-hooks` feature (the live test of the bundled app).
+/// A release build ignores them, so nobody can feed it a recording instead
+/// of the microphone or make it start another program as its model host.
+pub const TEST_HOOKS: bool = cfg!(debug_assertions) || cfg!(feature = "test-hooks");
+
+// A release build (SAYGLYPH_RELEASE set by release.yml and
+// scripts/release-macos.sh) must never carry the test hooks.
+const _: () = assert!(
+    !(cfg!(feature = "test-hooks") && option_env!("SAYGLYPH_RELEASE").is_some()),
+    "the test-hooks feature is not allowed in a release build"
+);
+
+/// A variable for tests, read only where [`TEST_HOOKS`] allows it.
+pub fn test_var(name: &str) -> Option<std::ffi::OsString> {
+    if !TEST_HOOKS {
+        return None;
+    }
+    std::env::var_os(name).filter(|v| !v.is_empty())
+}

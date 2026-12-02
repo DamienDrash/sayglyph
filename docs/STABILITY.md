@@ -9,7 +9,7 @@ From version 1.0, Sayglyph follows [Semantic Versioning](https://semver.org): a 
 | **Command line** (`sayglyph`, `sayglyph-cli` in the app) | command and subcommand names, flags, positional arguments and their accepted values; exit status 0 on success, 1 on an error, 2 on a usage error | `crates/cli/tests/snapshots/cli.txt` |
 | **`--json` output** | every key and the type of its value, for every command | `crates/cli/tests/snapshots/json-output.json` |
 | **MCP server** (`sayglyph mcp`) | server name, tool names, argument names and types, the keys of each result, the read-only and destructive hints, `--read-only` and `--no-history` | `crates/cli/tests/snapshots/mcp.json` |
-| **Organisation policy** | key names and meaning in managed preferences (`dev.sayglyph.app`), the registry (`Software\Policies\Sayglyph`, HKLM over HKCU) and `/etc/sayglyph/policy.json`, with its ownership rule; the ADMX template's policy names | `crates/core/tests/snapshots/policy-keys.txt`, a test that compares the templates with the keys |
+| **Organisation policy** | key names and meaning in managed preferences (`dev.sayglyph.app`), the registry (`Software\Policies\Sayglyph`, HKLM over HKCU) and `/etc/sayglyph/policy.json`, with its ownership rule; the ADMX template's policy names; a policy that exists but cannot be used blocks dictation, downloads and update checks (fail closed), unknown keys are only a warning | `crates/core/tests/snapshots/policy-keys.txt`, a test that compares the templates with the keys |
 | **Settings file** (`settings.json`) | key names and values; every later 1.x reads a file of an earlier version, from 0.2.0 on | `crates/core/tests/snapshots/settings-default.json`, `crates/core/tests/upgrade.rs` |
 | **Encrypted database** (`sayglyph.db`) | every later 1.x opens and upgrades the database of an earlier version, from 0.2.0 on, and keeps its data | `crates/core/tests/upgrade.rs`, `crates/core/tests/snapshots/schema.sql` |
 | **Export and import files** | the JSON of `history export`, `dict export` and `snippets export`; each `import` reads what the matching `export` wrote | `crates/core/tests/snapshots/data-shapes.json` |
@@ -31,7 +31,8 @@ Adding is not breaking: a new command, flag, MCP tool, optional argument, result
 - **The model catalogue**: models can be added or retired in a minor release. A model id always means the same file; it is never reused for another one.
 - **What the clean-up writes**: the language model and its prompts improve; the same dictation can come out differently.
 - **The database schema itself**: tables and columns are private. The promise is that Sayglyph upgrades it, not that other programs can read it.
-- **Variables for tests and development**: `SAYGLYPH_POLICY_FILE` (debug builds only), `SAYGLYPH_TEST_AUDIO`, `SAYGLYPH_LLM_BIN`, `SAYGLYPH_KEYS`, `SAYGLYPH_E2E_*`.
+- **Variables for tests and development**: `SAYGLYPH_POLICY_FILE` (debug builds only), `SAYGLYPH_TEST_AUDIO` and `SAYGLYPH_LLM_BIN` (debug builds and builds with the `test-hooks` feature only; release builds ignore them), `SAYGLYPH_E2E_*`. `SAYGLYPH_KEYS` (Linux key listener) works in every build but may change.
+- **The model verification cache** (`model-verification.json`): internal; deleting it only makes the next load hash the models again.
 - Anything marked experimental or alpha in its documentation.
 
 ## Upgrades and going back

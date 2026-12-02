@@ -13,8 +13,8 @@ say -v Anna -o "$work/speech.wav" --data-format=LEI16@16000 \
 cargo build --release -p sayglyph-model-host -p sayglyph
 export SAYGLYPH_HOME="$work" SAYGLYPH_E2E_AUDIO="$work/speech.wav"
 export SAYGLYPH_DB_KEY="$(openssl rand -hex 32)"
-export SAYGLYPH_LLM_BIN="$PWD/target/release/sayglyph-llm"
 # Dictionary entries for the brand name, as a user would add them.
 ./target/release/sayglyph dict add Sayglyph --heard-as Seigliff >/dev/null
 ./target/release/sayglyph dict add Sayglyph --heard-as Saygliff >/dev/null
-cargo test --release -p sayglyph-core --test e2e_live -- --ignored --nocapture "$@"
+# test-hooks: the optimised test finds sayglyph-llm in target/release.
+cargo test --release -p sayglyph-core --features test-hooks --test e2e_live -- --ignored --nocapture "$@"

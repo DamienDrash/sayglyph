@@ -32,6 +32,11 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - `sayglyph doctor` shows the Accessibility and Input Monitoring checks only on macOS.
 
 ### Security
+- An organisation policy that is installed but cannot be used – malformed, a value of the wrong type, or on Linux a `policy.json` not owned by root – now blocks Sayglyph instead of being ignored: no dictation, no model downloads, no update check and no MCP tool that changes data or processes text until it is fixed. The menu-bar or tray menu and Home name the file and the reason; `sayglyph policy` and `sayglyph doctor` exit with status 1; the audit log records `policy_invalid` (without the policy's contents). Unknown keys stay a warning; without a policy nothing changes.
+- Models are checked against their SHA-256 before they are loaded, not only after the download. The result is remembered (authenticated with a key from the system credential store) while the file is unchanged, so normal starts stay fast.
+- Linux (Wayland): with the insertion method *Type*, the dictated text goes to `wtype` on its standard input instead of the command line, where other local users could see it in the process list.
+- Linux (X11): when another app already holds the shortcut's key, Sayglyph now says that the key also reaches the focused app instead of claiming to hold it back.
+- Release builds ignore `SAYGLYPH_LLM_BIN` and `SAYGLYPH_TEST_AUDIO`; they find the model host next to the program only. The container image no longer sets `SAYGLYPH_LLM_BIN`.
 - The language-model host and the app read each other's lines with a size limit (4 MiB); over-long, partial or malformed lines get an error instead of growing memory or stopping the host. Answers are matched to their request. Fuzz tests cover the policy parsers, this protocol, the settings file and shortcuts.
 
 ## Sayglyph v0.2.1 — 2026-12-02

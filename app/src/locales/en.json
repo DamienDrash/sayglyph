@@ -138,6 +138,8 @@
     "stop": "Stop and insert",
     "commandNow": "Edit selected text by voice",
     "unavailable": "Dictation is unavailable.",
+    "policyInvalidTitle": "The organisation policy cannot be used.",
+    "policyInvalid": "Dictation, model downloads and update checks are blocked until your administrator fixes {file}.",
     "needsTitle": "Needs you before you can dictate",
     "wordsToday": "Words today",
     "vsAverage": "Compared with your average of {avg} words a day over the last four weeks.",
@@ -854,6 +856,7 @@
     "listening": "Listening …",
     "transcribing": "Transcribing …",
     "needsSetup": "Needs setup: {reason}",
+    "policyInvalid": "Blocked: the organisation policy {file} cannot be used",
     "startHandsFree": "Start hands-free dictation",
     "stop": "Stop dictation",
     "pasteLast": "Paste last dictation",
@@ -884,6 +887,7 @@
     "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",
     "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})",
     "app_blocked": "Your organisation does not allow dictation in {detail}.",
+    "policy_invalid": "Your organisation's policy cannot be used, so dictation is blocked: {detail}",
     "dictionary_suggestion": "You corrected {detail}. Add it to the dictionary? See Dictionary → Suggestions."
   },
   "pc": {

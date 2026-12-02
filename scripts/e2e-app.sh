@@ -3,7 +3,8 @@
 # test audio, opens a fresh TextEdit document, presses Fn synthetically and
 # checks that the cleaned text arrives in TextEdit. Screenshots of the
 # overlay and the main window go to $SAYGLYPH_SHOTS (default: the work dir).
-# Needs an unlocked desktop session; run from a terminal that has
+# Needs an app built with scripts/build-app.sh --test-hooks (a normal build
+# ignores SAYGLYPH_TEST_AUDIO). Needs an unlocked desktop session; run from a terminal that has
 # Accessibility and Input Monitoring.
 # SAYGLYPH_E2E_TRIGGER: shortcut spec (default fn), e.g. right-opt, ctrl+shift+space.
 # SAYGLYPH_E2E_LANG: app language for the screenshots, e.g. ar, bg (default: the Mac's).
@@ -11,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 app="target/release/bundle/macos/Sayglyph.app/Contents/MacOS/sayglyph-app"
 cli="target/release/sayglyph"
-[[ -x $app && -x $cli ]] || { echo "build first: scripts/build-app.sh" >&2; exit 1; }
+[[ -x $app && -x $cli ]] || { echo "build first: scripts/build-app.sh --test-hooks" >&2; exit 1; }
 models="${SAYGLYPH_MODELS:-$HOME/Library/Application Support/dev.Sayglyph.Sayglyph/models}"
 
 work="$(mktemp -d /tmp/sayglyph-app-e2e.XXXXXX)"

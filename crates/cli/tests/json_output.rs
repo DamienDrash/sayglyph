@@ -106,3 +106,47 @@ fn style_accepts_both_spellings() {
         assert!(v["text"].is_string(), "{v}");
     }
 }
+
+/// An organisation policy that is installed but cannot be used: `policy`,
+/// `doctor` and commands that act fail (exit status 1) and name the file;
+/// the audit log records `policy_invalid` without the file's contents.
+#[test]
+fn an_unusable_policy_fails_closed() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let policy = home.join("policy.json");
+    std::fs::write(&policy, r#"{"HistoryEnabled": "secret-value""#).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_sayglyph"))
+            .args(args)
+            .env("SAYGLYPH_HOME", home)
+            .env("SAYGLYPH_DB_KEY", "11".repeat(32))
+            .env("SAYGLYPH_POLICY_FILE", &policy)
+            .env("RUST_LOG", "off")
+            .output()
+            .unwrap()
+    };
+    for args in [
+        &["policy"][..],
+        &["doctor"],
+        &["--json", "doctor"],
+        &["clean", "um hello"],
+        &["models", "download", "silero-vad-v5"],
+    ] {
+        let out = run(args);
+        assert_eq!(out.status.code(), Some(1), "sayglyph {args:?}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.contains(policy.to_str().unwrap()),
+            "sayglyph {args:?}: {err}"
+        );
+    }
+    // Showing things still works.
+    assert!(run(&["dict"]).status.success());
+    let audit = std::fs::read_to_string(home.join("audit.jsonl")).unwrap();
+    assert!(audit.contains("\"policy_invalid\""), "{audit}");
+    assert!(audit.contains("\"malformed\""), "{audit}");
+    assert!(!audit.contains("secret-value"), "{audit}");
+    // Nothing was downloaded.
+    assert!(!home.join("models").join("ggml-silero-v5.1.2.bin").exists());
+}

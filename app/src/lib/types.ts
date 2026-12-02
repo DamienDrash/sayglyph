@@ -120,10 +120,21 @@ export const PERMISSION_ORDER: readonly PermissionKind[] = [
 
 export type PermissionState = "granted" | "denied" | "undetermined";
 
+export interface PolicyError {
+  /** The file or registry key. */
+  source: string;
+  kind: "unreadable" | "untrusted" | "malformed";
+  /** Technical cause, in English. */
+  reason: string;
+}
+
 export interface AppInfo {
   version: string;
   organization: string | null;
   policy_active: boolean;
+  /** An organisation policy is installed but cannot be used: dictation,
+   * model downloads and update checks are refused until it is fixed. */
+  policy_error?: PolicyError | null;
   data_folder: string;
   /** Only what this platform asks for: all three on macOS, the microphone
    * on Windows, the portal consents on Wayland, none on X11. */

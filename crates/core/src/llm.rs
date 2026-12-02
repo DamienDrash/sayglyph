@@ -134,27 +134,53 @@ impl Drop for Host {
     }
 }
 
-/// Finds the `sayglyph-llm` binary: `SAYGLYPH_LLM_BIN`, next to the running
-/// executable (app bundle, release archive), or in the cargo target folder.
+/// Finds the `sayglyph-llm` binary next to the running executable (app
+/// bundle, packages, release archive, container image) or in the cargo
+/// target folder. `SAYGLYPH_LLM_BIN` overrides it in test builds only
+/// ([`crate::TEST_HOOKS`]): a release build never starts a program that an
+/// environment variable names.
 pub fn host_binary() -> Result<PathBuf> {
-    if let Some(p) = std::env::var_os("SAYGLYPH_LLM_BIN").filter(|p| !p.is_empty()) {
+    if let Some(p) = crate::test_var("SAYGLYPH_LLM_BIN") {
         return Ok(PathBuf::from(p));
     }
     let exe = std::env::current_exe()?;
-    let dir = exe.parent().context("exe dir")?;
     let name = format!("sayglyph-llm{}", std::env::consts::EXE_SUFFIX);
-    let mut candidates = vec![dir.join(&name)];
-    // `cargo test` runs from target/<profile>/deps.
-    if let Some(parent) = dir.parent() {
-        candidates.push(parent.join(&name));
-        if let Some(target) = parent.parent() {
-            candidates.push(target.join("release").join(&name));
-        }
-    }
+    let real = std::fs::canonicalize(&exe).ok();
+    let candidates = host_candidates(&exe, real.as_deref(), &name, crate::TEST_HOOKS);
     candidates
         .into_iter()
         .find(|p| p.is_file())
         .ok_or_else(|| anyhow!("sayglyph-llm not found next to {}", exe.display()))
+}
+
+/// Where `sayglyph-llm` may be: next to the executable as it was started
+/// and next to the file it resolves to (a link such as Homebrew's
+/// `bin/sayglyph` points into the app bundle). With test hooks also the
+/// cargo target folder, as `cargo test` runs from `target/<profile>/deps`.
+fn host_candidates(
+    exe: &std::path::Path,
+    real: Option<&std::path::Path>,
+    name: &str,
+    test_hooks: bool,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    for dir in [Some(exe), real]
+        .into_iter()
+        .flatten()
+        .filter_map(|e| e.parent())
+    {
+        let p = dir.join(name);
+        if !candidates.contains(&p) {
+            candidates.push(p);
+        }
+    }
+    if test_hooks && let Some(parent) = exe.parent().and_then(|d| d.parent()) {
+        candidates.push(parent.join(name));
+        if let Some(target) = parent.parent() {
+            candidates.push(target.join("release").join(name));
+        }
+    }
+    candidates
 }
 
 pub struct Llm {
@@ -226,6 +252,8 @@ impl Llm {
         {
             return Ok(());
         }
+        // Checked against the catalogue's SHA-256 before the host loads it.
+        let path = crate::models::verified_path(info)?;
         let mut host = Host::spawn(&host_binary()?)?;
         let model = path.to_string_lossy().into_owned();
         host.call(
@@ -322,6 +350,40 @@ pub fn strip_think(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_host_is_found_next_to_the_program() {
+        use std::path::Path;
+        // Container image: both in /usr/local/bin, no variable needed.
+        let c = host_candidates(
+            Path::new("/usr/local/bin/sayglyph"),
+            Some(Path::new("/usr/local/bin/sayglyph")),
+            "sayglyph-llm",
+            false,
+        );
+        assert_eq!(c, vec![PathBuf::from("/usr/local/bin/sayglyph-llm")]);
+        // Homebrew's link into the app bundle.
+        let c = host_candidates(
+            Path::new("/opt/homebrew/bin/sayglyph"),
+            Some(Path::new(
+                "/Applications/Sayglyph.app/Contents/MacOS/sayglyph-cli",
+            )),
+            "sayglyph-llm",
+            false,
+        );
+        assert_eq!(
+            c,
+            vec![
+                PathBuf::from("/opt/homebrew/bin/sayglyph-llm"),
+                PathBuf::from("/Applications/Sayglyph.app/Contents/MacOS/sayglyph-llm"),
+            ]
+        );
+        // The cargo folders only with test hooks.
+        let deps = Path::new("/w/target/debug/deps/core-123");
+        assert_eq!(host_candidates(deps, None, "sayglyph-llm", false).len(), 1);
+        let c = host_candidates(deps, None, "sayglyph-llm", true);
+        assert!(c.contains(&PathBuf::from("/w/target/release/sayglyph-llm")));
+    }
 
     #[test]
     fn loopback_only() {

@@ -134,6 +134,8 @@
     "stop": "Hentikan dan masukkan",
     "commandNow": "Edit teks terpilih dengan suara",
     "unavailable": "Dikte tidak tersedia.",
+    "policyInvalidTitle": "Kebijakan organisasi tidak dapat digunakan.",
+    "policyInvalid": "Dikte, unduhan model, dan pemeriksaan pembaruan diblokir sampai administrator Anda memperbaiki {file}.",
     "needsTitle": "Perlu tindakan Anda sebelum bisa mendikte",
     "wordsToday": "Kata hari ini",
     "vsAverage": "Dibandingkan rata-rata Anda, {avg} kata per hari selama empat minggu terakhir.",
@@ -829,6 +831,7 @@
     "listening": "Mendengarkan …",
     "transcribing": "Mentranskripsi …",
     "needsSetup": "Perlu penyiapan: {reason}",
+    "policyInvalid": "Diblokir: kebijakan organisasi {file} tidak dapat digunakan",
     "startHandsFree": "Mulai dikte lepas tangan",
     "stop": "Hentikan dikte",
     "pasteLast": "Tempel dikte terakhir",
@@ -859,6 +862,7 @@
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
     "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})",
     "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}.",
+    "policy_invalid": "Kebijakan organisasi Anda tidak dapat digunakan, jadi dikte diblokir: {detail}",
     "dictionary_suggestion": "Anda mengoreksi {detail}. Tambahkan ke kamus? Lihat Kamus → Saran."
   },
   "pc": {

@@ -21,7 +21,7 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::settings::{CleanupLevel, LlmProvider, Settings};
@@ -76,31 +76,122 @@ pub struct Effective {
     pub audit_forced: bool,
 }
 
+/// Why a policy source that exists cannot be used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PolicyErrorKind {
+    /// It cannot be read (permissions, I/O).
+    Unreadable,
+    /// Linux: its owner or permissions would let others than root write it.
+    Untrusted,
+    /// It is not valid JSON, plist or registry data, or a value is invalid.
+    Malformed,
+}
+
+/// An organisation policy is installed but cannot be used. Sayglyph then
+/// fails closed: no dictation, no MCP tool that changes data or processes
+/// text, no model download and no update check, until it is fixed. With no
+/// policy source at all, there simply is no policy.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PolicyError {
+    /// The file or registry key.
+    pub source: String,
+    pub kind: PolicyErrorKind,
+    /// The technical cause, in English. May quote parts of the file, so it
+    /// is shown to the person and the administrator but never written to
+    /// the audit log.
+    pub reason: String,
+}
+
+impl std::fmt::Display for PolicyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the organisation policy {} cannot be used ({}); dictation, model downloads and update checks are blocked until an administrator fixes it",
+            self.source, self.reason
+        )
+    }
+}
+
+impl std::error::Error for PolicyError {}
+
+impl PolicyError {
+    fn new(source: impl Into<String>, kind: PolicyErrorKind, reason: impl Into<String>) -> Self {
+        Self {
+            source: source.into(),
+            kind,
+            reason: reason.into(),
+        }
+    }
+}
+
+/// Loads the policy at the start of a program run. On an error it is
+/// logged and written to the audit log as `policy_invalid` (source and
+/// kind, never the contents), and an empty policy comes back together with
+/// the error: the caller shows the settings as they are but must refuse
+/// dictation, data-changing tools and network actions while the error is
+/// set.
+pub fn load_for_run() -> (Policy, Option<PolicyError>) {
+    match Policy::load() {
+        Ok(p) => (p, None),
+        Err(e) => {
+            log::error!("{e}");
+            crate::audit::log(
+                "policy_invalid",
+                serde_json::json!({"source": e.source, "kind": e.kind}),
+            );
+            (Policy::default(), Some(e))
+        }
+    }
+}
+
 impl Policy {
-    pub fn load() -> Result<Self> {
+    /// The policy in force: `Ok(Policy::default())` when no policy source
+    /// exists, an error when one exists but cannot be read, parsed or
+    /// trusted. Callers must fail closed on the error (see [`PolicyError`]).
+    pub fn load() -> std::result::Result<Self, PolicyError> {
         #[cfg(windows)]
         if env_override().is_none() {
-            return Ok(registry::load());
+            return registry::load();
         }
         for path in candidate_files() {
-            if path.exists() {
-                #[cfg(target_os = "linux")]
-                if env_override().is_none() {
-                    check_linux_file(&path).context("policy refused")?;
-                }
-                return Self::from_file(&path)
-                    .with_context(|| format!("read policy {}", path.display()));
+            // `symlink_metadata`: a dangling link is a source that exists.
+            if std::fs::symlink_metadata(&path).is_ok() {
+                return Self::load_file(&path);
             }
         }
         Ok(Self::default())
     }
 
+    /// Reads one policy file that exists, with the Linux ownership check.
+    fn load_file(path: &std::path::Path) -> std::result::Result<Self, PolicyError> {
+        let source = path.display().to_string();
+        #[cfg(target_os = "linux")]
+        if env_override().is_none() {
+            check_linux_file(path).map_err(|e| {
+                PolicyError::new(&source, PolicyErrorKind::Untrusted, format!("{e:#}"))
+            })?;
+        }
+        let bytes = std::fs::read(path)
+            .map_err(|e| PolicyError::new(&source, PolicyErrorKind::Unreadable, e.to_string()))?;
+        Self::from_bytes(path, &bytes)
+            .map_err(|e| PolicyError::new(&source, PolicyErrorKind::Malformed, format!("{e:#}")))
+    }
+
     pub fn from_file(path: &std::path::Path) -> Result<Self> {
         let bytes = std::fs::read(path)?;
+        Self::from_bytes(path, &bytes)
+    }
+
+    /// Parses a policy file's content; `path` decides the format and names
+    /// the file in the warning about unknown keys. Unknown keys are only a
+    /// warning (a newer policy on an older app); everything else that does
+    /// not parse is an error.
+    fn from_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<Self> {
         let (policy, unknown) = if path.extension().is_some_and(|e| e == "json") {
-            Self::from_json(&bytes)?
+            Self::from_json(bytes)?
         } else {
-            Self::from_plist(&bytes)?
+            Self::from_plist(bytes)?
         };
         if !unknown.is_empty() {
             log::warn!(
@@ -125,6 +216,7 @@ impl Policy {
     /// key name must be visible to the administrator, not silently dropped.
     pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
         let value: serde_json::Value = serde_json::from_slice(bytes)?;
+        anyhow::ensure!(value.is_object(), "the policy must be a JSON object");
         let unknown = unknown_keys(value.as_object().map(|m| m.keys()));
         Ok((serde_json::from_value(value)?, unknown))
     }
@@ -132,6 +224,10 @@ impl Policy {
     /// Parses a managed-preferences plist (XML or binary).
     pub fn from_plist(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
         let value: plist::Value = plist::from_bytes(bytes)?;
+        anyhow::ensure!(
+            value.as_dictionary().is_some(),
+            "the policy must be a dictionary"
+        );
         let unknown = unknown_keys(value.as_dictionary().map(|d| d.keys()));
         Ok((plist::from_value(&value)?, unknown))
     }
@@ -300,6 +396,7 @@ pub fn trusted_owner_and_mode(uid: u32, mode: u32) -> bool {
 
 #[cfg(target_os = "linux")]
 fn check_linux_file(path: &std::path::Path) -> Result<()> {
+    use anyhow::Context;
     use std::os::unix::fs::MetadataExt;
     for p in [Some(path), path.parent()].into_iter().flatten() {
         let m = std::fs::metadata(p).with_context(|| p.display().to_string())?;
@@ -363,11 +460,47 @@ pub mod registry_value {
             "none" => Some(CleanupLevel::None),
             "light" => Some(CleanupLevel::Light),
             "full" => Some(CleanupLevel::Full),
-            other => {
-                log::error!("policy CleanupLevel {other:?}: use none, light or full");
-                None
+            _ => None,
+        }
+    }
+
+    /// The registry type each policy value must have. The lists
+    /// (`AllowedModels`, `BlockedApps`) may also be a subkey.
+    pub fn kind_of(name: &str) -> Kind {
+        match name {
+            "CleanupLevel" | "Language" | "Organization" => Kind::Sz,
+            "AllowedModels" | "BlockedApps" => Kind::MultiSz,
+            _ => Kind::Dword,
+        }
+    }
+
+    /// Values that are set but cannot be used. `get` as for [`policy`];
+    /// `present(name)` tells whether a value of that name exists with any
+    /// type, so a value of the wrong type (a DWORD written as a string) is
+    /// found instead of silently ignored.
+    pub fn problems(
+        get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
+        present: &dyn Fn(&str) -> bool,
+    ) -> Vec<String> {
+        let mut v = Vec::new();
+        for name in Policy::keys() {
+            let kind = kind_of(&name);
+            match get(&name, kind) {
+                None if present(&name) => {
+                    v.push(format!("{name} has the wrong type (expected {kind:?})"))
+                }
+                Some(b) if kind == Kind::Dword && dword(&b).is_none() => {
+                    v.push(format!("{name} is not a DWORD"))
+                }
+                _ => {}
             }
         }
+        if let Some(level) = get("CleanupLevel", Kind::Sz).and_then(|b| sz(&b))
+            && cleanup_level(&level).is_none()
+        {
+            v.push(format!("CleanupLevel {level:?}: use none, light or full"));
+        }
+        v
     }
 
     /// Builds the policy from a value lookup. `get(name, kind)` returns the
@@ -410,13 +543,13 @@ pub mod registry_value {
 #[cfg(windows)]
 mod registry {
     use windows::Win32::System::Registry::{
-        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_MULTI_SZ,
-        RRF_RT_REG_SZ, RegGetValueW,
+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_ANY, RRF_RT_REG_DWORD,
+        RRF_RT_REG_MULTI_SZ, RRF_RT_REG_SZ, RegGetValueW,
     };
     use windows::core::HSTRING;
 
-    use super::Policy;
     use super::registry_value::{self, Kind};
+    use super::{Policy, PolicyError, PolicyErrorKind};
 
     const KEY: &str = r"Software\Policies\Sayglyph";
 
@@ -471,8 +604,25 @@ mod registry {
         Vec::new()
     }
 
-    pub fn load() -> Policy {
-        registry_value::policy(&get, &get_list)
+    /// A value of that name exists under HKLM or HKCU, with any type.
+    fn present(name: &str) -> bool {
+        [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
+            .into_iter()
+            .any(|root| raw(root, KEY, name, RRF_RT_ANY.0).is_some())
+    }
+
+    /// The policy, or an error naming the key when a value is set but cannot
+    /// be used (fail closed, as for a malformed file).
+    pub fn load() -> Result<Policy, PolicyError> {
+        let problems = registry_value::problems(&get, &present);
+        if !problems.is_empty() {
+            return Err(PolicyError::new(
+                format!(r"HKLM\{KEY} or HKCU\{KEY}"),
+                PolicyErrorKind::Malformed,
+                problems.join("; "),
+            ));
+        }
+        Ok(registry_value::policy(&get, &get_list))
     }
 }
 
@@ -523,6 +673,64 @@ mod tests {
         let e = p.apply(Settings::default());
         assert_eq!(e.settings.speech_model, "whisper-small");
         assert!(p.model_allowed("whisper-small") && !p.model_allowed("whisper-base"));
+    }
+
+    #[test]
+    fn a_policy_that_cannot_be_used_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        // Malformed JSON, a value of the wrong type, the wrong top level.
+        for (name, body) in [
+            ("bad.json", "{\"HistoryEnabled\": false,"),
+            ("type.json", "{\"HistoryEnabled\": \"no\"}"),
+            ("array.json", "[]"),
+            ("empty.json", ""),
+            ("bad.plist", "<plist><dict><key>HistoryEnabled</key>"),
+        ] {
+            let path = dir.path().join(name);
+            std::fs::write(&path, body).unwrap();
+            let e = Policy::load_file(&path).unwrap_err();
+            assert_eq!(e.kind, PolicyErrorKind::Malformed, "{name}");
+            assert_eq!(e.source, path.display().to_string());
+            assert!(e.to_string().contains(&e.source), "{e}");
+        }
+        // Exists but cannot be read (a folder in its place).
+        let folder = dir.path().join("folder.json");
+        std::fs::create_dir(&folder).unwrap();
+        assert_eq!(
+            Policy::load_file(&folder).unwrap_err().kind,
+            PolicyErrorKind::Unreadable
+        );
+        // Unknown keys stay a warning: a newer policy on an older app.
+        let newer = dir.path().join("newer.json");
+        std::fs::write(&newer, r#"{"HistoryEnabled":false,"SomeFutureKey":1}"#).unwrap();
+        assert_eq!(
+            Policy::load_file(&newer).unwrap().history_enabled,
+            Some(false)
+        );
+    }
+
+    #[test]
+    fn invalid_registry_values_are_found() {
+        use registry_value::{Kind, problems};
+        let dword = |v: u32| Some(v.to_le_bytes().to_vec());
+        // All fine.
+        let get = |n: &str, k: Kind| match (n, k) {
+            ("HistoryEnabled", Kind::Dword) => dword(0),
+            ("CleanupLevel", Kind::Sz) => Some(utf16le("light\0")),
+            _ => None,
+        };
+        let present = |n: &str| matches!(n, "HistoryEnabled" | "CleanupLevel");
+        assert!(problems(&get, &present).is_empty());
+        // A DWORD written as a string, and an unknown clean-up level.
+        let get = |n: &str, k: Kind| match (n, k) {
+            ("CleanupLevel", Kind::Sz) => Some(utf16le("everything\0")),
+            _ => None,
+        };
+        let present = |n: &str| matches!(n, "AuditLog" | "CleanupLevel");
+        let p = problems(&get, &present);
+        assert_eq!(p.len(), 2, "{p:?}");
+        assert!(p[0].contains("AuditLog") && p[0].contains("wrong type"));
+        assert!(p[1].contains("CleanupLevel"));
     }
 
     #[test]

@@ -87,6 +87,8 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 
 **`BlockedApps` in detail.** Sayglyph checks the focused app when a recording starts and again right before it inserts text, so switching to a blocked app while speaking does not get text into it: the text is dropped, not even copied to the clipboard, and not stored in the history. *Paste last dictation* and *Insert without clean-up* are refused there as well. The user sees "Your organisation does not allow dictation in <app>"; the audit log records `dictation_blocked` with the app id and the stage, never text. While the list is set, an app Sayglyph cannot identify is refused too – on Linux under Wayland no app can be identified, so a block list stops dictation there entirely. Find an app's id with `osascript -e 'id of app "Terminal"'` on macOS, the process name in Task Manager on Windows, or `xprop WM_CLASS` (second value) on Linux X11.
 
+**A broken policy blocks Sayglyph (fail closed).** If a policy source exists but cannot be used – a profile payload or `policy.json` that does not parse, a value of the wrong type (`"HistoryEnabled": "no"`), an unknown `CleanupLevel`, a registry value of the wrong type, or on Linux a file not owned by root or writable by others – Sayglyph does not fall back to no policy. Dictation, *Paste last dictation*, *Insert without clean-up*, model downloads, the update check and the MCP tools that change data or process text are refused until it is fixed. The app names the file and the reason in the menu-bar or tray menu and on Home; `sayglyph policy` and `sayglyph doctor` print them and exit with status 1, so a deployment check can catch it; the audit log records `policy_invalid`. Keys Sayglyph does not know are only a warning, so a profile written for a newer version still works on an older one. Without any policy source there is no policy.
+
 Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences, in debug builds only: release builds ignore it on every platform, so a user cannot replace the organisation's policy with their own file.
 
 ## Audit log
@@ -96,6 +98,7 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 | Event | Fields |
 |---|---|
 | `app_started` | version, whether a policy is active |
+| `policy_invalid` | source (file or registry key), kind (`unreadable`, `untrusted`, `malformed`) – never the policy's contents; Sayglyph refuses dictation until it is fixed |
 | `dictation` | mode, app category, words, audio/recognition/clean-up/total milliseconds, inserted, stored in history, fallback used |
 | `dictation_failed` | mode |
 | `dictation_blocked` | app id, stage (`start`, `insert`, `paste_last`, `insert_raw`) – a `BlockedApps` entry refused it |
@@ -115,7 +118,7 @@ Collect it with your log shipper if you need evidence that dictation stayed loca
 | History, dictionary, snippets, stats | `sayglyph.db` | SQLCipher (AES-256), `cipher_memory_security`, `secure_delete`; random 256-bit key in the login keychain (service `Sayglyph`, account `database-key`) |
 | Settings | `settings.json` | owner-only (0600), written atomically |
 | Audit log | `audit.jsonl` | owner-only, no text |
-| Models | `models/` | pinned revision, SHA-256 checked |
+| Models | `models/` | pinned revision; SHA-256 checked after the download and before loading (skipped while the file is unchanged since it was last checked, `model-verification.json`) |
 | Audio | memory only | discarded after each dictation |
 
 The folder itself is created with permissions 0700. `sayglyph reset --yes` (or Settings → Data → Delete all data) removes the database and its key.

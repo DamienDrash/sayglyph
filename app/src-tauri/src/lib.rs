@@ -672,7 +672,11 @@ pub(crate) fn update_tray(app: &AppHandle) {
     let phase = state.engine.shared.phase.read().unwrap().clone();
     let (lang, key) = tray_lang(app);
     let t = |k: &str| tray_text::text(lang, k, &[]);
-    let status = phase_label(&phase, lang, &key);
+    let status = match &state.engine.shared.policy_error {
+        // Fail closed: name the file, the Home banner gives the reason.
+        Some(e) => tray_text::text(lang, "tray.policyInvalid", &[("file", &e.source)]),
+        None => phase_label(&phase, lang, &key),
+    };
     // The tooltip is the tray icon's accessible name on Windows and Linux
     // (and its help text on macOS): it carries the state, not only the name.
     if let Some(tray) = app.tray_by_id("main") {

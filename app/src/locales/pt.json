@@ -142,6 +142,8 @@
     "stop": "Parar e inserir",
     "commandNow": "Editar texto selecionado por voz",
     "unavailable": "O ditado está indisponível.",
+    "policyInvalidTitle": "Não é possível usar a política da organização.",
+    "policyInvalid": "O ditado, o download de modelos e a busca por atualizações estão bloqueados até que o administrador corrija {file}.",
     "needsTitle": "Falta isto para você poder ditar",
     "wordsToday": "Palavras hoje",
     "vsAverage": "Comparado com a sua média de {avg} palavras por dia nas últimas quatro semanas.",
@@ -879,6 +881,7 @@
     "listening": "Ouvindo …",
     "transcribing": "Transcrevendo …",
     "needsSetup": "Requer configuração: {reason}",
+    "policyInvalid": "Bloqueado: não é possível usar a política da organização {file}",
     "startHandsFree": "Ditar com as mãos livres",
     "stop": "Parar ditado",
     "pasteLast": "Colar último ditado",
@@ -909,6 +912,7 @@
     "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
     "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})",
     "app_blocked": "Sua organização não permite ditar em {detail}.",
+    "policy_invalid": "Não é possível usar a política da sua organização, por isso o ditado está bloqueado: {detail}",
     "dictionary_suggestion": "Você corrigiu {detail}. Adicionar ao dicionário? Veja Dicionário → Sugestões."
   },
   "pc": {

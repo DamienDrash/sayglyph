@@ -94,7 +94,7 @@ fn pubkey(app: &AppHandle) -> String {
 fn blocked(app: &AppHandle) -> Option<Blocked> {
     let allowed = app
         .try_state::<AppState>()
-        .is_some_and(|s| s.engine.shared.policy.updates_allowed());
+        .is_some_and(|s| s.engine.shared.updates_allowed());
     update::blocked(allowed, &pubkey(app))
 }
 

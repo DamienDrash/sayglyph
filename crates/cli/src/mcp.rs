@@ -11,7 +11,6 @@ use std::io::{BufRead, Write};
 
 use serde_json::{Value, json};
 
-use sayglyph_core::policy::Policy;
 use sayglyph_core::settings::{Category, Settings, Style};
 use sayglyph_core::store::Store;
 use sayglyph_core::{engine, llm::Llm, models, pipeline, text};
@@ -24,8 +23,22 @@ These tools manage its dictionary (correct spellings of names and terms, and pro
 transcribe audio files and read usage statistics. Everything runs on this computer. \
 You cannot start the microphone or type into other apps.";
 
+/// The tools that still work while an organisation policy is installed but
+/// cannot be used: they only read counts, the dictionary and snippets.
+/// Everything that changes data or processes text is refused (fail closed).
+const ALLOWED_WITH_INVALID_POLICY: &[&str] = &[
+    "get_status",
+    "get_stats",
+    "list_dictionary",
+    "list_dictionary_suggestions",
+    "list_snippets",
+];
+
 pub struct Server {
     store: Option<Store>,
+    /// An organisation policy that cannot be used (see
+    /// [`ALLOWED_WITH_INVALID_POLICY`]).
+    policy_error: Option<sayglyph_core::policy::PolicyError>,
     open_error: Option<String>,
     settings: Settings,
     read_only: bool,
@@ -86,17 +99,17 @@ fn str_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
 
 impl Server {
     pub fn new(read_only: bool, no_history: bool) -> Self {
-        let settings = Policy::load()
-            .unwrap_or_default()
-            .apply(Settings::load().unwrap_or_default())
-            .settings;
+        let (policy, policy_error) = sayglyph_core::policy::load_for_run();
+        let settings = policy.apply(Settings::load().unwrap_or_default()).settings;
         let (store, open_error) = match Store::open_default() {
             Ok(s) => (Some(s), None),
             Err(e) => (None, Some(format!("{e:#}"))),
         };
-        let history_tools = !no_history && settings.history;
+        // The history may be what the unusable policy switches off.
+        let history_tools = !no_history && settings.history && policy_error.is_none();
         Self {
             store,
+            policy_error,
             open_error,
             settings,
             read_only,
@@ -109,6 +122,7 @@ impl Server {
     pub fn with_store(store: Store, read_only: bool) -> Self {
         Self {
             store: Some(store),
+            policy_error: None,
             open_error: None,
             settings: Settings {
                 cleanup: sayglyph_core::settings::CleanupLevel::Light,
@@ -341,6 +355,11 @@ impl Server {
         let allowed = self.tools().iter().any(|t| t["name"] == name);
         if !allowed {
             return Err(format!("unknown tool {name}"));
+        }
+        if let Some(pe) = &self.policy_error
+            && !ALLOWED_WITH_INVALID_POLICY.contains(&name)
+        {
+            return Err(format!("{name} is refused: {pe}"));
         }
         let e = |e: anyhow::Error| format!("{e:#}");
         match name {
@@ -645,6 +664,47 @@ mod tests {
         let e = &r["result"]["structuredContent"]["entry"];
         assert_eq!(e["raw"], "ähm Sayglyph ist fertig", "{r}");
         assert_eq!(e["text"], "Sayglyph ist fertig.");
+    }
+
+    #[test]
+    fn an_unusable_policy_refuses_writes_and_text() {
+        let mut s = Server::with_store(Store::open_in_memory().unwrap(), false);
+        s.policy_error = Some(sayglyph_core::policy::PolicyError {
+            source: "/etc/sayglyph/policy.json".into(),
+            kind: sayglyph_core::policy::PolicyErrorKind::Untrusted,
+            reason: "must belong to root".into(),
+        });
+        for (name, args) in [
+            ("add_dictionary_term", json!({"term": "Sayglyph"})),
+            ("add_snippet", json!({"cue": "my address", "text": "x"})),
+            ("remove_snippet", json!({"id": 1})),
+            ("clean_text", json!({"text": "um hello"})),
+            ("transcribe_file", json!({"path": "/tmp/x.wav"})),
+            ("search_history", json!({})),
+        ] {
+            let r = rpc(
+                &mut s,
+                1,
+                "tools/call",
+                json!({"name": name, "arguments": args}),
+            );
+            assert_eq!(r["result"]["isError"], true, "{name}: {r}");
+            let text = r["result"]["content"][0]["text"].as_str().unwrap();
+            assert!(text.contains("/etc/sayglyph/policy.json"), "{name}: {text}");
+        }
+        for name in ALLOWED_WITH_INVALID_POLICY {
+            let r = rpc(
+                &mut s,
+                2,
+                "tools/call",
+                json!({"name": name, "arguments": {}}),
+            );
+            assert_ne!(r["result"]["isError"], true, "{name}: {r}");
+        }
+        assert!(
+            s.store.as_ref().unwrap().dictionary().unwrap().is_empty(),
+            "nothing was written"
+        );
     }
 
     #[test]

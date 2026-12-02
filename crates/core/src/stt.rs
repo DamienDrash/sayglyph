@@ -55,11 +55,18 @@ impl Transcriber {
             crate::models::installed(info),
             "speech model {model_id} is not installed"
         );
+        // The SHA-256 is checked before anything is loaded (cached while
+        // the files are unchanged); a VAD model that fails is left out.
+        let path = crate::models::verified_path(info)?;
         let vad = crate::models::find(crate::models::VAD)
             .ok()
             .filter(|m| crate::models::installed(m))
-            .and_then(|m| crate::models::path(m).ok());
-        Self::load(model_id, &crate::models::path(info)?, vad)
+            .and_then(|m| {
+                crate::models::verified_path(m)
+                    .map_err(|e| log::warn!("{e:#}"))
+                    .ok()
+            });
+        Self::load(model_id, &path, vad)
     }
 
     /// Transcribes 16 kHz mono samples.

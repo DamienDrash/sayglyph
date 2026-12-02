@@ -43,9 +43,9 @@ RUN useradd --create-home --uid 10001 app && mkdir /data && chown app /data
 USER app
 WORKDIR /home/app
 
+# The model host is found next to the program (/usr/local/bin), not through a variable.
 # Demo key for automated checks only (not a secret: the data folder starts empty).
 ENV SAYGLYPH_HOME=/data \
-    SAYGLYPH_LLM_BIN=/usr/local/bin/sayglyph-llm \
     SAYGLYPH_DB_KEY=0000000000000000000000000000000000000000000000000000000000000000
 
 ENTRYPOINT ["sayglyph"]

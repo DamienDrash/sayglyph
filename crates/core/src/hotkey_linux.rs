@@ -20,7 +20,7 @@ use std::sync::mpsc::Sender;
 
 use anyhow::{Context, Result, anyhow, bail};
 
-use super::{ACTIVE_TAP, KeyEvent, LISTENING, Translator, with_tracker};
+use super::{ACTIVE_TAP, KeyEvent, LISTENING, Translator, grab_swallows as swallows, with_tracker};
 use crate::platform::{self, Session};
 use crate::shortcut::{Kind, Shortcut};
 
@@ -129,13 +129,14 @@ mod x11 {
     }
 
     /// Grabs the shortcut's key (with every Caps Lock / Num Lock state), so
-    /// it does not also type into the app. Returns the grabbed (key, mask).
+    /// it does not also type into the app. Returns the grabbed (key, mask)
+    /// and whether the key is held back (see [`swallows`]).
     fn grab(
         conn: &impl Connection,
         root: u32,
         s: &Shortcut,
         old: Option<(u8, ModMask)>,
-    ) -> Option<(u8, ModMask)> {
+    ) -> (Option<(u8, ModMask)>, bool) {
         let locks = [
             ModMask::from(0u16),
             ModMask::LOCK,
@@ -147,23 +148,35 @@ mod x11 {
                 let _ = conn.ungrab_key(key, root, m | l);
             }
         }
-        let code = s.key.and_then(crate::keymap::to_evdev)?;
-        let key = u8::try_from(code + 8).ok()?;
-        let m = mask(s);
-        let mut ok = true;
-        for l in locks {
-            let r = conn.grab_key(false, root, m | l, key, GrabMode::ASYNC, GrabMode::ASYNC);
-            ok &= r.is_ok_and(|c| c.check().is_ok());
+        let _ = conn.flush();
+        if s.key.is_none() {
+            return (None, swallows(false, &[]));
         }
+        let Some(key) = s
+            .key
+            .and_then(crate::keymap::to_evdev)
+            .and_then(|code| u8::try_from(code + 8).ok())
+        else {
+            log::warn!("{s}: the key has no X11 key code; it also reaches the focused app");
+            return (None, swallows(true, &[]));
+        };
+        let m = mask(s);
+        let results: Vec<bool> = locks
+            .iter()
+            .map(|l| {
+                conn.grab_key(false, root, m | *l, key, GrabMode::ASYNC, GrabMode::ASYNC)
+                    .is_ok_and(|c| c.check().is_ok())
+            })
+            .collect();
+        let ok = swallows(true, &results);
         if !ok {
             log::warn!(
                 "another app has grabbed {}: it also reaches the focused app",
                 s
             );
         }
-        ACTIVE_TAP.store(ok, Ordering::Release);
         let _ = conn.flush();
-        Some((key, m))
+        (Some((key, m)), ok)
     }
 
     pub fn run(tx: Sender<KeyEvent>, ready: &Sender<Result<(), String>>) -> Result<()> {
@@ -185,8 +198,10 @@ mod x11 {
         .context("select raw key events")?;
         conn.flush()?;
         let mut generation = super::super::shortcut_generation();
-        let mut grabbed = grab(&conn, root, &super::super::current_shortcut(), None);
-        started(1, true, ready);
+        let (mut grabbed, swallow) = grab(&conn, root, &super::super::current_shortcut(), None);
+        // The grab's result, not a constant: a failed XGrabKey means the
+        // key also reaches the focused app.
+        started(1, swallow, ready);
         let mut tr = Translator::default();
         let fd = conn.stream().as_raw_fd();
         loop {
@@ -206,7 +221,9 @@ mod x11 {
             let now = super::super::shortcut_generation();
             if now != generation {
                 generation = now;
-                grabbed = grab(&conn, root, &super::super::current_shortcut(), grabbed);
+                let (g, swallow) = grab(&conn, root, &super::super::current_shortcut(), grabbed);
+                grabbed = g;
+                ACTIVE_TAP.store(swallow, Ordering::Release);
             }
             let mut pfd = libc::pollfd {
                 fd,
