@@ -32,6 +32,8 @@
       <string id="ContextFromSelection_Help">Disabled: command mode never reads the selected text of other apps.</string>
       <string id="AuditLog">Audit log</string>
       <string id="AuditLog_Help">The audit log holds metadata only (never text or audio). Enabled: required by the organisation. Disabled: switched off.</string>
+      <string id="BlockedApps">Apps without dictation</string>
+      <string id="BlockedApps_Help">Dictation is refused in these apps, given by executable name such as notepad.exe or keepass.exe (case-insensitive; .exe may be left out). Sayglyph checks the focused app when a recording starts and again before it inserts text; text meant for a blocked app is dropped, not copied. Paste last dictation is refused there too. An app Sayglyph cannot identify is refused while this list is set. Each refusal is written to the audit log (app and stage, never text). One app per line.</string>
       <string id="Organization">Organisation name</string>
       <string id="Organization_Help">Name shown in the app as the managing organisation.</string>
     </stringTable>
@@ -41,6 +43,9 @@
       </presentation>
       <presentation id="AllowedModels">
         <listBox refId="AllowedModels">Model ids:</listBox>
+      </presentation>
+      <presentation id="BlockedApps">
+        <listBox refId="BlockedApps">Executables:</listBox>
       </presentation>
       <presentation id="CleanupLevel">
         <dropdownList refId="CleanupLevel" noSort="true" defaultItem="1">Level:</dropdownList>

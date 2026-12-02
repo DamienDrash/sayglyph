@@ -78,7 +78,7 @@ Sayglyph inserts nothing into password fields on macOS and Windows (UI Automatio
 
 ## Per-app styles and command mode
 
-Styles per app use the focused app: its executable on Windows (for example `outlook.exe` → Email, `slack.exe` → Work) and its window class on Linux with X11. **Wayland does not tell apps which window has the focus**, so per-app styles fall back to "Other" there.
+Styles per app use the focused app: its executable on Windows (for example `outlook.exe` → Email, `slack.exe` → Work) and its window class on Linux with X11. **Wayland does not tell apps which window has the focus**, so per-app styles fall back to "Other" there, and an organisation's `BlockedApps` list refuses dictation in every app there (Sayglyph cannot tell that the focused app is not a blocked one).
 
 Command mode reads the selected text through UI Automation on Windows and from the primary selection on Linux. On Linux the primary selection may still hold an earlier selection when nothing is selected now; select the text you want changed right before you speak.
 
@@ -114,9 +114,9 @@ cd app && npx tauri build -- --features vulkan                # speech model on 
 
 ## Organisation policy
 
-The same eleven keys as on macOS ([Deploying Sayglyph](enterprise/DEPLOYMENT.md#policy-keys)) are read from:
+The same twelve keys as on macOS ([Deploying Sayglyph](enterprise/DEPLOYMENT.md#policy-keys)) are read from:
 
-- **Windows**: `HKLM\Software\Policies\Sayglyph`, then `HKCU\Software\Policies\Sayglyph` (machine values win). Booleans and numbers are DWORDs, strings REG_SZ, `AllowedModels` a REG_MULTI_SZ or a subkey with one value per model. Import [`packaging/windows/Sayglyph.admx`](../packaging/windows/Sayglyph.admx) and `en-US/Sayglyph.adml` into `C:\Windows\PolicyDefinitions` (or the central store) to set them with Group Policy; Intune can ingest the same ADMX.
+- **Windows**: `HKLM\Software\Policies\Sayglyph`, then `HKCU\Software\Policies\Sayglyph` (machine values win). Booleans and numbers are DWORDs, strings REG_SZ, `AllowedModels` and `BlockedApps` a REG_MULTI_SZ or a subkey with one value per entry. Import [`packaging/windows/Sayglyph.admx`](../packaging/windows/Sayglyph.admx) and `en-US/Sayglyph.adml` into `C:\Windows\PolicyDefinitions` (or the central store) to set them with Group Policy; Intune can ingest the same ADMX.
 - **Linux**: `/etc/sayglyph/policy.json` with the same keys ([example](../packaging/linux/policy.example.json)). The file and `/etc/sayglyph` must belong to root and must not be writable by group or others (`chown -R root:root /etc/sayglyph; chmod 755 /etc/sayglyph; chmod 644 /etc/sayglyph/policy.json`); otherwise any user could have written it, and Sayglyph refuses it and says so.
 
 `SAYGLYPH_POLICY_FILE` is honoured only by debug builds, on every platform, so users cannot replace the organisation's policy with their own file.

@@ -39,6 +39,7 @@ a plain string. Types are in `app/src/lib/types.ts`.
 | `toggle_dictation` | `mode: "dictate" \| "command"` | `null` (hands-free start, or stop if running) |
 | `cancel_dictation` | – | `null` |
 | `paste_last` | – | `null` |
+| `insert_raw` | – | `null` (inserts the last dictation's raw transcript, with dictionary spellings but no clean-up, replacing the selection; notice `raw_inserted`) |
 | `copy_text` | `text` | `null` (clipboard, marked transient) |
 | `clean_text` | `text, style` | `{text, usedModel, llmMs}` (playground) |
 | `transcribe_file` | `path` | `{text, raw, language}` |

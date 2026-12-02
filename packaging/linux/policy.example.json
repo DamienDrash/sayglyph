@@ -9,5 +9,6 @@
   "Language": "auto",
   "CommandModeEnabled": true,
   "ContextFromSelection": false,
-  "AuditLog": true
+  "AuditLog": true,
+  "BlockedApps": ["keepassxc", "gnome-terminal"]
 }

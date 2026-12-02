@@ -48,6 +48,11 @@
       <false/>
       <key>AuditLog</key>
       <true/>
+      <key>BlockedApps</key>
+      <array>
+        <string>com.apple.Terminal</string>
+        <string>com.1password.1password</string>
+      </array>
     </dict>
   </array>
   <key>PayloadDisplayName</key>

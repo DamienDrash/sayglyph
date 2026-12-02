@@ -68,6 +68,9 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `CommandModeEnabled` | bool | `false`: no rewriting of selected text |
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
 | `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
+| `BlockedApps` | array of strings | dictation is refused in these apps: macOS bundle ids (`com.apple.Terminal`), Windows executables (`notepad.exe`), Linux window classes (`WM_CLASS`, e.g. `KeePassXC`). Exact match, case-insensitive; `.exe` may be left out |
+
+**`BlockedApps` in detail.** Sayglyph checks the focused app when a recording starts and again right before it inserts text, so switching to a blocked app while speaking does not get text into it: the text is dropped, not even copied to the clipboard, and not stored in the history. *Paste last dictation* and *Insert without clean-up* are refused there as well. The user sees "Your organisation does not allow dictation in <app>"; the audit log records `dictation_blocked` with the app id and the stage, never text. While the list is set, an app Sayglyph cannot identify is refused too – on Linux under Wayland no app can be identified, so a block list stops dictation there entirely. Find an app's id with `osascript -e 'id of app "Terminal"'` on macOS, the process name in Task Manager on Windows, or `xprop WM_CLASS` (second value) on Linux X11.
 
 Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences, in debug builds only: release builds ignore it on every platform, so a user cannot replace the organisation's policy with their own file.
 
@@ -80,6 +83,8 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 | `app_started` | version, whether a policy is active |
 | `dictation` | mode, app category, words, audio/recognition/clean-up/total milliseconds, inserted, stored in history, fallback used |
 | `dictation_failed` | mode |
+| `dictation_blocked` | app id, stage (`start`, `insert`, `paste_last`, `insert_raw`) – a `BlockedApps` entry refused it |
+| `raw_inserted` | words, inserted – the last dictation was inserted without clean-up |
 | `settings_changed` | – |
 | `model_downloaded` / `model_removed` | model id, SHA-256 |
 | `history_exported` / `history_cleared` | number of entries |
