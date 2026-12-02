@@ -171,6 +171,21 @@ impl ModelInfo {
     }
 }
 
+/// Where [`download`] fetches a model: [`ModelInfo::url`]. Test builds
+/// ([`crate::TEST_HOOKS`]) take `SAYGLYPH_MODEL_URL_BASE` + `/` + file name
+/// instead, so the download and its checks run against a local server; a
+/// release build ignores the variable. Size and SHA-256 are checked either way.
+fn download_url(m: &ModelInfo) -> String {
+    match crate::test_var("SAYGLYPH_MODEL_URL_BASE") {
+        Some(base) => format!(
+            "{}/{}",
+            base.to_string_lossy().trim_end_matches('/'),
+            m.file
+        ),
+        None => m.url(),
+    }
+}
+
 /// Downloads over HTTPS into a `.part` file, hashing while writing. The file
 /// is renamed into place only when size and SHA-256 match. `cancel` aborts.
 pub fn download(
@@ -190,7 +205,7 @@ pub fn download(
     fs::create_dir_all(&dir)?;
     let tmp = dir.join(format!("{}.part", m.file));
     let result = (|| -> Result<()> {
-        let url = m.url();
+        let url = download_url(m);
         let mut resp = ureq::get(&url)
             .call()
             .with_context(|| format!("download {}", m.file))?;

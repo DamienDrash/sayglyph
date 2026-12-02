@@ -85,5 +85,20 @@ mod tests {
         assert_eq!(session_from(None, true, true), Session::Wayland);
         assert_eq!(session_from(Some("x11"), false, true), Session::X11);
         assert_eq!(session_from(Some("tty"), false, false), Session::None);
+        assert_eq!(session_from(Some("x11"), false, false), Session::None);
+        assert_eq!(session_from(None, false, true), Session::X11);
+    }
+
+    #[test]
+    fn names_and_keyboard_kind() {
+        assert_eq!(
+            [Os::Macos, Os::Windows, Os::Linux].map(Os::name),
+            ["macOS", "Windows", "Linux"]
+        );
+        assert!(!Os::Macos.is_pc());
+        assert!(Os::Windows.is_pc() && Os::Linux.is_pc());
+        // macOS and Windows have one native session; Linux reports what it finds.
+        let s = session();
+        assert_eq!(s == Session::Native, CURRENT != Os::Linux);
     }
 }

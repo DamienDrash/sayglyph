@@ -35,10 +35,11 @@ pub mod update;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Whether variables meant for tests (`SAYGLYPH_TEST_AUDIO`,
-/// `SAYGLYPH_LLM_BIN`) are honoured: in debug builds (`cargo test`) and in
-/// builds with the `test-hooks` feature (the live test of the bundled app).
-/// A release build ignores them, so nobody can feed it a recording instead
-/// of the microphone or make it start another program as its model host.
+/// `SAYGLYPH_LLM_BIN`, `SAYGLYPH_MODEL_URL_BASE`) are honoured: in debug
+/// builds (`cargo test`) and in builds with the `test-hooks` feature (the
+/// live test of the bundled app). A release build ignores them, so nobody can
+/// feed it a recording instead of the microphone, make it start another
+/// program as its model host or fetch models from elsewhere.
 pub const TEST_HOOKS: bool = cfg!(debug_assertions) || cfg!(feature = "test-hooks");
 
 // A release build (SAYGLYPH_RELEASE set by release.yml and
