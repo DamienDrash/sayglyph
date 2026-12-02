@@ -5,7 +5,9 @@
 //! `/Library/Managed Preferences/<user>/dev.sayglyph.app.plist` (user). The
 //! user's settings are overlaid with the policy; locked keys are shown as
 //! "managed by your organisation" and cannot be changed in the app.
-//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests).
+//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests; on
+//! Windows and Linux only in debug builds, so a user cannot step around the
+//! organisation's policy by setting it).
 //!
 //! Windows: the registry key `Software\Policies\Sayglyph`, written by Group
 //! Policy or Intune (ADMX template in `packaging/windows/`). Values under
@@ -63,13 +65,13 @@ pub struct Effective {
 impl Policy {
     pub fn load() -> Result<Self> {
         #[cfg(windows)]
-        if std::env::var_os("SAYGLYPH_POLICY_FILE").is_none_or(|p| p.is_empty()) {
+        if env_override().is_none() {
             return Ok(registry::load());
         }
         for path in candidate_files() {
             if path.exists() {
                 #[cfg(target_os = "linux")]
-                if std::env::var_os("SAYGLYPH_POLICY_FILE").is_none_or(|p| p.is_empty()) {
+                if env_override().is_none() {
                     check_linux_file(&path).context("policy refused")?;
                 }
                 return Self::from_file(&path)
@@ -161,9 +163,20 @@ impl Policy {
     }
 }
 
+/// `SAYGLYPH_POLICY_FILE`: always on macOS (as before), on Windows and
+/// Linux only in debug builds (tests).
+fn env_override() -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") && !cfg!(debug_assertions) {
+        return None;
+    }
+    std::env::var_os("SAYGLYPH_POLICY_FILE")
+        .filter(|p| !p.is_empty())
+        .map(PathBuf::from)
+}
+
 fn candidate_files() -> Vec<PathBuf> {
-    if let Some(p) = std::env::var_os("SAYGLYPH_POLICY_FILE").filter(|p| !p.is_empty()) {
-        return vec![PathBuf::from(p)];
+    if let Some(p) = env_override() {
+        return vec![p];
     }
     if !cfg!(target_os = "macos") {
         return vec![PathBuf::from(LINUX_POLICY)];

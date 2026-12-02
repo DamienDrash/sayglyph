@@ -53,6 +53,8 @@ Models live in `~/Library/Application Support/dev.Sayglyph.Sayglyph/models/`. On
 
 Sayglyph reads the managed preferences of the domain **`dev.sayglyph.app`**. A sample profile is in [`packaging/mdm/Sayglyph-policy.mobileconfig`](../../packaging/mdm/Sayglyph-policy.mobileconfig). Every key is optional; a key that is set is enforced and shown as *Managed by <Organization>* in the app, and users cannot change it there or in `settings.json`.
 
+The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group Policy template in [`packaging/windows/`](../../packaging/windows/)) and Linux (`/etc/sayglyph/policy.json`, owned by root); see [Platforms](../PLATFORMS.md#organisation-policy).
+
 | Key | Type | Effect |
 |---|---|---|
 | `Organization` | string | name shown next to managed settings |
@@ -67,7 +69,7 @@ Sayglyph reads the managed preferences of the domain **`dev.sayglyph.app`**. A s
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
 | `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
 
-Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences.
+Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences (on Windows and Linux only in debug builds).
 
 ## Audit log
 
