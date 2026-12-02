@@ -1,6 +1,7 @@
 name: CI
 
-# Lint and tests on macOS, Linux and Windows; the unsigned app bundle on macOS.
+# Lint and tests on macOS, Linux and Windows; the unsigned app bundle on macOS for pull requests
+# and manual runs.
 # Release builds for all three: release.yml.
 on:
   push:
@@ -81,6 +82,8 @@ jobs:
 
   app:
     name: App bundle (unsigned)
+    # macOS runners are scarce; on main the release workflow builds the bundle anyway.
+    if: github.event_name != 'push'
     runs-on: macos-15
     needs: test
     steps:
