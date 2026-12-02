@@ -165,10 +165,10 @@ impl Policy {
 
     /// Reads one policy file that exists, with the Linux ownership check.
     fn load_file(path: &std::path::Path) -> std::result::Result<Self, PolicyError> {
-        let source = path.display().to_string();
         #[cfg(target_os = "linux")]
         if env_override().is_none() {
             check_linux_file(path).map_err(|e| {
+                let source = path.display().to_string();
                 PolicyError::new(&source, PolicyErrorKind::Untrusted, format!("{e:#}"))
             })?;
         }
