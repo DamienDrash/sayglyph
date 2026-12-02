@@ -329,7 +329,17 @@
     "listTitle": "Mots",
     "filter": "Filtrer les mots",
     "added_on": "Ajouté le",
-    "spellingOnly": "orthographe uniquement"
+    "spellingOnly": "orthographe uniquement",
+    "suggestions": {
+      "title": "Suggestions",
+      "lead": "À partir des mots que vous avez corrigés juste après la dictée. Rien n’est ajouté au dictionnaire sans votre accord.",
+      "becomes": "devient",
+      "accept": "Ajouter",
+      "dismiss": "Ignorer",
+      "acceptAria": "Ajouter {heard} → {term} au dictionnaire",
+      "dismissAria": "Ignorer la suggestion {heard} → {term}",
+      "dismissed": "Suggestion pour {term} ignorée."
+    }
   },
   "snippets": {
     "title": "Extraits",
@@ -611,6 +621,10 @@
       "forever": "Jusqu’à ce que je les supprime",
       "selection": "Lire le texte sélectionné en mode commande",
       "selectionText": "Le mode commande lit le texte sélectionné pour le réécrire. Il n’est jamais enregistré.",
+      "learn": "Suggérer des entrées de dictionnaire à partir des corrections",
+      "learnText": "Si vous corrigez un mot dicté dans la minute, Sayglyph compare le champ avec le texte inséré et suggère une entrée de dictionnaire. Rien n’est ajouté sans vous ; les champs de mot de passe et les apps bloquées ne sont jamais lus.",
+      "fieldContext": "Utiliser les noms du champ où vous dictez",
+      "fieldContextText": "Au début de la dictée, Sayglyph lit le texte avant le curseur et transmet ses noms et termes à la reconnaissance et au nettoyage comme indications d’orthographe. Jamais enregistré ; jamais lu dans les champs de mot de passe ni les apps bloquées.",
       "audit": "Journal d’audit",
       "auditText": "Un relevé local des événements comme les téléchargements de modèles et les changements de réglages – jamais de texte dicté.",
       "auditForced": "Exigé par votre organisation. Il enregistre des événements, jamais de texte dicté.",
@@ -861,7 +875,8 @@
     "dictation_failed": "La dictée a échoué : {detail}",
     "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec ⌘V.",
     "cleanup_unavailable": "Le modèle de correction n’a pas pu démarrer ; pour l’instant, la correction n’utilise que des règles. ({detail})",
-    "app_blocked": "Votre organisation n’autorise pas la dictée dans {detail}."
+    "app_blocked": "Votre organisation n’autorise pas la dictée dans {detail}.",
+    "dictionary_suggestion": "Vous avez corrigé {detail}. L’ajouter au dictionnaire ? Voir Dictionnaire → Suggestions."
   },
   "pc": {
     "nav": {
@@ -1008,6 +1023,10 @@
       "permissions": {
         "lead": "Votre bureau demande une fois pour chacune. Vous pouvez les retirer dans ses réglages de confidentialité ou d’apps.",
         "openSettings": "Redemander"
+      },
+      "privacy": {
+        "learnText": "Non disponible sous Linux : Sayglyph ne peut pas lire ici les champs de texte des autres apps.",
+        "fieldContextText": "Non disponible sous Linux : Sayglyph ne peut pas lire ici les champs de texte des autres apps."
       }
     }
   }

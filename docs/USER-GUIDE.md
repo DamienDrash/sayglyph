@@ -104,6 +104,10 @@ The clean-up level in Settings decides how much is changed overall: **None** (ra
 
 **Dictionary.** Add names, products and terms Sayglyph should spell correctly. They are passed to recognition as vocabulary. If a word keeps coming out wrong, add the wrong spelling as *heard as*: "Seigliff" → "Sayglyph".
 
+**Suggestions (learning dictionary).** If you correct a dictated name or term within a minute – "Seigliff" to "Sayglyph" – Sayglyph notices and proposes the entry under Dictionary → **Suggestions**: **Add** puts it in the dictionary, **Dismiss** drops it for good. Nothing is added on its own. Only small, similar-sounding fixes inside the dictated text count; rewording, grammar and numbers are ignored. macOS and Windows; switch it off in Settings → Privacy.
+
+**Names from the field (opt-in).** With Settings → Privacy → *Use names from the field you dictate into*, Sayglyph looks at the text before the cursor when you start – say the mail you are replying to – and passes the names and terms in it to recognition and clean-up as spelling hints. Nothing is stored. macOS and Windows.
+
 **Snippets.** A snippet is a spoken cue that expands to text. Say "my address" and your full address is inserted; say "calendar link" and your booking link appears. A snippet replaces the cue wherever it occurs in the dictation.
 
 Both can be imported and exported as JSON (app or `sayglyph dict import|export`, `sayglyph snippets import|export`).
@@ -151,6 +155,8 @@ Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/sett
 | Recording indicator | notch | notch (top centre without a notch), bottom, hidden |
 | History | on, 30 days | off or 1–3650 days |
 | Command mode reads the selection | on | off: command mode only writes new text from your instruction |
+| Suggest dictionary entries from corrections | on | proposals only, see [Dictionary and snippets](#dictionary-and-snippets); not on Linux |
+| Use names from the field you dictate into | off | spelling hints from the text before the cursor; not on Linux |
 | Launch at login | off | |
 
 ## App language

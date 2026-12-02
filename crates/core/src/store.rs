@@ -8,7 +8,10 @@ use chrono::{DateTime, Local, NaiveDate, Utc};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
-const SCHEMA_VERSION: i32 = 1;
+const SCHEMA_VERSION: i32 = 2;
+
+/// Pending dictionary suggestions kept at most; older ones are dropped.
+const MAX_SUGGESTIONS: i64 = 50;
 
 pub struct Store {
     conn: Connection,
@@ -40,6 +43,16 @@ pub struct DictionaryEntry {
     pub term: String,
     /// Optional misrecognised spelling that is replaced by `term`.
     pub heard_as: Option<String>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// A dictionary entry Sayglyph proposes after the person corrected a
+/// dictated word (learning dictionary). Added only when accepted.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DictionarySuggestion {
+    pub id: i64,
+    pub term: String,
+    pub heard_as: String,
     pub created_at: DateTime<Utc>,
 }
 
@@ -174,6 +187,22 @@ impl Store {
                 CREATE TABLE latency (
                     id INTEGER PRIMARY KEY,
                     total_ms INTEGER NOT NULL
+                );
+                COMMIT;",
+            )?;
+        }
+        if v < 2 {
+            // Learning dictionary: proposals from corrections. Dismissed ones
+            // stay (dismissed = 1) so they are not proposed again.
+            self.conn.execute_batch(
+                "BEGIN;
+                CREATE TABLE dictionary_suggestions (
+                    id INTEGER PRIMARY KEY,
+                    term TEXT NOT NULL,
+                    heard_as TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    dismissed INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE(term, heard_as)
                 );
                 COMMIT;",
             )?;
@@ -436,6 +465,92 @@ impl Store {
             > 0)
     }
 
+    // ---- dictionary suggestions (learning dictionary) ----
+
+    /// Records a proposal. `None` when it is already in the dictionary, was
+    /// proposed before (pending or dismissed), or is not a valid entry.
+    pub fn add_suggestion(&self, term: &str, heard_as: &str) -> Result<Option<i64>> {
+        let (term, heard_as) = (term.trim(), heard_as.trim());
+        if term.is_empty()
+            || heard_as.is_empty()
+            || term.chars().count() > 100
+            || heard_as.chars().count() > 100
+            || term == heard_as
+        {
+            return Ok(None);
+        }
+        // A word the dictionary already replaces is not proposed again.
+        let known: i64 = self.conn.query_row(
+            "SELECT count(*) FROM dictionary WHERE heard_as = ?1 COLLATE NOCASE",
+            [heard_as],
+            |r| r.get(0),
+        )?;
+        if known > 0 {
+            return Ok(None);
+        }
+        let n = self.conn.execute(
+            "INSERT OR IGNORE INTO dictionary_suggestions(term, heard_as, created_at) VALUES (?1, ?2, ?3)",
+            params![term, heard_as, Utc::now().to_rfc3339()],
+        )?;
+        if n == 0 {
+            return Ok(None);
+        }
+        let id = self.conn.last_insert_rowid();
+        self.conn.execute(
+            "DELETE FROM dictionary_suggestions WHERE dismissed = 0 AND id NOT IN
+             (SELECT id FROM dictionary_suggestions WHERE dismissed = 0 ORDER BY id DESC LIMIT ?1)",
+            [MAX_SUGGESTIONS],
+        )?;
+        Ok(Some(id))
+    }
+
+    /// Pending proposals, newest first.
+    pub fn suggestions(&self) -> Result<Vec<DictionarySuggestion>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, term, heard_as, created_at FROM dictionary_suggestions WHERE dismissed = 0 ORDER BY id DESC",
+        )?;
+        let rows = stmt.query_map([], |r| {
+            let created: String = r.get(3)?;
+            Ok(DictionarySuggestion {
+                id: r.get(0)?,
+                term: r.get(1)?,
+                heard_as: r.get(2)?,
+                created_at: DateTime::parse_from_rfc3339(&created)
+                    .map(|d| d.to_utc())
+                    .unwrap_or_default(),
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Adds a pending proposal to the dictionary; returns the new entry's id,
+    /// `None` if there is no such pending proposal.
+    pub fn accept_suggestion(&self, id: i64) -> Result<Option<i64>> {
+        let row: Option<(String, String)> = self
+            .conn
+            .query_row(
+                "SELECT term, heard_as FROM dictionary_suggestions WHERE id = ?1 AND dismissed = 0",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .ok();
+        let Some((term, heard_as)) = row else {
+            return Ok(None);
+        };
+        let entry = self.add_dictionary(&term, Some(&heard_as))?;
+        self.conn
+            .execute("DELETE FROM dictionary_suggestions WHERE id = ?1", [id])?;
+        Ok(Some(entry))
+    }
+
+    /// Dismisses a pending proposal; it is not proposed again.
+    pub fn dismiss_suggestion(&self, id: i64) -> Result<bool> {
+        Ok(self.conn.execute(
+            "UPDATE dictionary_suggestions SET dismissed = 1 WHERE id = ?1 AND dismissed = 0",
+            [id],
+        )? > 0)
+    }
+
     // ---- snippets ----
 
     pub fn snippets(&self) -> Result<Vec<SnippetEntry>> {
@@ -643,6 +758,78 @@ mod tests {
         assert_eq!(sn.len(), 1);
         assert_eq!(sn[0].expansion, "Hauptstr. 2");
         assert!(s.find_snippet("MEINE ADRESSE").unwrap().is_some());
+    }
+
+    #[test]
+    fn suggestions_accept_dismiss_and_no_repeats() {
+        let s = Store::open_in_memory().unwrap();
+        let a = s.add_suggestion("Sayglyph", "Seigliff").unwrap().unwrap();
+        assert_eq!(s.add_suggestion("Sayglyph", "Seigliff").unwrap(), None);
+        let b = s
+            .add_suggestion("Kubernetes", "cooper nettis")
+            .unwrap()
+            .unwrap();
+        assert_eq!(s.suggestions().unwrap().len(), 2);
+        assert_eq!(s.suggestions().unwrap()[0].id, b, "newest first");
+        // Accepting adds the entry and removes the proposal.
+        let id = s.accept_suggestion(a).unwrap().unwrap();
+        let d = s.dictionary().unwrap();
+        assert!(d.iter().any(|e| e.id == id
+            && e.term == "Sayglyph"
+            && e.heard_as.as_deref() == Some("Seigliff")));
+        assert_eq!(s.accept_suggestion(a).unwrap(), None);
+        // Already in the dictionary: not proposed again.
+        assert_eq!(s.add_suggestion("Sayglyph", "seigliff").unwrap(), None);
+        // Dismissed: gone from the list and never proposed again.
+        assert!(s.dismiss_suggestion(b).unwrap());
+        assert!(!s.dismiss_suggestion(b).unwrap());
+        assert!(s.suggestions().unwrap().is_empty());
+        assert_eq!(
+            s.add_suggestion("Kubernetes", "cooper nettis").unwrap(),
+            None
+        );
+        assert_eq!(s.accept_suggestion(b).unwrap(), None);
+        // Invalid input is ignored.
+        assert_eq!(s.add_suggestion(" ", "x").unwrap(), None);
+        assert_eq!(s.add_suggestion("Same", "Same").unwrap(), None);
+    }
+
+    #[test]
+    fn version_1_database_gains_the_suggestions_table() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE dictionary (id INTEGER PRIMARY KEY, term TEXT NOT NULL, heard_as TEXT,
+                created_at TEXT NOT NULL, UNIQUE(term, heard_as));
+             INSERT INTO dictionary(term, heard_as, created_at) VALUES ('Sayglyph', 'Seigliff', '2026-01-01T00:00:00Z');
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        let s = Store { conn };
+        s.migrate().unwrap();
+        let v: i32 = s
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, SCHEMA_VERSION);
+        assert_eq!(s.dictionary().unwrap().len(), 1);
+        assert_eq!(s.add_suggestion("Sayglyph", "seigliff").unwrap(), None);
+        assert!(s.add_suggestion("Priya", "Pria").unwrap().is_some());
+        // Running it again changes nothing.
+        s.migrate().unwrap();
+        assert_eq!(s.suggestions().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn suggestions_are_capped() {
+        let s = Store::open_in_memory().unwrap();
+        for i in 0..(MAX_SUGGESTIONS + 5) {
+            s.add_suggestion(&format!("Term{i}"), &format!("heard {i}"))
+                .unwrap()
+                .unwrap();
+        }
+        let list = s.suggestions().unwrap();
+        assert_eq!(list.len() as i64, MAX_SUGGESTIONS);
+        assert_eq!(list[0].term, format!("Term{}", MAX_SUGGESTIONS + 4));
     }
 
     #[test]

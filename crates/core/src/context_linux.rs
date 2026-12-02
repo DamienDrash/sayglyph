@@ -3,7 +3,10 @@
 //! from systemd-logind (`LockedHint`), the selected text from the primary
 //! selection.
 //!
-//! Not available: Wayland does not tell other apps which window has the
+//! Not available: the text of the focused field (learning dictionary, hints
+//! from the field), which would need AT-SPI.
+//!
+//! Not available either: Wayland does not tell other apps which window has the
 //! focus, so per-app styles fall back to "other" there. Password fields are
 //! not detected on Linux (AT-SPI exposes them only for some toolkits);
 //! Sayglyph therefore never types with the "type" method into a locked
@@ -148,5 +151,16 @@ pub fn insert_via_accessibility(_: &str) -> bool {
 }
 
 pub fn focused_value() -> Option<String> {
+    None
+}
+
+/// Not available on Linux: reading other apps' fields needs AT-SPI, which
+/// only some toolkits expose and which does not mark every password field.
+/// The learning dictionary and hints from the field are off here.
+pub fn focused_text(_: usize) -> Option<String> {
+    None
+}
+
+pub fn text_before_caret(_: usize) -> Option<String> {
     None
 }

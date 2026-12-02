@@ -8,6 +8,10 @@
   import Toggle from "../components/Toggle.svelte";
   import { api, type AuditLine, type Language, type PermissionKind } from "../lib/api";
   import { PERMISSION_ORDER } from "../lib/types";
+  import { PLATFORM } from "../lib/platform";
+
+  /** Reading other apps' text fields needs AT-SPI on Linux, which is not used. */
+  const FIELD_READABLE = PLATFORM !== "linux";
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtDateTime } from "../lib/format";
   import { LOCALES, t } from "../lib/i18n.svelte";
@@ -328,6 +332,14 @@
   <div class="row">
     <div class="rtext"><p class="rtitle" id="l-sel">{t("settings.privacy.selection")}</p><p class="rdesc">{t("settings.privacy.selectionText")}</p></div>
     <div class="rctl">{#if L("context_from_selection")}<Locked />{/if}<Toggle labelledby="l-sel" checked={s.context_from_selection} disabled={L("context_from_selection")} onchange={(v) => app.patch({ context_from_selection: v })} /></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-learn">{t("settings.privacy.learn")}</p><p class="rdesc">{t("settings.privacy.learnText")}</p></div>
+    <div class="rctl">{#if L("learn_from_corrections")}<Locked />{/if}<Toggle labelledby="l-learn" checked={s.learn_from_corrections && FIELD_READABLE} disabled={L("learn_from_corrections") || !FIELD_READABLE} onchange={(v) => app.patch({ learn_from_corrections: v })} /></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-field">{t("settings.privacy.fieldContext")}</p><p class="rdesc">{t("settings.privacy.fieldContextText")}</p></div>
+    <div class="rctl">{#if L("context_from_field")}<Locked />{/if}<Toggle labelledby="l-field" checked={s.context_from_field && FIELD_READABLE} disabled={L("context_from_field") || !FIELD_READABLE} onchange={(v) => app.patch({ context_from_field: v })} /></div>
   </div>
   <div class="row">
     <div class="rtext"><p class="rtitle">{t("settings.privacy.audit")}</p><p class="rdesc">{app.view?.audit_forced ? t("settings.privacy.auditForced") : t("settings.privacy.auditText")}</p></div>

@@ -289,6 +289,7 @@ fn main() -> Result<()> {
                     app_name: None,
                     dictionary: &dict,
                     snippets: &snippets,
+                    context_terms: &[],
                 },
                 &mut |m| llm.complete(&provider, m, 4096),
             );

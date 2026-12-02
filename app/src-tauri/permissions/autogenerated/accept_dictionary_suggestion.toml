@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accept-dictionary-suggestion"
+description = "Enables the accept_dictionary_suggestion command without any pre-configured scope."
+commands.allow = ["accept_dictionary_suggestion"]
+
+[[permission]]
+identifier = "deny-accept-dictionary-suggestion"
+description = "Denies the accept_dictionary_suggestion command without any pre-configured scope."
+commands.deny = ["accept_dictionary_suggestion"]

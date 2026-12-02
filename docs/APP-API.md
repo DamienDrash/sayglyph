@@ -28,6 +28,9 @@ a plain string. Types are in `app/src/lib/types.ts`.
 | `get_dictionary` | – | `DictionaryEntry[]` |
 | `add_dictionary` | `term, heardAs?` | `number` (id) |
 | `delete_dictionary` | `id` | `null` |
+| `get_dictionary_suggestions` | – | `DictionarySuggestion[]` (learning dictionary, pending, newest first) |
+| `accept_dictionary_suggestion` | `id` | `number` (id of the new dictionary entry) |
+| `dismiss_dictionary_suggestion` | `id` | `null` (not proposed again) |
 | `import_dictionary` | `path` | `number` |
 | `export_dictionary` | `path` | `number` |
 | `get_snippets` | – | `SnippetEntry[]` |

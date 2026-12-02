@@ -461,6 +461,79 @@ mod mac {
         Some(s.to_string())
     }
 
+    fn is_secure(el: AXUIElementRef) -> bool {
+        copy_attr(el, "AXSubrole").is_some_and(|v| {
+            let s = unsafe { CFString::wrap_under_create_rule(v as CFStringRef) };
+            s == CFString::from_static_string("AXSecureTextField")
+        })
+    }
+
+    fn string_attr(el: AXUIElementRef, name: &str) -> Option<String> {
+        let value = copy_attr(el, name)?;
+        let cf = unsafe { core_foundation::base::CFType::wrap_under_create_rule(value) };
+        Some(cf.downcast::<CFString>()?.to_string())
+    }
+
+    fn number_attr(el: AXUIElementRef, name: &str) -> Option<i64> {
+        let value = copy_attr(el, name)?;
+        let cf = unsafe { core_foundation::base::CFType::wrap_under_create_rule(value) };
+        cf.downcast::<core_foundation::number::CFNumber>()?.to_i64()
+    }
+
+    /// Text of the focused field for the learning dictionary: `None` for a
+    /// password field, without a text value, or above `max_chars` (UTF-16
+    /// units; checked before the text is copied).
+    pub fn focused_text(max_chars: usize) -> Option<String> {
+        let el = focused_element()?;
+        let text = (|| {
+            if is_secure(el) {
+                return None;
+            }
+            if number_attr(el, "AXNumberOfCharacters").is_some_and(|n| n as usize > max_chars) {
+                return None;
+            }
+            let text = string_attr(el, "AXValue")?;
+            (text.encode_utf16().count() <= max_chars).then_some(text)
+        })();
+        unsafe { CFRelease(el) };
+        text
+    }
+
+    /// Up to `max_chars` UTF-16 units before the caret (or the selection) in
+    /// the focused field, for hints. `None` in a password field and when the
+    /// app does not tell.
+    pub fn text_before_caret(max_chars: usize) -> Option<String> {
+        let el = focused_element()?;
+        let text = (|| {
+            if is_secure(el) {
+                return None;
+            }
+            let range = copy_attr(el, "AXSelectedTextRange")?;
+            let mut r = CfRange::default();
+            let ok = unsafe {
+                AXValueGetValue(
+                    range,
+                    AX_VALUE_CF_RANGE,
+                    (&mut r as *mut CfRange).cast::<c_void>(),
+                )
+            };
+            unsafe { CFRelease(range) };
+            if !ok || r.location <= 0 {
+                return None;
+            }
+            let start = (r.location - max_chars as isize).max(0);
+            string_for_range(
+                el,
+                CfRange {
+                    location: start,
+                    length: r.location - start,
+                },
+            )
+        })();
+        unsafe { CFRelease(el) };
+        text
+    }
+
     /// Replaces the selection (or inserts at the caret) through
     /// Accessibility, without touching the clipboard. Returns false if the
     /// app does not support it.
@@ -480,6 +553,11 @@ mod mac {
 
 #[cfg(target_os = "macos")]
 pub use mac::*;
+
+/// Whether this platform can read the focused field's text (learning
+/// dictionary, hints from the field): Accessibility on macOS, UI Automation
+/// on Windows. Linux would need AT-SPI, which is not used.
+pub const FIELD_READABLE: bool = cfg!(any(target_os = "macos", windows));
 
 #[cfg(windows)]
 #[path = "context_win.rs"]
@@ -530,6 +608,12 @@ mod other {
         None
     }
     pub fn char_before_caret() -> Option<char> {
+        None
+    }
+    pub fn focused_text(_: usize) -> Option<String> {
+        None
+    }
+    pub fn text_before_caret(_: usize) -> Option<String> {
         None
     }
 }

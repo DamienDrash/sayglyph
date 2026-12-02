@@ -4,6 +4,10 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Learning dictionary (macOS, Windows): when you correct a dictated name or term within a minute, Sayglyph proposes a dictionary entry ("heard as X → write Y") under Dictionary → Suggestions and in a notice. Nothing is added without your consent; password fields and blocked apps are never read. On by default, switch off in Settings → Privacy or with the policy key `LearnFromCorrections`. MCP tools `list_dictionary_suggestions`, `accept_dictionary_suggestion` and `dismiss_dictionary_suggestion`.
+- Names from the field (macOS, Windows; opt-in): names and rare terms in the text before the cursor become spelling hints for recognition and clean-up. Only single capped terms are used, never sentences; a clean-up answer that adds such a term you did not say is discarded. Settings → Privacy, policy key `ContextFromField`.
+
 ## Sayglyph v0.2.1 — 2026-12-02
 
 Stage: beta on macOS, alpha on Windows and Linux.

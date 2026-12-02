@@ -10,7 +10,14 @@
 | Stats (word counts, durations, app names) | on your Mac | encrypted database | until reset | you |
 | App name and bundle id of the frontmost app | on your Mac | in history and stats | as above | you |
 | Selected text (command mode only; can be switched off) | in memory on your Mac | never, unless the result is in the history | one dictation | nobody |
+| Text of the field you dictated into (learning dictionary; on by default, can be switched off) | in memory on your Mac, read a few times for up to a minute after inserting | never; only a proposed entry (the misheard and the corrected word) is stored, encrypted, until you accept or dismiss it | one minute | nobody; you see the proposals |
+| Text before the cursor (hints from the field; off by default) | in memory on your Mac, up to 1000 characters when a dictation starts | never; reduced at once to at most 16 single names and terms, passed to the local speech and clean-up models | one dictation | nobody |
 | Audit log (counts and timings, no text) | on your Mac | `audit.jsonl` | rotated at 5 MB | you, your IT if they collect it |
+
+**Reading the field you dictate into.** Two features read the text of the focused field in another app, through the same Accessibility (macOS) or UI Automation (Windows) access that inserts text; neither works on Linux, where it would need AT-SPI. Neither reads password fields, a locked screen or apps your organisation blocks, and neither writes the field's text to the history, the logs or the audit log.
+
+- *Suggest dictionary entries from corrections* (Settings → Privacy, on by default): for up to a minute after inserting, Sayglyph compares the field with what it inserted. If you replaced one to three words of the dictation with a similar-sounding name or term, it proposes "heard as X → write Y" under Dictionary → Suggestions. Nothing is added until you accept; a dismissed proposal is not made again.
+- *Use names from the field you dictate into* (off by default): when a dictation starts, Sayglyph reads up to 1000 characters before the cursor and keeps only single names and rare terms (at most 16, each at most 32 characters; nothing that looks like a key, a number, an address or a link). They go to the local speech model as hints and to the local clean-up model as a spelling reference, never as instructions; a clean-up result that adds such a word you did not say is discarded.
 
 **Network.** Sayglyph opens a connection only when you download a model (to Hugging Face, which sees your IP address like any download) or when you select an OpenAI-compatible server on your own Mac (loopback only).
 
