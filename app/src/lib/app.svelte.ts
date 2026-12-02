@@ -7,7 +7,7 @@ import { errorText } from "./format";
 import { t } from "./i18n.svelte";
 import { averageBeforeToday } from "./series";
 import { useView } from "./keys";
-import type { AppInfo, Done, ModelView, Phase, Settings, SettingsView, Stats } from "./types";
+import { PERMISSION_ORDER, type AppInfo, type Done, type ModelView, type PermissionKind, type Phase, type Settings, type SettingsView, type Stats } from "./types";
 
 export const SCREENS = ["home", "history", "dictionary", "snippets", "styles", "models", "settings", "help"] as const;
 export type Screen = (typeof SCREENS)[number];
@@ -35,7 +35,7 @@ export interface Toast {
 
 /** Something the user has to do before dictation works (lime "needs you"). */
 export interface Need {
-  id: "microphone" | "accessibility" | "input_monitoring" | "speech" | "cleanup";
+  id: PermissionKind | "speech" | "cleanup";
   screen: Screen;
   /** Settings section to scroll to, if any. */
   anchor?: string;
@@ -94,8 +94,8 @@ class AppState {
     const out: Need[] = [];
     const p = this.info?.permissions;
     if (p) {
-      for (const k of ["microphone", "input_monitoring", "accessibility"] as const) {
-        if (p[k] !== "granted") out.push({ id: k, screen: "settings", anchor: "permissions" });
+      for (const k of PERMISSION_ORDER) {
+        if (p[k] && p[k] !== "granted") out.push({ id: k, screen: "settings", anchor: "permissions" });
       }
     }
     const s = this.settings;

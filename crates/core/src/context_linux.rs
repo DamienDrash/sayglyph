@@ -1,6 +1,7 @@
 //! Linux: the focused app from the window manager on X11 (`_NET_ACTIVE_WINDOW`
 //! and its `WM_CLASS`, which stands in for the bundle id), the lock state
-//! from systemd-logind (`LockedHint`).
+//! from systemd-logind (`LockedHint`), the selected text from the primary
+//! selection.
 //!
 //! Not available: Wayland does not tell other apps which window has the
 //! focus, so per-app styles fall back to "other" there. Password fields are
@@ -121,8 +122,21 @@ pub fn secure_input_active() -> bool {
     screen_locked()
 }
 
+/// The text selected in the focused app: the primary selection, which X11
+/// and most Wayland desktops (wlr data-control, GNOME, KDE) keep for the
+/// current selection. Read only in command mode, never stored.
 pub fn selected_text() -> Option<String> {
-    None
+    use arboard::{GetExtLinux, LinuxClipboardKind};
+    if platform::session() == Session::None {
+        return None;
+    }
+    let text = arboard::Clipboard::new()
+        .ok()?
+        .get()
+        .clipboard(LinuxClipboardKind::Primary)
+        .text()
+        .ok()?;
+    (!text.trim().is_empty()).then_some(text)
 }
 
 pub fn char_before_caret() -> Option<char> {

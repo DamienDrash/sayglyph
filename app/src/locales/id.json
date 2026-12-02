@@ -106,6 +106,18 @@
       "title": "Model perapian belum ada",
       "text": "Perapian penuh aktif, tetapi modelnya belum ada di Mac ini.",
       "action": "Dapatkan model perapian"
+    },
+    "global_shortcut": {
+      "short": "Perlu pintasan",
+      "title": "Pintasan global",
+      "text": "Desktop belum mengizinkan pintasan Sayglyph.",
+      "action": "Izinkan pintasan"
+    },
+    "input_emulation": {
+      "short": "Perlu input keyboard",
+      "title": "Input keyboard",
+      "text": "Diperlukan untuk memasukkan teks ke app tempat Anda mengetik.",
+      "action": "Izinkan input keyboard"
     }
   },
   "home": {
@@ -467,6 +479,14 @@
     "accessibility": {
       "name": "Aksesibilitas",
       "why": "Untuk memasukkan teks ke app yang aktif dan, dalam mode perintah, membaca teks yang dipilih."
+    },
+    "global_shortcut": {
+      "name": "Pintasan global",
+      "why": "Agar desktop memberi tahu Sayglyph saat Anda menahan {key}. Sayglyph hanya melihat pintasannya sendiri."
+    },
+    "input_emulation": {
+      "name": "Input keyboard",
+      "why": "Untuk menempel atau mengetik teks ke app yang aktif."
     }
   },
   "permissionState": {
@@ -751,7 +771,8 @@
       "reserved_key": "{detail} tidak dapat menjadi bagian dari pintasan.",
       "system": "macOS sudah menggunakannya ({detail}).",
       "app_shortcut": "app menggunakan ⌘ dengan tombol untuk perintahnya sendiri. Tambahkan ⌃ atau ⌥, atau gunakan tombol pengubah saja.",
-      "typing_key": "tombol ini Anda perlukan untuk mengetik. Tambahkan ⌃, ⌥, atau ⌘."
+      "typing_key": "tombol ini Anda perlukan untuk mengetik. Tambahkan ⌃, ⌥, atau ⌘.",
+      "no_fn_key": "di sini tombol fn ditangani oleh keyboard itu sendiri. Pakai Ctrl kanan atau pintasan lain."
     }
   },
   "tray": {
@@ -787,5 +808,151 @@
     "dictation_failed": "Dikte gagal: {detail}",
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
     "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Semuanya tetap di komputer ini. Tanpa akun, tanpa cloud."
+    },
+    "home": {
+      "title": "Suara Anda, di komputer ini"
+    },
+    "history": {
+      "clearText": {
+        "other": "Tindakan ini menghapus {count} dikte dari komputer ini dan tidak dapat dibatalkan."
+      }
+    },
+    "dictionary": {
+      "how": "Kata-kata diberikan ke model ucapan sebagai petunjuk dan diganti setelah pengenalan. Tidak ada yang keluar dari komputer ini."
+    },
+    "models": {
+      "lead": "Semuanya berjalan di komputer ini. Model diunduh sekali dari sumber yang dipatok dan diperiksa dengan SHA-256",
+      "removeText": "{name} dihapus dari komputer ini dan mengosongkan {size}. Anda dapat mengunduhnya lagi kapan saja.",
+      "provider": {
+        "localText": "Gunakan model yang sudah Anda jalankan di komputer ini. Hanya alamat di komputer ini (localhost, 127.0.0.1, ::1) yang diizinkan."
+      },
+      "kind": {
+        "speech": {
+          "text": "Mengubah suara Anda menjadi teks (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "Perapian penuh aktif, tetapi modelnya belum ada di komputer ini."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Mulai Sayglyph di baki sistem saat Anda masuk.",
+        "triggerText": "Tahan untuk mendikte, lepas untuk menyisipkan. Satu tombol pengubah saja, seperti Ctrl kanan, membiarkan semua tombol lain bebas untuk mengetik."
+      },
+      "microphone": {
+        "deviceText": "Default sistem mengikuti pengaturan suara sistem Anda."
+      },
+      "privacy": {
+        "statementTitle": "Semuanya tetap di komputer ini",
+        "historyText": "Simpan dikte di komputer ini untuk dicari dan digunakan kembali.",
+        "resetConfirmText": "Riwayat, kamus, cuplikan, dan pengaturan Anda akan dihapus dari komputer ini. Tindakan ini tidak dapat dibatalkan."
+      }
+    },
+    "help": {
+      "privacy1": "Pengenalan ucapan dan perapian berjalan di komputer ini. Audio tidak pernah disimpan.",
+      "mcpNote": "Server MCP hanya berkomunikasi dengan app di komputer ini melalui input dan output standar; server ini tidak membuka port jaringan.",
+      "trouble": {
+        "noText": {
+          "a": "Pastikan tidak ada app lain yang memakai pintasan yang sama, atau pilih yang lain di Pengaturan → Dikte."
+        },
+        "noPaste": {
+          "a": "Jika app menolak tempel, ubah Pengaturan → Cara teks disisipkan ke Ketik. Dikte terakhir selalu ada di menu baki sistem: Tempel dikte terakhir."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "Mode perintah memerlukan model perapian penuh."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "Di komputer ini."
+        },
+        "yours": {
+          "text": "Kamus, cuplikan, dan gaya Anda – disimpan terenkripsi di komputer ini."
+        },
+        "fast": {
+          "text": "Teks muncul beberapa detik setelah Anda melepas – di komputer ini, bahkan saat offline."
+        }
+      },
+      "done": {
+        "text": "Sayglyph ada di baki sistem. Tahan {key} di mana pun Anda mengetik."
+      }
+    },
+    "brand": {
+      "tagline": "tetap di komputer ini"
+    },
+    "notice": {
+      "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan Ctrl+V."
+    },
+    "shortcut": {
+      "rules": "Boleh: hingga tiga tombol dengan setidaknya Ctrl, Alt, atau Shift. Tidak boleh: pintasan sistem (seperti Alt+F4, Ctrl+Spasi, atau tombol Windows/Super), Ctrl dengan huruf, Esc, Return, Tab, atau Caps Lock.",
+      "conflict": {
+        "needs_modifier": "perlu setidaknya Ctrl, Alt, atau Shift.",
+        "system": "sistem sudah memakainya ({detail}).",
+        "app_shortcut": "app memakai Ctrl dengan satu tombol untuk perintahnya sendiri. Tambahkan Alt atau Shift, atau pakai tombol pengubah saja.",
+        "typing_key": "Anda terus menekannya saat mengetik. Tambahkan Alt, atau pakai Ctrl kanan."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Tidak terjadi apa-apa di app yang berjalan sebagai administrator.",
+          "a": "Windows memisahkan tombol app dengan hak tinggi dari app biasa. Jalankan app lain itu secara normal, atau jalankan Sayglyph juga sebagai administrator."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Akses mikrofon",
+        "lead": "Windows menentukan apakah app desktop boleh memakai mikrofon. Sayglyph hanya memakainya selama Anda mendikte.",
+        "hint": "Jika Windows membuka Pengaturan, aktifkan “Izinkan aplikasi desktop mengakses mikrofon Anda” lalu kembali – halaman ini diperbarui sendiri.",
+        "waiting": "Menunggu Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Anda dapat mengubahnya kapan saja di Pengaturan → Privasi & keamanan → Mikrofon.",
+        "openSettings": "Buka Pengaturan Windows"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Tidak terjadi apa-apa di Wayland.",
+          "a": "Izinkan pintasan Sayglyph dan input keyboard saat desktop bertanya. Di Wayland, desktop yang mengatur pintasan: ubah tombolnya di pengaturan keyboard desktop."
+        },
+        "password": {
+          "a": "Linux tidak memberi tahu app kolom mana yang berisi kata sandi. Sayglyph tidak pernah menyisipkan teks saat layar terkunci; jangan mendikte ke kolom kata sandi."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Izin desktop",
+        "lead": "Desktop Anda bertanya sekali untuk masing-masing. Sayglyph hanya memakainya selama Anda mendikte.",
+        "hint": "Konfirmasikan dialog desktop Anda lalu kembali – halaman ini diperbarui sendiri.",
+        "waiting": "Menunggu desktop …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Desktop Anda bertanya sekali untuk masing-masing. Anda dapat mencabutnya di pengaturan privasi atau app desktop.",
+        "openSettings": "Tanya lagi"
+      }
+    }
   }
 }

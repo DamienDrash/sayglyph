@@ -110,6 +110,18 @@
       "title": "Falta el modelo de pulido",
       "text": "El pulido completo está activado, pero su modelo aún no está en este Mac.",
       "action": "Obtener el modelo de pulido"
+    },
+    "global_shortcut": {
+      "short": "Falta el atajo",
+      "title": "Atajo global",
+      "text": "El escritorio aún no ha permitido el atajo de Sayglyph.",
+      "action": "Permitir el atajo"
+    },
+    "input_emulation": {
+      "short": "Falta entrada de teclado",
+      "title": "Entrada de teclado",
+      "text": "Necesaria para poner el texto en la app en la que escribes.",
+      "action": "Permitir entrada de teclado"
     }
   },
   "home": {
@@ -509,6 +521,14 @@
     "accessibility": {
       "name": "Accesibilidad",
       "why": "Para insertar el texto en la app activa y, en el modo comando, leer el texto seleccionado."
+    },
+    "global_shortcut": {
+      "name": "Atajo global",
+      "why": "Para que el escritorio avise a Sayglyph cuando mantienes {key}. Sayglyph solo ve su atajo."
+    },
+    "input_emulation": {
+      "name": "Entrada de teclado",
+      "why": "Para pegar o escribir el texto en la app activa."
     }
   },
   "permissionState": {
@@ -801,7 +821,8 @@
       "reserved_key": "{detail} no puede formar parte de un atajo.",
       "system": "macOS ya lo usa ({detail}).",
       "app_shortcut": "las apps usan ⌘ con una tecla para sus propios comandos. Añade ⌃ o ⌥, o usa solo teclas modificadoras.",
-      "typing_key": "la necesitas para escribir. Añade ⌃, ⌥ o ⌘."
+      "typing_key": "la necesitas para escribir. Añade ⌃, ⌥ o ⌘.",
+      "no_fn_key": "aquí la tecla fn la gestiona el propio teclado. Usa Ctrl derecha u otro atajo."
     }
   },
   "tray": {
@@ -837,5 +858,153 @@
     "dictation_failed": "El dictado falló: {detail}",
     "copied_instead": "No se pudo insertar el texto, así que se copió al portapapeles. Pégalo con ⌘V.",
     "cleanup_unavailable": "El modelo de pulido no pudo iniciarse; por ahora el pulido solo usa reglas. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Todo se queda en este ordenador. Sin cuenta, sin nube."
+    },
+    "home": {
+      "title": "Tu voz, en este ordenador"
+    },
+    "history": {
+      "clearText": {
+        "one": "Se eliminará {count} dictado de este ordenador. No se puede deshacer.",
+        "many": "Se eliminarán los {count} dictados de este ordenador. No se puede deshacer.",
+        "other": "Se eliminarán los {count} dictados de este ordenador. No se puede deshacer."
+      }
+    },
+    "dictionary": {
+      "how": "Las palabras se pasan al modelo de voz como pistas y se sustituyen tras el reconocimiento. Nada sale de este ordenador."
+    },
+    "models": {
+      "lead": "Todo se ejecuta en este ordenador. Los modelos se descargan una vez desde una fuente fijada y se comprueban con SHA-256",
+      "removeText": "{name} se eliminará de este ordenador y liberará {size}. Puedes volver a descargarlo cuando quieras.",
+      "provider": {
+        "localText": "Usa un modelo que ya ejecutas en este ordenador. Solo se permiten direcciones de este ordenador (localhost, 127.0.0.1, ::1)."
+      },
+      "kind": {
+        "speech": {
+          "text": "Convierte tu voz en texto (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "El pulido completo está activado, pero su modelo aún no está en este ordenador."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Inicia Sayglyph en la bandeja del sistema al iniciar sesión.",
+        "triggerText": "Mantén pulsado para dictar, suelta para insertar. Una tecla modificadora sola, como Ctrl derecha, deja libres todas las demás teclas para escribir."
+      },
+      "microphone": {
+        "deviceText": "El predeterminado del sistema sigue tus ajustes de sonido del sistema."
+      },
+      "privacy": {
+        "statementTitle": "Todo se queda en este ordenador",
+        "historyText": "Guarda los dictados en este ordenador para buscarlos y reutilizarlos.",
+        "resetConfirmText": "Tu historial, diccionario, fragmentos y ajustes se eliminarán de este ordenador. No se puede deshacer."
+      }
+    },
+    "help": {
+      "privacy1": "El reconocimiento de voz y el pulido se ejecutan en este ordenador. El audio nunca se guarda.",
+      "mcpNote": "El servidor MCP solo se comunica con la app de este ordenador mediante la entrada y salida estándar; no abre ningún puerto de red.",
+      "trouble": {
+        "noText": {
+          "a": "Comprueba que ninguna otra app use el mismo atajo, o elige otro en Ajustes → Dictado."
+        },
+        "noPaste": {
+          "a": "Si una app rechaza pegar, cambia Ajustes → Cómo se inserta el texto a Escribir. El último dictado siempre está en el menú de la bandeja del sistema: Pegar último dictado."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "El modo comando necesita el modelo de pulido completo."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "En este ordenador."
+        },
+        "yours": {
+          "text": "Tu diccionario, tus fragmentos, tus estilos: guardados cifrados en este ordenador."
+        },
+        "fast": {
+          "text": "El texto aparece unos segundos después de soltar, en este ordenador, incluso sin conexión."
+        }
+      },
+      "done": {
+        "text": "Sayglyph vive en la bandeja del sistema. Mantén pulsado {key} donde escribas."
+      }
+    },
+    "brand": {
+      "tagline": "se queda en este ordenador"
+    },
+    "notice": {
+      "copied_instead": "No se pudo insertar el texto, así que se copió al portapapeles. Pégalo con Ctrl+V."
+    },
+    "shortcut": {
+      "rules": "Permitido: hasta tres teclas con al menos Ctrl, Alt o Mayús. No permitido: atajos que usa el sistema (como Alt+F4, Ctrl+Espacio o la tecla Windows/Super), Ctrl con una letra, Esc, Intro, Tab o Bloq Mayús.",
+      "conflict": {
+        "needs_modifier": "necesita al menos Ctrl, Alt o Mayús.",
+        "system": "el sistema ya lo usa ({detail}).",
+        "app_shortcut": "las apps usan Ctrl con una tecla para sus propios comandos. Añade Alt o Mayús, o usa solo teclas modificadoras.",
+        "typing_key": "la pulsas constantemente al escribir. Añade Alt o usa Ctrl derecha."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "No pasa nada en una app que se ejecuta como administrador.",
+          "a": "Windows aísla las teclas de las apps con privilegios elevados de las apps normales. Inicia la otra app de forma normal, o también Sayglyph como administrador."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Acceso al micrófono",
+        "lead": "Windows decide si las apps de escritorio pueden usar el micrófono. Sayglyph solo lo usa mientras dictas.",
+        "hint": "Si Windows abre Configuración, activa «Permitir que las aplicaciones de escritorio accedan al micrófono» y vuelve: esta página se actualiza sola.",
+        "waiting": "Esperando a Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Puedes cambiarlo cuando quieras en Configuración → Privacidad y seguridad → Micrófono.",
+        "openSettings": "Abrir Configuración de Windows"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "No pasa nada en Wayland.",
+          "a": "Permite el atajo de Sayglyph y la entrada de teclado cuando el escritorio lo pida. En Wayland, el escritorio gestiona los atajos: cambia la tecla en sus ajustes de teclado."
+        },
+        "password": {
+          "a": "Linux no indica a las apps qué campo es de contraseña. Sayglyph nunca inserta texto con la pantalla bloqueada; no dictes en campos de contraseña."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Permisos del escritorio",
+        "lead": "Tu escritorio pregunta una vez por cada uno. Sayglyph solo los usa mientras dictas.",
+        "hint": "Confirma el diálogo de tu escritorio y vuelve: esta página se actualiza sola.",
+        "waiting": "Esperando al escritorio …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Tu escritorio pregunta una vez por cada uno. Puedes retirarlos en sus ajustes de privacidad o de apps.",
+        "openSettings": "Volver a preguntar"
+      }
+    }
   }
 }

@@ -106,6 +106,18 @@
       "title": "缺少润色模型",
       "text": "已开启完整润色，但这台 Mac 上还没有它的模型。",
       "action": "获取润色模型"
+    },
+    "global_shortcut": {
+      "short": "需要快捷键权限",
+      "title": "全局快捷键",
+      "text": "桌面尚未允许 Sayglyph 的快捷键。",
+      "action": "允许快捷键"
+    },
+    "input_emulation": {
+      "short": "需要键盘输入权限",
+      "title": "键盘输入",
+      "text": "需要它才能把文本放进你正在输入的 App。",
+      "action": "允许键盘输入"
     }
   },
   "home": {
@@ -467,6 +479,14 @@
     "accessibility": {
       "name": "辅助功能",
       "why": "用于将文本插入当前 App，并在命令模式下读取所选文本。"
+    },
+    "global_shortcut": {
+      "name": "全局快捷键",
+      "why": "让桌面在你按住 {key} 时通知 Sayglyph。Sayglyph 只看得到自己的快捷键。"
+    },
+    "input_emulation": {
+      "name": "键盘输入",
+      "why": "用于把文本粘贴或键入到当前 App 中。"
     }
   },
   "permissionState": {
@@ -751,7 +771,8 @@
       "reserved_key": "{detail} 不能作为快捷键的一部分。",
       "system": "macOS 已在使用它（{detail}）。",
       "app_shortcut": "App 会用 ⌘ 加一个键作为自己的命令。请加上 ⌃ 或 ⌥，或只使用修饰键。",
-      "typing_key": "打字时需要用到它。请加上 ⌃、⌥ 或 ⌘。"
+      "typing_key": "打字时需要用到它。请加上 ⌃、⌥ 或 ⌘。",
+      "no_fn_key": "此处 fn 键由键盘自身处理。请使用右 Ctrl 或其他快捷键。"
     }
   },
   "tray": {
@@ -787,5 +808,151 @@
     "dictation_failed": "听写失败：{detail}",
     "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 ⌘V 粘贴。",
     "cleanup_unavailable": "润色模型无法启动；目前润色仅使用规则。（{detail}）"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "一切都留在这台电脑 上。无需账户，不用云端。"
+    },
+    "home": {
+      "title": "你的声音，留在这台电脑 上"
+    },
+    "history": {
+      "clearText": {
+        "other": "这会从这台电脑 上删除全部 {count} 次听写。此操作无法撤销。"
+      }
+    },
+    "dictionary": {
+      "how": "字词会作为提示传给语音模型，并在识别后进行替换。任何内容都不会离开这台电脑。"
+    },
+    "models": {
+      "lead": "一切都在这台电脑 上运行。模型只从固定来源下载一次，并通过 SHA-256 校验",
+      "removeText": "{name} 将从这台电脑 上删除并释放 {size}。你可以随时重新下载。",
+      "provider": {
+        "localText": "使用你已在这台电脑 上运行的模型。只允许本机地址（localhost、127.0.0.1、::1）。"
+      },
+      "kind": {
+        "speech": {
+          "text": "将你的声音转为文本 (whisper.cpp)。"
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "已开启完整润色，但这台电脑 上还没有它的模型。"
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "登录时在系统托盘中启动 Sayglyph。",
+        "triggerText": "按住即可听写，松开即可插入。单独使用修饰键（例如右 Ctrl）时，其他所有键都可以照常打字。"
+      },
+      "microphone": {
+        "deviceText": "系统默认设备跟随你的 系统声音设置。"
+      },
+      "privacy": {
+        "statementTitle": "一切都留在这台电脑 上",
+        "historyText": "将听写存储在这台电脑 上，以便搜索和重复使用。",
+        "resetConfirmText": "你的历史记录、词典、文本片段和设置将从这台电脑 上删除。此操作无法撤销。"
+      }
+    },
+    "help": {
+      "privacy1": "语音识别和润色都在这台电脑 上运行。音频绝不会被存储。",
+      "mcpNote": "MCP 服务器只通过标准输入和输出与这台电脑 上的 App 通信；它不打开任何网络端口。",
+      "trouble": {
+        "noText": {
+          "a": "请确认没有其他 App 使用相同的快捷键，或在“设置 → 听写”中选择其他快捷键。"
+        },
+        "noPaste": {
+          "a": "如果某个 App 拒绝粘贴，请将“设置 → 文本插入方式”改为“键入”。最近一次听写始终在系统托盘菜单中：粘贴上次听写。"
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "命令模式需要完整润色模型。"
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "在这台电脑 上。"
+        },
+        "yours": {
+          "text": "你的词典、你的文本片段、你的风格——加密存储在这台电脑 上。"
+        },
+        "fast": {
+          "text": "松开后几秒钟文字就会出现——在这台电脑上，离线也可以。"
+        }
+      },
+      "done": {
+        "text": "Sayglyph 位于系统托盘中。在任何可打字的地方按住 {key} 即可。"
+      }
+    },
+    "brand": {
+      "tagline": "只留在这台电脑 上"
+    },
+    "notice": {
+      "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 Ctrl+V 粘贴。"
+    },
+    "shortcut": {
+      "rules": "允许：最多三个键，且至少包含 Ctrl、Alt 或 Shift 之一。不允许：系统使用的快捷键（如 Alt+F4、Ctrl+空格或 Windows/Super 键）、Ctrl 加字母、Esc、回车、Tab 或大写锁定。",
+      "conflict": {
+        "needs_modifier": "至少需要 Ctrl、Alt 或 Shift 之一。",
+        "system": "系统已在使用它（{detail}）。",
+        "app_shortcut": "App 会用 Ctrl 加某个键执行自己的命令。请加上 Alt 或 Shift，或只使用修饰键。",
+        "typing_key": "打字时会经常按到它。请加上 Alt，或使用右 Ctrl。"
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "在以管理员身份运行的 App 中没有反应。",
+          "a": "Windows 会把提升权限的 App 的按键与普通 App 隔离。请正常启动另一个 App，或同样以管理员身份运行 Sayglyph。"
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "麦克风访问权限",
+        "lead": "由 Windows 决定桌面应用能否使用麦克风。Sayglyph 只在你听写时使用它。",
+        "hint": "如果 Windows 打开了设置，请开启“允许桌面应用访问麦克风”，然后回来——此页面会自动更新。",
+        "waiting": "正在等待 Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "你可以随时在“设置 → 隐私和安全性 → 麦克风”中更改。",
+        "openSettings": "打开 Windows 设置"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "在 Wayland 下没有反应。",
+          "a": "当桌面询问时，请允许 Sayglyph 的快捷键和键盘输入。在 Wayland 下快捷键由桌面管理：请在桌面的键盘设置中更改按键。"
+        },
+        "password": {
+          "a": "Linux 不会告诉 App 哪个字段是密码字段。屏幕锁定时 Sayglyph 绝不插入文本；请不要在密码字段中听写。"
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "桌面权限",
+        "lead": "你的桌面会为每项权限询问一次。Sayglyph 只在你听写时使用它们。",
+        "hint": "请确认桌面弹出的对话框，然后回来——此页面会自动更新。",
+        "waiting": "正在等待桌面 …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "你的桌面会为每项权限询问一次。你可以在桌面的隐私或应用设置中撤销。",
+        "openSettings": "再次询问"
+      }
+    }
   }
 }

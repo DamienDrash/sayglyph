@@ -1,6 +1,7 @@
 // Invented sample data for the browser preview (`npm run preview:mock`).
 // Every name, address and text here is fictional.
 
+import { PLATFORM } from "../lib/platform";
 import { presets, viewOf } from "./shortcuts";
 import type {
   AppInfo,
@@ -38,7 +39,7 @@ const dayKey = (d: Date) =>
 // ------------------------------------------------------------------ settings
 
 export const settings: Settings = {
-  trigger: viewOf(params.get("trigger") === "combo" ? presets[5].shortcut : presets[0].shortcut).shortcut,
+  trigger: viewOf(params.get("trigger") === "combo" ? presets[presets.length - 1].shortcut : presets[0].shortcut).shortcut,
   hands_free_double_tap: true,
   command_mode: true,
   min_press_ms: 300,
@@ -72,18 +73,32 @@ export const view: SettingsView = {
   },
 };
 
-export const info: AppInfo = {
-  version: "0.1.0",
-  organization: view.organization,
-  policy_active: managed,
-  data_folder: "~/Library/Application Support/Sayglyph",
-  permissions: firstRun
+/** What each platform asks for (`?platform=windows|linux`, `&session=x11`). */
+function permissionsFor(p: typeof PLATFORM): AppInfo["permissions"] {
+  if (p === "windows") return { microphone: firstRun ? "undetermined" : "granted" };
+  if (p === "linux") {
+    if (params.get("session") === "x11") return {};
+    return firstRun
+      ? { global_shortcut: "undetermined", input_emulation: "undetermined" }
+      : { global_shortcut: "granted", input_emulation: params.get("needs") === "1" ? "undetermined" : "granted" };
+  }
+  return firstRun
     ? { microphone: "undetermined", accessibility: "denied", input_monitoring: "denied" }
     : {
         microphone: "granted",
         accessibility: params.get("needs") === "1" ? "denied" : "granted",
         input_monitoring: "granted",
-      },
+      };
+}
+
+export const info: AppInfo = {
+  version: "0.1.0",
+  organization: view.organization,
+  policy_active: managed,
+  data_folder: "~/Library/Application Support/Sayglyph",
+  permissions: permissionsFor(PLATFORM),
+  platform: PLATFORM,
+  session: PLATFORM === "linux" ? (params.get("session") === "x11" ? "x11" : "wayland") : "native",
   phase: { phase: "idle" },
 };
 

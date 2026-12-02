@@ -8,11 +8,15 @@
   import { fmtBytes, fmtMs } from "../lib/format";
   import { LOCALES, t } from "../lib/i18n.svelte";
   import { Check, Download, Mic } from "../lib/icons";
-  import type { Done, ModelKind, ModelView } from "../lib/types";
+  import { PERMISSION_ORDER, type Done, type ModelKind, type ModelView } from "../lib/types";
 
   type Step = "welcome" | "permissions" | "models" | "try" | "done";
-  const STEPS: Step[] = ["welcome", "permissions", "models", "try", "done"];
-  const PERMS: PermissionKind[] = ["microphone", "input_monitoring", "accessibility"];
+  // Only what this platform asks for; Linux with X11 asks for nothing, so
+  // the step is left out there.
+  const PERMS: PermissionKind[] = $derived(PERMISSION_ORDER.filter((k) => app.info?.permissions[k] !== undefined));
+  const STEPS: Step[] = $derived(
+    app.info && PERMS.length === 0 ? ["welcome", "models", "try", "done"] : ["welcome", "permissions", "models", "try", "done"],
+  );
   const NEEDED: ModelKind[] = ["speech", "language", "vad"];
 
   let step = $state<Step>("welcome");
@@ -109,7 +113,7 @@
   onkeydown={(e) => {
     if (e.key === "Enter" && step === "welcome" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
-      go("permissions");
+      go(STEPS[1]);
     }
   }}
 />
@@ -146,7 +150,7 @@
             </select>
           </div>
           <div class="actions spaced">
-            <button class="primary" type="button" onclick={() => go("permissions")}>{t("onboarding.start")} <kbd>⏎</kbd></button>
+            <button class="primary" type="button" onclick={() => go(STEPS[1])}>{t("onboarding.start")} <kbd>⏎</kbd></button>
           </div>
         {:else if step === "permissions"}
           <h1 tabindex="-1">{t("onboarding.permissions.title")}</h1>
