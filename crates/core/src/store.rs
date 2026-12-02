@@ -86,7 +86,10 @@ pub struct AppCount {
 impl Store {
     pub fn open_default() -> Result<Self> {
         crate::paths::ensure_home()?;
-        Self::open(&crate::paths::database_file()?, &crate::secrets::database_key()?)
+        Self::open(
+            &crate::paths::database_file()?,
+            &crate::secrets::database_key()?,
+        )
     }
 
     pub fn open(path: &Path, key: &[u8; 32]) -> Result<Self> {
@@ -109,13 +112,17 @@ impl Store {
     }
 
     pub fn open_in_memory() -> Result<Self> {
-        let store = Self { conn: Connection::open_in_memory()? };
+        let store = Self {
+            conn: Connection::open_in_memory()?,
+        };
         store.migrate()?;
         Ok(store)
     }
 
     fn migrate(&self) -> Result<()> {
-        let v: i32 = self.conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        let v: i32 = self
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))?;
         if v < 1 {
             self.conn.execute_batch(
                 "BEGIN;
@@ -171,13 +178,21 @@ impl Store {
                 COMMIT;",
             )?;
         }
-        self.conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
+        self.conn
+            .execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
         Ok(())
     }
 
     // ---- statistics counters (always kept, contain no text) ----
 
-    pub fn record_usage(&self, words: u32, audio_ms: u32, app: &str, category: &str, latency_ms: u32) -> Result<()> {
+    pub fn record_usage(
+        &self,
+        words: u32,
+        audio_ms: u32,
+        app: &str,
+        category: &str,
+        latency_ms: u32,
+    ) -> Result<()> {
         let day = Local::now().date_naive().to_string();
         self.conn.execute(
             "INSERT INTO daily(day, words, dictations, audio_ms) VALUES (?1, ?2, 1, ?3)
@@ -189,7 +204,10 @@ impl Store {
              ON CONFLICT(app, category) DO UPDATE SET words = words + ?3",
             params![app, category, words],
         )?;
-        self.conn.execute("INSERT INTO latency(total_ms) VALUES (?1)", params![latency_ms])?;
+        self.conn.execute(
+            "INSERT INTO latency(total_ms) VALUES (?1)",
+            params![latency_ms],
+        )?;
         self.conn.execute(
             "DELETE FROM latency WHERE id <= (SELECT max(id) FROM latency) - 200",
             [],
@@ -200,14 +218,23 @@ impl Store {
     pub fn stats(&self) -> Result<Stats> {
         let mut st = Stats::default();
         let today = Local::now().date_naive();
-        let mut stmt = self.conn.prepare("SELECT day, words, dictations, audio_ms FROM daily ORDER BY day")?;
+        let mut stmt = self
+            .conn
+            .prepare("SELECT day, words, dictations, audio_ms FROM daily ORDER BY day")?;
         let rows = stmt.query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, i64>(3)?))
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+            ))
         })?;
         let mut audio_ms_total = 0i64;
         for row in rows {
             let (day, words, dictations, audio_ms) = row?;
-            let Ok(day) = day.parse::<NaiveDate>() else { continue };
+            let Ok(day) = day.parse::<NaiveDate>() else {
+                continue;
+            };
             st.total_words += words as u64;
             st.total_dictations += dictations as u64;
             audio_ms_total += audio_ms;
@@ -217,13 +244,18 @@ impl Store {
             if (today - day).num_days() < 7 {
                 st.words_week += words as u64;
             }
-            st.days.push(DayCount { day, words: words as u64, dictations: dictations as u64 });
+            st.days.push(DayCount {
+                day,
+                words: words as u64,
+                dictations: dictations as u64,
+            });
         }
         if audio_ms_total > 0 {
             st.wpm = st.total_words as f64 / (audio_ms_total as f64 / 60_000.0);
         }
         // Typing at 40 wpm versus speaking.
-        st.minutes_saved = (st.total_words as f64 / 40.0 - audio_ms_total as f64 / 60_000.0).max(0.0);
+        st.minutes_saved =
+            (st.total_words as f64 / 40.0 - audio_ms_total as f64 / 60_000.0).max(0.0);
         let (cur, longest) = streaks(&st.days.iter().map(|d| d.day).collect::<Vec<_>>(), today);
         st.current_streak = cur;
         st.longest_streak = longest;
@@ -232,13 +264,23 @@ impl Store {
             "SELECT app, sum(words) FROM app_usage GROUP BY app ORDER BY 2 DESC LIMIT 8",
         )?;
         st.apps = stmt
-            .query_map([], |r| Ok(AppCount { name: r.get(0)?, words: r.get::<_, i64>(1)? as u64 }))?
+            .query_map([], |r| {
+                Ok(AppCount {
+                    name: r.get(0)?,
+                    words: r.get::<_, i64>(1)? as u64,
+                })
+            })?
             .collect::<Result<_, _>>()?;
         let mut stmt = self.conn.prepare(
             "SELECT category, sum(words) FROM app_usage GROUP BY category ORDER BY 2 DESC",
         )?;
         st.categories = stmt
-            .query_map([], |r| Ok(AppCount { name: r.get(0)?, words: r.get::<_, i64>(1)? as u64 }))?
+            .query_map([], |r| {
+                Ok(AppCount {
+                    name: r.get(0)?,
+                    words: r.get::<_, i64>(1)? as u64,
+                })
+            })?
             .collect::<Result<_, _>>()?;
         let mut lat: Vec<u32> = self
             .conn
@@ -264,10 +306,20 @@ impl Store {
         Ok(self.conn.last_insert_rowid())
     }
 
-    pub fn history(&self, search: Option<&str>, limit: u32, offset: u32) -> Result<Vec<HistoryEntry>> {
-        let pattern = search
-            .filter(|s| !s.trim().is_empty())
-            .map(|s| format!("%{}%", s.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")));
+    pub fn history(
+        &self,
+        search: Option<&str>,
+        limit: u32,
+        offset: u32,
+    ) -> Result<Vec<HistoryEntry>> {
+        let pattern = search.filter(|s| !s.trim().is_empty()).map(|s| {
+            format!(
+                "%{}%",
+                s.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )
+        });
         let mut stmt = self.conn.prepare(
             "SELECT id, created_at, mode, app_bundle, app_name, category, style, language, raw_text, final_text, audio_ms, stt_ms, llm_ms, words, inserted
              FROM history
@@ -278,7 +330,9 @@ impl Store {
             let created: String = r.get(1)?;
             Ok(HistoryEntry {
                 id: r.get(0)?,
-                created_at: DateTime::parse_from_rfc3339(&created).map(|d| d.to_utc()).unwrap_or_default(),
+                created_at: DateTime::parse_from_rfc3339(&created)
+                    .map(|d| d.to_utc())
+                    .unwrap_or_default(),
                 mode: r.get(2)?,
                 app_bundle: r.get(3)?,
                 app_name: r.get(4)?,
@@ -298,7 +352,10 @@ impl Store {
     }
 
     pub fn history_count(&self) -> Result<u64> {
-        Ok(self.conn.query_row("SELECT count(*) FROM history", [], |r| r.get::<_, i64>(0))? as u64)
+        Ok(self
+            .conn
+            .query_row("SELECT count(*) FROM history", [], |r| r.get::<_, i64>(0))?
+            as u64)
     }
 
     pub fn last_history(&self) -> Result<Option<HistoryEntry>> {
@@ -306,7 +363,10 @@ impl Store {
     }
 
     pub fn delete_history(&self, id: i64) -> Result<bool> {
-        Ok(self.conn.execute("DELETE FROM history WHERE id = ?1", [id])? > 0)
+        Ok(self
+            .conn
+            .execute("DELETE FROM history WHERE id = ?1", [id])?
+            > 0)
     }
 
     pub fn clear_history(&self) -> Result<u64> {
@@ -318,9 +378,10 @@ impl Store {
     /// Deletes entries older than `days` (0 keeps nothing beyond today).
     pub fn purge_older_than(&self, days: u32) -> Result<u64> {
         let cutoff = Utc::now() - chrono::Duration::days(days as i64);
-        Ok(self
-            .conn
-            .execute("DELETE FROM history WHERE created_at < ?1", [cutoff.to_rfc3339()])? as u64)
+        Ok(self.conn.execute(
+            "DELETE FROM history WHERE created_at < ?1",
+            [cutoff.to_rfc3339()],
+        )? as u64)
     }
 
     // ---- dictionary ----
@@ -335,7 +396,9 @@ impl Store {
                 id: r.get(0)?,
                 term: r.get(1)?,
                 heard_as: r.get(2)?,
-                created_at: DateTime::parse_from_rfc3339(&created).map(|d| d.to_utc()).unwrap_or_default(),
+                created_at: DateTime::parse_from_rfc3339(&created)
+                    .map(|d| d.to_utc())
+                    .unwrap_or_default(),
             })
         })?;
         Ok(rows.collect::<Result<_, _>>()?)
@@ -343,10 +406,16 @@ impl Store {
 
     pub fn add_dictionary(&self, term: &str, heard_as: Option<&str>) -> Result<i64> {
         let term = term.trim();
-        anyhow::ensure!(!term.is_empty() && term.chars().count() <= 100, "term must be 1–100 characters");
+        anyhow::ensure!(
+            !term.is_empty() && term.chars().count() <= 100,
+            "term must be 1–100 characters"
+        );
         let heard_as = heard_as.map(str::trim).filter(|h| !h.is_empty());
         if let Some(h) = heard_as {
-            anyhow::ensure!(h.chars().count() <= 100, "spelling must be at most 100 characters");
+            anyhow::ensure!(
+                h.chars().count() <= 100,
+                "spelling must be at most 100 characters"
+            );
         }
         self.conn.execute(
             "INSERT OR IGNORE INTO dictionary(term, heard_as, created_at) VALUES (?1, ?2, ?3)",
@@ -361,7 +430,10 @@ impl Store {
     }
 
     pub fn delete_dictionary(&self, id: i64) -> Result<bool> {
-        Ok(self.conn.execute("DELETE FROM dictionary WHERE id = ?1", [id])? > 0)
+        Ok(self
+            .conn
+            .execute("DELETE FROM dictionary WHERE id = ?1", [id])?
+            > 0)
     }
 
     // ---- snippets ----
@@ -376,7 +448,9 @@ impl Store {
                 id: r.get(0)?,
                 trigger: r.get(1)?,
                 expansion: r.get(2)?,
-                created_at: DateTime::parse_from_rfc3339(&created).map(|d| d.to_utc()).unwrap_or_default(),
+                created_at: DateTime::parse_from_rfc3339(&created)
+                    .map(|d| d.to_utc())
+                    .unwrap_or_default(),
                 uses: r.get(4)?,
             })
         })?;
@@ -398,24 +472,34 @@ impl Store {
              ON CONFLICT(trigger) DO UPDATE SET expansion = ?2",
             params![trigger, expansion, Utc::now().to_rfc3339()],
         )?;
-        Ok(self
-            .conn
-            .query_row("SELECT id FROM snippets WHERE trigger = ?1", [trigger], |r| r.get(0))?)
+        Ok(self.conn.query_row(
+            "SELECT id FROM snippets WHERE trigger = ?1",
+            [trigger],
+            |r| r.get(0),
+        )?)
     }
 
     pub fn delete_snippet(&self, id: i64) -> Result<bool> {
-        Ok(self.conn.execute("DELETE FROM snippets WHERE id = ?1", [id])? > 0)
+        Ok(self
+            .conn
+            .execute("DELETE FROM snippets WHERE id = ?1", [id])?
+            > 0)
     }
 
     pub fn count_snippet_use(&self, trigger: &str) -> Result<()> {
-        self.conn
-            .execute("UPDATE snippets SET uses = uses + 1 WHERE trigger = ?1", [trigger])?;
+        self.conn.execute(
+            "UPDATE snippets SET uses = uses + 1 WHERE trigger = ?1",
+            [trigger],
+        )?;
         Ok(())
     }
 
     pub fn find_snippet(&self, trigger: &str) -> Result<Option<SnippetEntry>> {
         let t = trigger.trim().to_lowercase();
-        Ok(self.snippets()?.into_iter().find(|s| s.trigger.to_lowercase() == t))
+        Ok(self
+            .snippets()?
+            .into_iter()
+            .find(|s| s.trigger.to_lowercase() == t))
     }
 }
 
@@ -465,7 +549,11 @@ mod tests {
         s.add_history(&entry("Treffen am Mittwoch")).unwrap();
         s.add_history(&entry("100% sicher_")).unwrap();
         assert_eq!(s.history(Some("mittwoch"), 10, 0).unwrap().len(), 1);
-        assert_eq!(s.history(Some("%"), 10, 0).unwrap().len(), 1, "LIKE wildcards are escaped");
+        assert_eq!(
+            s.history(Some("%"), 10, 0).unwrap().len(),
+            1,
+            "LIKE wildcards are escaped"
+        );
         assert_eq!(s.history(None, 10, 0).unwrap().len(), 2);
         assert_eq!(s.purge_older_than(1).unwrap(), 0);
         assert_eq!(s.clear_history().unwrap(), 2);
@@ -475,7 +563,11 @@ mod tests {
     fn dictionary_and_snippets() {
         let s = Store::open_in_memory().unwrap();
         let a = s.add_dictionary("Sayglyph", Some("Seigliff")).unwrap();
-        assert_eq!(s.add_dictionary("Sayglyph", Some("Seigliff")).unwrap(), a, "no duplicates");
+        assert_eq!(
+            s.add_dictionary("Sayglyph", Some("Seigliff")).unwrap(),
+            a,
+            "no duplicates"
+        );
         s.add_dictionary("Kubernetes", None).unwrap();
         assert_eq!(s.dictionary().unwrap().len(), 2);
         assert!(s.add_dictionary("  ", None).is_err());
@@ -503,7 +595,13 @@ mod tests {
     #[test]
     fn streak_logic() {
         let d = |s: &str| s.parse::<NaiveDate>().unwrap();
-        let days = [d("2026-11-01"), d("2026-11-02"), d("2026-11-03"), d("2026-11-10"), d("2026-11-11")];
+        let days = [
+            d("2026-11-01"),
+            d("2026-11-02"),
+            d("2026-11-03"),
+            d("2026-11-10"),
+            d("2026-11-11"),
+        ];
         assert_eq!(streaks(&days, d("2026-11-12")), (2, 3));
         assert_eq!(streaks(&days, d("2026-11-20")), (0, 3));
     }
@@ -513,10 +611,19 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("t.db");
         let key = [7u8; 32];
-        Store::open(&path, &key).unwrap().add_history(&entry("geheim")).unwrap();
+        Store::open(&path, &key)
+            .unwrap()
+            .add_history(&entry("geheim"))
+            .unwrap();
         assert!(Store::open(&path, &[8u8; 32]).is_err());
         let bytes = std::fs::read(&path).unwrap();
-        assert!(!bytes.windows(6).any(|w| w == b"geheim"), "plaintext on disk");
-        assert_eq!(Store::open(&path, &key).unwrap().history_count().unwrap(), 1);
+        assert!(
+            !bytes.windows(6).any(|w| w == b"geheim"),
+            "plaintext on disk"
+        );
+        assert_eq!(
+            Store::open(&path, &key).unwrap().history_count().unwrap(),
+            1
+        );
     }
 }

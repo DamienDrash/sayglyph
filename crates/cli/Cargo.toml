@@ -1,5 +1,5 @@
 [package]
-name = "sayglyph-cli"
+name = "sayglyph"
 description = "Command line and MCP server of Sayglyph, local dictation for macOS"
 version.workspace = true
 edition.workspace = true
@@ -20,6 +20,7 @@ serde_json.workspace = true
 sayglyph-core = { path = "../core" }
 clap = { version = "4.6", features = ["derive"] }
 env_logger = "0.11"
+ctrlc = "3.5"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 
 [dev-dependencies]

@@ -1,5 +1,5 @@
 [package]
-name = "sayglyph-llm"
+name = "sayglyph-model-host"
 description = "Sayglyph language-model host: runs llama.cpp in its own process and answers JSON lines on stdin"
 version.workspace = true
 edition.workspace = true
@@ -7,6 +7,10 @@ publish.workspace = true
 license.workspace = true
 authors.workspace = true
 rust-version.workspace = true
+
+[[bin]]
+name = "sayglyph-llm"
+path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
 use chrono::Utc;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::audio::Recorder;
@@ -29,7 +29,7 @@ const DOUBLE_TAP: Duration = Duration::from_millis(400);
 const LEVEL_EVERY: Duration = Duration::from_millis(50);
 const LLM_IDLE_UNLOAD: Duration = Duration::from_secs(15 * 60);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
     Dictate,
@@ -39,12 +39,21 @@ pub enum Mode {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "phase", rename_all = "snake_case")]
 pub enum Phase {
-    Loading { what: String },
+    Loading {
+        what: String,
+    },
     Idle,
-    Recording { mode: Mode, hands_free: bool },
-    Processing { mode: Mode },
+    Recording {
+        mode: Mode,
+        hands_free: bool,
+    },
+    Processing {
+        mode: Mode,
+    },
     /// Models missing, permission missing, … The app shows `message`.
-    Unavailable { message: String },
+    Unavailable {
+        message: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -83,7 +92,9 @@ pub enum NoticeLevel {
 pub enum Command {
     Key(KeyEvent),
     /// Start (or stop, if running) hands-free dictation from a button or tool.
-    Toggle { mode: Mode },
+    Toggle {
+        mode: Mode,
+    },
     Stop,
     Cancel,
     PasteLast,
@@ -107,11 +118,21 @@ pub struct Shared {
 pub struct Handle {
     tx: Sender<Command>,
     pub shared: Shared,
+    worker: Arc<Mutex<Option<std::thread::JoinHandle<()>>>>,
 }
 
 impl Handle {
     pub fn send(&self, c: Command) {
         let _ = self.tx.send(c);
+    }
+
+    /// Stops the engine and waits until models are unloaded. Call before the
+    /// process exits: Metal resources must be freed before exit handlers run.
+    pub fn shutdown(&self) {
+        let _ = self.tx.send(Command::Shutdown);
+        if let Some(j) = self.worker.lock().unwrap().take() {
+            let _ = j.join();
+        }
     }
 
     pub fn settings(&self) -> Settings {
@@ -133,9 +154,29 @@ impl Handle {
         Ok(eff)
     }
 
+    /// Starts the global key listener. Fails until Input Monitoring is
+    /// granted; the app retries.
+    pub fn start_key_listener(&self) -> Result<()> {
+        let (ktx, krx) = mpsc::channel();
+        crate::hotkey::spawn_listener(ktx)?;
+        let fwd = self.tx.clone();
+        std::thread::Builder::new()
+            .name("sayglyph-key-forward".into())
+            .spawn(move || {
+                for k in krx {
+                    if fwd.send(Command::Key(k)).is_err() {
+                        break;
+                    }
+                }
+            })?;
+        Ok(())
+    }
+
     pub fn with_store<T>(&self, f: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
         let guard = self.shared.store.lock().unwrap();
-        let store = guard.as_ref().ok_or_else(|| anyhow!("the encrypted store is not available"))?;
+        let store = guard
+            .as_ref()
+            .ok_or_else(|| anyhow!("the encrypted store is not available"))?;
         f(store)
     }
 }
@@ -199,33 +240,32 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
         effective: Arc::new(RwLock::new(effective)),
         policy: Arc::new(policy),
         store: Arc::new(Mutex::new(store)),
-        phase: Arc::new(RwLock::new(Phase::Loading { what: "speech model".into() })),
+        phase: Arc::new(RwLock::new(Phase::Loading {
+            what: "speech model".into(),
+        })),
     };
     let (tx, rx) = mpsc::channel();
-    if options.listen_keys {
-        let (ktx, krx) = mpsc::channel();
-        match crate::hotkey::spawn_listener(ktx) {
-            Ok(()) => {
-                let fwd = tx.clone();
-                std::thread::Builder::new()
-                    .name("sayglyph-key-forward".into())
-                    .spawn(move || {
-                        for k in krx {
-                            if fwd.send(Command::Key(k)).is_err() {
-                                break;
-                            }
-                        }
-                    })?;
-            }
-            Err(e) => callback(Event::Notice { level: NoticeLevel::Error, message: e.to_string() }),
-        }
+    let listen_keys = options.listen_keys;
+    let mut handle = Handle {
+        tx,
+        shared: shared.clone(),
+        worker: Arc::new(Mutex::new(None)),
+    };
+    if listen_keys && let Err(e) = handle.start_key_listener() {
+        callback(Event::Notice {
+            level: NoticeLevel::Error,
+            message: e.to_string(),
+        });
     }
-    let handle = Handle { tx, shared: shared.clone() };
     let mut worker = Worker::new(shared, options, callback);
-    std::thread::Builder::new()
+    let join = std::thread::Builder::new()
         .name("sayglyph-engine".into())
         .spawn(move || worker.run(rx))?;
-    audit::log("app_started", json!({"policy": !handle.shared.policy.is_empty()}));
+    handle.worker = Arc::new(Mutex::new(Some(join)));
+    audit::log(
+        "app_started",
+        json!({"policy": !handle.shared.policy.is_empty()}),
+    );
     Ok(handle)
 }
 
@@ -273,19 +313,29 @@ impl Worker {
     }
 
     fn notice(&self, level: NoticeLevel, message: impl Into<String>) {
-        (self.cb)(Event::Notice { level, message: message.into() });
+        (self.cb)(Event::Notice {
+            level,
+            message: message.into(),
+        });
     }
 
     fn load_models(&mut self) {
         let s = self.settings();
-        let needs = self.transcriber.as_ref().is_none_or(|t| t.model_id != s.speech_model);
+        let needs = self
+            .transcriber
+            .as_ref()
+            .is_none_or(|t| t.model_id != s.speech_model);
         if needs {
-            self.phase(Phase::Loading { what: "speech model".into() });
+            self.phase(Phase::Loading {
+                what: "speech model".into(),
+            });
             self.transcriber = None;
             match Transcriber::load_configured(&s.speech_model) {
                 Ok(t) => self.transcriber = Some(t),
                 Err(e) => {
-                    self.phase(Phase::Unavailable { message: format!("{e:#}") });
+                    self.phase(Phase::Unavailable {
+                        message: format!("{e:#}"),
+                    });
                     return;
                 }
             }
@@ -293,13 +343,20 @@ impl Worker {
         if s.cleanup == CleanupLevel::Full {
             self.llm.unload();
             if let Err(e) = self.llm.warm_up(&s.llm) {
-                self.notice(NoticeLevel::Warning, format!("Clean-up model unavailable, using rules only: {e:#}"));
+                self.notice(
+                    NoticeLevel::Warning,
+                    format!("Clean-up model unavailable, using rules only: {e:#}"),
+                );
             }
         } else {
             self.llm.unload();
         }
         if let Some(store) = self.shared.store.lock().unwrap().as_ref() {
-            let days = if s.history { s.history_retention_days } else { 0 };
+            let days = if s.history {
+                s.history_retention_days
+            } else {
+                0
+            };
             if !s.history {
                 let _ = store.clear_history();
             } else if days > 0 {
@@ -314,7 +371,11 @@ impl Worker {
         let mut last_level = Instant::now();
         let mut last_purge = Instant::now();
         loop {
-            let timeout = if self.rec.is_some() { LEVEL_EVERY } else { Duration::from_secs(30) };
+            let timeout = if self.rec.is_some() {
+                LEVEL_EVERY
+            } else {
+                Duration::from_secs(30)
+            };
             match rx.recv_timeout(timeout) {
                 Ok(Command::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
                 Ok(cmd) => self.handle(cmd),
@@ -323,7 +384,10 @@ impl Worker {
             self.tick();
             if self.rec.is_some() && last_level.elapsed() >= LEVEL_EVERY {
                 last_level = Instant::now();
-                (self.cb)(Event::Level { level: self.recorder.level.get(), seconds: self.recorder.seconds() });
+                (self.cb)(Event::Level {
+                    level: self.recorder.level.get(),
+                    seconds: self.recorder.seconds(),
+                });
             }
             if self.rec.is_none() {
                 self.llm.unload_if_idle(LLM_IDLE_UNLOAD);
@@ -341,6 +405,7 @@ impl Worker {
         }
         self.recorder.cancel();
         self.llm.unload();
+        self.transcriber = None;
     }
 
     fn ready(&self) -> bool {
@@ -356,13 +421,20 @@ impl Worker {
                         // Second tap: hands-free until the next tap.
                         rec.hands_free = true;
                         let mode = rec.mode;
-                        self.phase(Phase::Recording { mode, hands_free: true });
+                        self.phase(Phase::Recording {
+                            mode,
+                            hands_free: true,
+                        });
                     } else if rec.hands_free {
                         self.finish();
                     }
                     return;
                 }
-                let mode = if control && s.command_mode { Mode::Command } else { Mode::Dictate };
+                let mode = if control && s.command_mode {
+                    Mode::Command
+                } else {
+                    Mode::Dictate
+                };
                 self.start(mode, false);
             }
             Command::Key(KeyEvent::TriggerUp) => {
@@ -386,7 +458,10 @@ impl Worker {
                 {
                     rec.hands_free = true;
                     let mode = rec.mode;
-                    self.phase(Phase::Recording { mode, hands_free: true });
+                    self.phase(Phase::Recording {
+                        mode,
+                        hands_free: true,
+                    });
                 }
             }
             Command::Key(KeyEvent::Escape) | Command::Cancel => {
@@ -475,7 +550,13 @@ impl Worker {
         if s.sounds {
             sounds::play(Cue::Start);
         }
-        self.rec = Some(Recording { mode, hands_free, started: Instant::now(), tap_released: None, app });
+        self.rec = Some(Recording {
+            mode,
+            hands_free,
+            started: Instant::now(),
+            tap_released: None,
+            app,
+        });
         self.phase(Phase::Recording { mode, hands_free });
     }
 
@@ -518,11 +599,17 @@ impl Worker {
     }
 
     fn process(&mut self, rec: &Recording, samples: &[f32], s: &Settings) -> Result<Option<Done>> {
-        let transcriber = self.transcriber.as_ref().ok_or_else(|| anyhow!("speech model not loaded"))?;
+        let transcriber = self
+            .transcriber
+            .as_ref()
+            .ok_or_else(|| anyhow!("speech model not loaded"))?;
         let (dictionary, snippets) = {
             let guard = self.shared.store.lock().unwrap();
             match guard.as_ref() {
-                Some(st) => (st.dictionary().unwrap_or_default(), st.snippets().unwrap_or_default()),
+                Some(st) => (
+                    st.dictionary().unwrap_or_default(),
+                    st.snippets().unwrap_or_default(),
+                ),
                 None => (Vec::new(), Vec::new()),
             }
         };
@@ -564,14 +651,26 @@ impl Worker {
                 (out.text, out.llm_ms, out.fallback, out.snippets_used)
             }
             Mode::Command => {
-                let selected = s.context_from_selection.then(context::selected_text).flatten();
-                let msgs = prompt::command_messages(&transcript.text, selected.as_deref(), transcript.language.as_deref());
+                let selected = s
+                    .context_from_selection
+                    .then(context::selected_text)
+                    .flatten();
+                let msgs = prompt::command_messages(
+                    &transcript.text,
+                    selected.as_deref(),
+                    transcript.language.as_deref(),
+                );
                 let t = Instant::now();
                 let answer = self
                     .llm
                     .complete(&s.llm, &msgs, 2048)
                     .map_err(|e| anyhow!("command mode needs the language model: {e:#}"))?;
-                (answer.trim().to_string(), t.elapsed().as_millis() as u32, None, Vec::new())
+                (
+                    answer.trim().to_string(),
+                    t.elapsed().as_millis() as u32,
+                    None,
+                    Vec::new(),
+                )
             }
         };
         let total_ms = rec.started.elapsed().as_millis() as u32;
@@ -580,7 +679,10 @@ impl Worker {
             Err(e) => {
                 // Keep the text reachable: copy it and tell the user.
                 insert::copy_to_clipboard(&final_text);
-                self.notice(NoticeLevel::Warning, format!("{e}. The text was copied to the clipboard."));
+                self.notice(
+                    NoticeLevel::Warning,
+                    format!("{e}. The text was copied to the clipboard."),
+                );
                 false
             }
         };
@@ -591,7 +693,13 @@ impl Worker {
             for t in &snippets_used {
                 let _ = store.count_snippet_use(t);
             }
-            let _ = store.record_usage(words, audio_ms, &app_label, category.as_str(), stt_ms + llm_ms);
+            let _ = store.record_usage(
+                words,
+                audio_ms,
+                &app_label,
+                category.as_str(),
+                stt_ms + llm_ms,
+            );
             if s.history {
                 history_id = store
                     .add_history(&HistoryEntry {
@@ -604,7 +712,10 @@ impl Worker {
                         app_bundle: rec.app.bundle_id.clone(),
                         app_name: rec.app.name.clone(),
                         category: category.as_str().into(),
-                        style: serde_json::to_value(style).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+                        style: serde_json::to_value(style)
+                            .ok()
+                            .and_then(|v| v.as_str().map(String::from))
+                            .unwrap_or_default(),
                         language: transcript.language.clone(),
                         raw_text: transcript.text.clone(),
                         final_text: final_text.clone(),
@@ -664,7 +775,11 @@ pub fn transcribe_file(
         },
     )?;
     if !cleanup || settings.cleanup == CleanupLevel::None {
-        return Ok((transcript.text.clone(), transcript.text, transcript.language));
+        return Ok((
+            transcript.text.clone(),
+            transcript.text,
+            transcript.language,
+        ));
     }
     let mut llm = Llm::default();
     let provider = settings.llm.clone();
@@ -687,7 +802,10 @@ pub fn transcribe_file(
 /// A WAV file path, converting with `afconvert` when needed. The second
 /// field keeps a temporary directory alive.
 fn to_wav(path: &std::path::Path) -> Result<(PathBuf, Option<TempDir>)> {
-    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav")) {
+    if path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+    {
         return Ok((path.to_path_buf(), None));
     }
     let dir = TempDir::new()?;
@@ -698,7 +816,11 @@ fn to_wav(path: &std::path::Path) -> Result<(PathBuf, Option<TempDir>)> {
         .arg(&out)
         .status()
         .map_err(|e| anyhow!("afconvert: {e}"))?;
-    anyhow::ensure!(status.success(), "could not convert {} (unsupported format?)", path.display());
+    anyhow::ensure!(
+        status.success(),
+        "could not convert {} (unsupported format?)",
+        path.display()
+    );
     Ok((out, Some(dir)))
 }
 

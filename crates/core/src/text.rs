@@ -4,8 +4,23 @@
 
 /// Whisper's non-speech markers in parentheses that are dropped.
 const NOISE_WORDS: &[&str] = &[
-    "musik", "music", "applaus", "applause", "lachen", "laughter", "laughs", "stille", "silence",
-    "inaudible", "unverständlich", "husten", "cough", "seufzt", "sighs", "geräusch", "noise",
+    "musik",
+    "music",
+    "applaus",
+    "applause",
+    "lachen",
+    "laughter",
+    "laughs",
+    "stille",
+    "silence",
+    "inaudible",
+    "unverständlich",
+    "husten",
+    "cough",
+    "seufzt",
+    "sighs",
+    "geräusch",
+    "noise",
 ];
 
 /// Phrases Whisper is known to invent on silence or noise (subtitle credits
@@ -305,14 +320,20 @@ mod tests {
 
     #[test]
     fn fillers_removed() {
-        assert_eq!(remove_fillers("Äh, wir treffen uns ähm morgen."), "Wir treffen uns morgen.");
+        assert_eq!(
+            remove_fillers("Äh, wir treffen uns ähm morgen."),
+            "Wir treffen uns morgen."
+        );
         assert_eq!(remove_fillers("So um I think so"), "So I think so");
         assert_eq!(remove_fillers("Das war's, äh."), "Das war's.");
     }
 
     #[test]
     fn replacements_are_whole_word_and_case_insensitive() {
-        let r = [Replacement { from: "seigliff".into(), to: "Sayglyph".into() }];
+        let r = [Replacement {
+            from: "seigliff".into(),
+            to: "Sayglyph".into(),
+        }];
         assert_eq!(
             apply_replacements("Test von Seigliff, seigliffs nicht.", &r),
             "Test von Sayglyph, seigliffs nicht."
@@ -322,8 +343,14 @@ mod tests {
 
     #[test]
     fn snippets_expand() {
-        let s = [Snippet { trigger: "meine Adresse".into(), expansion: "Hauptstr. 1, 10115 Berlin".into() }];
-        assert_eq!(expand_snippets("Meine Adresse.", &s).0, "Hauptstr. 1, 10115 Berlin");
+        let s = [Snippet {
+            trigger: "meine Adresse".into(),
+            expansion: "Hauptstr. 1, 10115 Berlin".into(),
+        }];
+        assert_eq!(
+            expand_snippets("Meine Adresse.", &s).0,
+            "Hauptstr. 1, 10115 Berlin"
+        );
         assert_eq!(
             expand_snippets("Schick es an meine Adresse bitte", &s),
             ("Schick es an Hauptstr. 1, 10115 Berlin bitte".into(), 1)
@@ -332,15 +359,27 @@ mod tests {
 
     #[test]
     fn spoken_commands_become_breaks() {
-        assert_eq!(apply_spoken_commands("Hallo Anna, neue Zeile. wie geht's?"), "Hallo Anna.\nWie geht's?");
-        assert_eq!(apply_spoken_commands("Punkt eins. New paragraph. Punkt zwei."), "Punkt eins.\n\nPunkt zwei.");
+        assert_eq!(
+            apply_spoken_commands("Hallo Anna, neue Zeile. wie geht's?"),
+            "Hallo Anna.\nWie geht's?"
+        );
+        assert_eq!(
+            apply_spoken_commands("Punkt eins. New paragraph. Punkt zwei."),
+            "Punkt eins.\n\nPunkt zwei."
+        );
     }
 
     #[test]
     fn faithfulness_guard() {
         let input = "äh also wir treffen uns am dienstag nein ich meine am mittwoch um drei uhr";
-        assert!(cleanup_is_faithful(input, "Wir treffen uns am Mittwoch um drei Uhr."));
-        assert!(!cleanup_is_faithful(input, "Gerne! Hier ist eine Zusammenfassung Ihres Termins mit allen Details, die Sie brauchen, und noch viel mehr Text."));
+        assert!(cleanup_is_faithful(
+            input,
+            "Wir treffen uns am Mittwoch um drei Uhr."
+        ));
+        assert!(!cleanup_is_faithful(
+            input,
+            "Gerne! Hier ist eine Zusammenfassung Ihres Termins mit allen Details, die Sie brauchen, und noch viel mehr Text."
+        ));
         assert!(!cleanup_is_faithful(input, "Okay."));
     }
 
@@ -358,10 +397,30 @@ pub fn detect_language(text: &str) -> Option<&'static str> {
     }
     use whatlang::Lang::*;
     Some(match info.lang() {
-        Eng => "en", Deu => "de", Fra => "fr", Spa => "es", Ita => "it", Por => "pt",
-        Nld => "nl", Pol => "pl", Tur => "tr", Rus => "ru", Ukr => "uk", Bul => "bg",
-        Ces => "cs", Swe => "sv", Dan => "da", Nob => "no", Fin => "fi", Ell => "el",
-        Ron => "ro", Hun => "hu", Jpn => "ja", Cmn => "zh", Kor => "ko", Ara => "ar",
+        Eng => "en",
+        Deu => "de",
+        Fra => "fr",
+        Spa => "es",
+        Ita => "it",
+        Por => "pt",
+        Nld => "nl",
+        Pol => "pl",
+        Tur => "tr",
+        Rus => "ru",
+        Ukr => "uk",
+        Bul => "bg",
+        Ces => "cs",
+        Swe => "sv",
+        Dan => "da",
+        Nob => "no",
+        Fin => "fi",
+        Ell => "el",
+        Ron => "ro",
+        Hun => "hu",
+        Jpn => "ja",
+        Cmn => "zh",
+        Kor => "ko",
+        Ara => "ar",
         Hin => "hi",
         _ => return None,
     })
@@ -382,8 +441,14 @@ mod lang_tests {
 
     #[test]
     fn detects_and_compares_languages() {
-        assert_eq!(detect_language("Wir treffen uns morgen um drei Uhr im Büro."), Some("de"));
-        assert_eq!(detect_language("We are meeting tomorrow at three in the office."), Some("en"));
+        assert_eq!(
+            detect_language("Wir treffen uns morgen um drei Uhr im Büro."),
+            Some("de")
+        );
+        assert_eq!(
+            detect_language("We are meeting tomorrow at three in the office."),
+            Some("en")
+        );
         assert!(!same_language(
             "Wir treffen uns morgen um drei Uhr im Büro und besprechen alles.",
             "We are meeting tomorrow at three in the office to discuss everything."

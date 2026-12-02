@@ -14,7 +14,9 @@ use crate::settings::TriggerKey;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyEvent {
     /// Trigger pressed; `control` if Control was held (command mode).
-    TriggerDown { control: bool },
+    TriggerDown {
+        control: bool,
+    },
     TriggerUp,
     /// Space while the trigger is held (hands-free chord).
     SpaceWhileHeld,
@@ -39,9 +41,9 @@ fn encode(k: TriggerKey) -> u8 {
 /// (virtual key code, device-specific flag bit) of a trigger.
 fn trigger_codes(code: u8) -> (i64, u64) {
     match code {
-        1 => (61, 0x40),       // right option, NX_DEVICERALTKEYMASK
-        2 => (54, 0x10),       // right command, NX_DEVICERCMDKEYMASK
-        3 => (62, 0x2000),     // right control, NX_DEVICERCTLKEYMASK
+        1 => (61, 0x40),        // right option, NX_DEVICERALTKEYMASK
+        2 => (54, 0x10),        // right command, NX_DEVICERCMDKEYMASK
+        3 => (62, 0x2000),      // right control, NX_DEVICERCTLKEYMASK
         _ => (63, 0x0080_0000), // fn, kCGEventFlagMaskSecondaryFn
     }
 }
@@ -144,10 +146,15 @@ pub fn post_trigger(key: TriggerKey, down: bool) -> Result<()> {
     use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation};
     use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
     let (code, bit) = trigger_codes(encode(key));
-    let src = CGEventSource::new(CGEventSourceStateID::HIDSystemState).map_err(|_| anyhow!("event source"))?;
+    let src = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
+        .map_err(|_| anyhow!("event source"))?;
     let ev = CGEvent::new_keyboard_event(src, code as u16, down).map_err(|_| anyhow!("event"))?;
     ev.set_type(core_graphics::event::CGEventType::FlagsChanged);
-    let base = if key == TriggerKey::Fn { 0 } else { 0x0008_0000 | 0x0010_0000 | 0x0004_0000 };
+    let base = if key == TriggerKey::Fn {
+        0
+    } else {
+        0x0008_0000 | 0x0010_0000 | 0x0004_0000
+    };
     let flags = if down {
         let generic = match key {
             TriggerKey::Fn => 0,

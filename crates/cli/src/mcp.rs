@@ -59,13 +59,23 @@ fn str_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str, String> {
 
 impl Server {
     pub fn new(read_only: bool, no_history: bool) -> Self {
-        let settings = Policy::load().unwrap_or_default().apply(Settings::load().unwrap_or_default()).settings;
+        let settings = Policy::load()
+            .unwrap_or_default()
+            .apply(Settings::load().unwrap_or_default())
+            .settings;
         let (store, open_error) = match Store::open_default() {
             Ok(s) => (Some(s), None),
             Err(e) => (None, Some(format!("{e:#}"))),
         };
         let history_tools = !no_history && settings.history;
-        Self { store, open_error, settings, read_only, history_tools, llm: Llm::default() }
+        Self {
+            store,
+            open_error,
+            settings,
+            read_only,
+            history_tools,
+            llm: Llm::default(),
+        }
     }
 
     #[cfg(test)]
@@ -73,7 +83,10 @@ impl Server {
         Self {
             store: Some(store),
             open_error: None,
-            settings: Settings { cleanup: sayglyph_core::settings::CleanupLevel::Light, ..Settings::default() },
+            settings: Settings {
+                cleanup: sayglyph_core::settings::CleanupLevel::Light,
+                ..Settings::default()
+            },
             read_only,
             history_tools: true,
             llm: Llm::default(),
@@ -82,33 +95,62 @@ impl Server {
 
     fn store(&self) -> Result<&Store, String> {
         self.store.as_ref().ok_or_else(|| {
-            format!("Sayglyph store not available: {}", self.open_error.clone().unwrap_or_default())
+            format!(
+                "Sayglyph store not available: {}",
+                self.open_error.clone().unwrap_or_default()
+            )
         })
     }
 
     pub fn tools(&self) -> Vec<Value> {
         let styles = ["formal", "casual", "very_casual", "excited", "verbatim"];
         let mut t = vec![
-            tool("get_status", "Sayglyph version, installed models and the active settings that matter for dictation.", obj(json!({}), &[]), true),
-            tool("get_stats", "Dictation statistics: words today, this week and in total, words per minute, streaks, top apps.", obj(json!({}), &[]), true),
-            tool("list_dictionary", "Terms Sayglyph spells exactly, and misrecognised spellings it replaces.", obj(json!({}), &[]), true),
-            tool("list_snippets", "Spoken cues and the text each expands to.", obj(json!({}), &[]), true),
+            tool(
+                "get_status",
+                "Sayglyph version, installed models and the active settings that matter for dictation.",
+                obj(json!({}), &[]),
+                true,
+            ),
+            tool(
+                "get_stats",
+                "Dictation statistics: words today, this week and in total, words per minute, streaks, top apps.",
+                obj(json!({}), &[]),
+                true,
+            ),
+            tool(
+                "list_dictionary",
+                "Terms Sayglyph spells exactly, and misrecognised spellings it replaces.",
+                obj(json!({}), &[]),
+                true,
+            ),
+            tool(
+                "list_snippets",
+                "Spoken cues and the text each expands to.",
+                obj(json!({}), &[]),
+                true,
+            ),
             tool(
                 "clean_text",
                 "Clean up dictated text like Sayglyph does before inserting it: fillers, self-corrections, punctuation, dictionary spellings, snippets.",
-                obj(json!({
-                    "text": {"type": "string", "minLength": 1, "maxLength": 20000},
-                    "style": {"type": "string", "enum": styles, "description": "Default: formal"}
-                }), &["text"]),
+                obj(
+                    json!({
+                        "text": {"type": "string", "minLength": 1, "maxLength": 20000},
+                        "style": {"type": "string", "enum": styles, "description": "Default: formal"}
+                    }),
+                    &["text"],
+                ),
                 true,
             ),
             tool(
                 "transcribe_file",
                 "Transcribe an audio file on this Mac (wav, m4a, mp3, aiff, caf) with the local speech model.",
-                obj(json!({
-                    "path": {"type": "string", "description": "Absolute path of the audio file"},
-                    "cleanup": {"type": "boolean", "description": "Also clean up the text (default true)"}
-                }), &["path"]),
+                obj(
+                    json!({
+                        "path": {"type": "string", "description": "Absolute path of the audio file"},
+                        "cleanup": {"type": "boolean", "description": "Also clean up the text (default true)"}
+                    }),
+                    &["path"],
+                ),
                 true,
             ),
         ];
@@ -116,10 +158,13 @@ impl Server {
             t.push(tool(
                 "search_history",
                 "Search the person's recent dictations (text as inserted, app, time).",
-                obj(json!({
-                    "query": {"type": "string", "maxLength": 200},
-                    "limit": {"type": "integer", "minimum": 1, "maximum": 50}
-                }), &[]),
+                obj(
+                    json!({
+                        "query": {"type": "string", "maxLength": 200},
+                        "limit": {"type": "integer", "minimum": 1, "maximum": 50}
+                    }),
+                    &[],
+                ),
                 true,
             ));
         }
@@ -170,7 +215,11 @@ impl Server {
             "list_snippets" => Ok(json!({"snippets": self.store()?.snippets().map_err(e)?})),
             "search_history" => {
                 let q = args.get("query").and_then(Value::as_str);
-                let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(10).clamp(1, 50) as u32;
+                let limit = args
+                    .get("limit")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(10)
+                    .clamp(1, 50) as u32;
                 let rows = self.store()?.history(q, limit, 0).map_err(e)?;
                 Ok(json!({"entries": rows.iter().map(|h| json!({
                     "id": h.id, "at": h.created_at, "app": h.app_name, "mode": h.mode, "text": h.final_text, "words": h.words
@@ -179,11 +228,13 @@ impl Server {
             "clean_text" => {
                 let text = str_arg(args, "text")?;
                 let style: Style = match args.get("style") {
-                    Some(v) => serde_json::from_value(v.clone()).map_err(|_| "unknown style".to_string())?,
+                    Some(v) => serde_json::from_value(v.clone())
+                        .map_err(|_| "unknown style".to_string())?,
                     None => Style::Formal,
                 };
                 let store = self.store()?;
-                let (dict, snippets) = (store.dictionary().map_err(e)?, store.snippets().map_err(e)?);
+                let (dict, snippets) =
+                    (store.dictionary().map_err(e)?, store.snippets().map_err(e)?);
                 let provider = self.settings.llm.clone();
                 let llm = &mut self.llm;
                 let out = pipeline::clean(
@@ -199,7 +250,9 @@ impl Server {
                     },
                     &mut |m| llm.complete(&provider, m, 4096),
                 );
-                Ok(json!({"text": out.text, "used_model": out.used_llm, "words": text::word_count(&out.text)}))
+                Ok(
+                    json!({"text": out.text, "used_model": out.used_llm, "words": text::word_count(&out.text)}),
+                )
             }
             "transcribe_file" => {
                 let path = std::path::Path::new(str_arg(args, "path")?);
@@ -208,26 +261,39 @@ impl Server {
                 }
                 let cleanup = args.get("cleanup").and_then(Value::as_bool).unwrap_or(true);
                 let (text, raw, lang) =
-                    engine::transcribe_file(path, &self.settings, cleanup, self.store.as_ref()).map_err(e)?;
+                    engine::transcribe_file(path, &self.settings, cleanup, self.store.as_ref())
+                        .map_err(e)?;
                 Ok(json!({"text": text, "raw": raw, "language": lang}))
             }
             "add_dictionary_term" => {
                 let id = self
                     .store()?
-                    .add_dictionary(str_arg(args, "term")?, args.get("heard_as").and_then(Value::as_str))
+                    .add_dictionary(
+                        str_arg(args, "term")?,
+                        args.get("heard_as").and_then(Value::as_str),
+                    )
                     .map_err(e)?;
                 Ok(json!({"id": id}))
             }
             "remove_dictionary_term" => {
-                let id = args.get("id").and_then(Value::as_i64).ok_or("missing integer `id`")?;
+                let id = args
+                    .get("id")
+                    .and_then(Value::as_i64)
+                    .ok_or("missing integer `id`")?;
                 Ok(json!({"removed": self.store()?.delete_dictionary(id).map_err(e)?}))
             }
             "add_snippet" => {
-                let id = self.store()?.upsert_snippet(str_arg(args, "cue")?, str_arg(args, "text")?).map_err(e)?;
+                let id = self
+                    .store()?
+                    .upsert_snippet(str_arg(args, "cue")?, str_arg(args, "text")?)
+                    .map_err(e)?;
                 Ok(json!({"id": id}))
             }
             "remove_snippet" => {
-                let id = args.get("id").and_then(Value::as_i64).ok_or("missing integer `id`")?;
+                let id = args
+                    .get("id")
+                    .and_then(Value::as_i64)
+                    .ok_or("missing integer `id`")?;
                 Ok(json!({"removed": self.store()?.delete_snippet(id).map_err(e)?}))
             }
             _ => Err(format!("unknown tool {name}")),
@@ -237,12 +303,22 @@ impl Server {
     /// Handles one JSON-RPC message; `None` for notifications.
     pub fn handle(&mut self, msg: &Value) -> Option<Value> {
         let id = msg.get("id").cloned()?;
-        let method = msg.get("method").and_then(Value::as_str).unwrap_or_default();
+        let method = msg
+            .get("method")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let params = msg.get("params").cloned().unwrap_or(json!({}));
         let result: Result<Value, Value> = match method {
             "initialize" => {
-                let asked = params.get("protocolVersion").and_then(Value::as_str).unwrap_or_default();
-                let version = PROTOCOLS.iter().find(|p| **p == asked).copied().unwrap_or(PROTOCOLS[0]);
+                let asked = params
+                    .get("protocolVersion")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let version = PROTOCOLS
+                    .iter()
+                    .find(|p| **p == asked)
+                    .copied()
+                    .unwrap_or(PROTOCOLS[0]);
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": false}},
@@ -253,7 +329,11 @@ impl Server {
             "ping" => Ok(json!({})),
             "tools/list" => Ok(json!({"tools": self.tools()})),
             "tools/call" => {
-                let name = params.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+                let name = params
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string();
                 let args = params.get("arguments").cloned().unwrap_or(json!({}));
                 if !args.is_object() {
                     Err(json!({"code": -32602, "message": "arguments must be an object"}))
@@ -264,11 +344,15 @@ impl Server {
                             "structuredContent": v,
                             "isError": false
                         }),
-                        Err(m) => json!({"content": [{"type": "text", "text": m}], "isError": true}),
+                        Err(m) => {
+                            json!({"content": [{"type": "text", "text": m}], "isError": true})
+                        }
                     })
                 }
             }
-            _ => Err(json!({"code": -32601, "message": format!("method not found: {}", method.chars().take(80).collect::<String>())})),
+            _ => Err(
+                json!({"code": -32601, "message": format!("method not found: {}", method.chars().take(80).collect::<String>())}),
+            ),
         };
         Some(match result {
             Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
@@ -288,7 +372,9 @@ pub fn serve(read_only: bool, no_history: bool) -> anyhow::Result<()> {
         }
         let reply = match serde_json::from_str::<Value>(&line) {
             Ok(msg) => server.handle(&msg),
-            Err(_) => Some(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}})),
+            Err(_) => Some(
+                json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "parse error"}}),
+            ),
         };
         if let Some(r) = reply {
             writeln!(out, "{r}")?;
@@ -303,40 +389,94 @@ mod tests {
     use super::*;
 
     fn rpc(s: &mut Server, id: i64, method: &str, params: Value) -> Value {
-        s.handle(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})).unwrap()
+        s.handle(&json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))
+            .unwrap()
     }
 
     #[test]
     fn handshake_and_tools() {
         let mut s = Server::with_store(Store::open_in_memory().unwrap(), false);
-        let init = rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
+        let init = rpc(
+            &mut s,
+            1,
+            "initialize",
+            json!({"protocolVersion": "2025-06-18"}),
+        );
         assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
-        assert!(s.handle(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).is_none());
+        assert!(
+            s.handle(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+                .is_none()
+        );
         let names: Vec<String> = rpc(&mut s, 2, "tools/list", json!({}))["result"]["tools"]
-            .as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["name"].as_str().unwrap().to_string())
+            .collect();
         assert!(names.contains(&"add_snippet".to_string()));
-        assert!(!names.iter().any(|n| n.contains("record") || n.contains("dictate")), "no microphone tools");
+        assert!(
+            !names
+                .iter()
+                .any(|n| n.contains("record") || n.contains("dictate")),
+            "no microphone tools"
+        );
         assert_eq!(rpc(&mut s, 3, "nope", json!({}))["error"]["code"], -32601);
     }
 
     #[test]
     fn read_only_hides_writes() {
         let mut s = Server::with_store(Store::open_in_memory().unwrap(), true);
-        let r = rpc(&mut s, 1, "tools/call", json!({"name": "add_snippet", "arguments": {"cue": "ab", "text": "x"}}));
+        let r = rpc(
+            &mut s,
+            1,
+            "tools/call",
+            json!({"name": "add_snippet", "arguments": {"cue": "ab", "text": "x"}}),
+        );
         assert_eq!(r["result"]["isError"], true);
     }
 
     #[test]
     fn dictionary_snippets_and_cleanup() {
         let mut s = Server::with_store(Store::open_in_memory().unwrap(), false);
-        let r = rpc(&mut s, 1, "tools/call", json!({"name": "add_dictionary_term", "arguments": {"term": "Sayglyph", "heard_as": "Seigliff"}}));
+        let r = rpc(
+            &mut s,
+            1,
+            "tools/call",
+            json!({"name": "add_dictionary_term", "arguments": {"term": "Sayglyph", "heard_as": "Seigliff"}}),
+        );
         assert_eq!(r["result"]["isError"], false);
-        rpc(&mut s, 2, "tools/call", json!({"name": "add_snippet", "arguments": {"cue": "mein Gruß", "text": "Beste Grüße"}}));
-        let r = rpc(&mut s, 3, "tools/call", json!({"name": "clean_text", "arguments": {"text": "ähm Seigliff ist fertig"}}));
-        assert_eq!(r["result"]["structuredContent"]["text"], "Sayglyph ist fertig");
-        let r = rpc(&mut s, 4, "tools/call", json!({"name": "list_snippets", "arguments": {}}));
-        assert_eq!(r["result"]["structuredContent"]["snippets"][0]["expansion"], "Beste Grüße");
-        let r = rpc(&mut s, 5, "tools/call", json!({"name": "transcribe_file", "arguments": {"path": "relative.wav"}}));
+        rpc(
+            &mut s,
+            2,
+            "tools/call",
+            json!({"name": "add_snippet", "arguments": {"cue": "mein Gruß", "text": "Beste Grüße"}}),
+        );
+        let r = rpc(
+            &mut s,
+            3,
+            "tools/call",
+            json!({"name": "clean_text", "arguments": {"text": "ähm Seigliff ist fertig"}}),
+        );
+        assert_eq!(
+            r["result"]["structuredContent"]["text"],
+            "Sayglyph ist fertig"
+        );
+        let r = rpc(
+            &mut s,
+            4,
+            "tools/call",
+            json!({"name": "list_snippets", "arguments": {}}),
+        );
+        assert_eq!(
+            r["result"]["structuredContent"]["snippets"][0]["expansion"],
+            "Beste Grüße"
+        );
+        let r = rpc(
+            &mut s,
+            5,
+            "tools/call",
+            json!({"name": "transcribe_file", "arguments": {"path": "relative.wav"}}),
+        );
         assert_eq!(r["result"]["isError"], true);
     }
 }

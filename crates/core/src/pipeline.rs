@@ -42,9 +42,10 @@ pub fn vocabulary(dict: &[DictionaryEntry]) -> Vec<String> {
 fn replacements(dict: &[DictionaryEntry]) -> Vec<Replacement> {
     dict.iter()
         .filter_map(|d| {
-            d.heard_as
-                .as_ref()
-                .map(|h| Replacement { from: h.clone(), to: d.term.clone() })
+            d.heard_as.as_ref().map(|h| Replacement {
+                from: h.clone(),
+                to: d.term.clone(),
+            })
         })
         .collect()
 }
@@ -76,14 +77,24 @@ pub fn clean(input: &Input, llm: &mut Complete) -> Output {
     let snippets: Vec<Snippet> = input
         .snippets
         .iter()
-        .map(|s| Snippet { trigger: s.trigger.clone(), expansion: s.expansion.clone() })
+        .map(|s| Snippet {
+            trigger: s.trigger.clone(),
+            expansion: s.expansion.clone(),
+        })
         .collect();
 
     let corrected = text::apply_replacements(raw, &reps);
     // A dictation that is only a snippet cue becomes the snippet verbatim.
     let without_fillers = text::remove_fillers(&corrected);
-    let bare = without_fillers.trim_end_matches(['.', '!', '?']).trim().to_lowercase();
-    if let Some(s) = input.snippets.iter().find(|s| s.trigger.trim().to_lowercase() == bare) {
+    let bare = without_fillers
+        .trim_end_matches(['.', '!', '?'])
+        .trim()
+        .to_lowercase();
+    if let Some(s) = input
+        .snippets
+        .iter()
+        .find(|s| s.trigger.trim().to_lowercase() == bare)
+    {
         out.text = s.expansion.clone();
         out.snippets_used.push(s.trigger.clone());
         return out;
@@ -164,7 +175,12 @@ mod tests {
         }]
     }
 
-    fn input<'a>(raw: &'a str, level: CleanupLevel, d: &'a [DictionaryEntry], s: &'a [SnippetEntry]) -> Input<'a> {
+    fn input<'a>(
+        raw: &'a str,
+        level: CleanupLevel,
+        d: &'a [DictionaryEntry],
+        s: &'a [SnippetEntry],
+    ) -> Input<'a> {
         Input {
             raw,
             level,
@@ -181,10 +197,21 @@ mod tests {
     fn full_uses_model_and_reapplies_dictionary() {
         let (d, s) = (dict(), snippets());
         let mut llm = |m: &[(String, String)]| {
-            assert!(m.last().unwrap().1.contains("Sayglyph"), "dictionary applied before the model");
+            assert!(
+                m.last().unwrap().1.contains("Sayglyph"),
+                "dictionary applied before the model"
+            );
             Ok("Wir testen Seigliff am Mittwoch um drei Uhr.".to_string())
         };
-        let out = clean(&input("äh wir testen seigliff am dienstag nein mittwoch um drei", CleanupLevel::Full, &d, &s), &mut llm);
+        let out = clean(
+            &input(
+                "äh wir testen seigliff am dienstag nein mittwoch um drei",
+                CleanupLevel::Full,
+                &d,
+                &s,
+            ),
+            &mut llm,
+        );
         assert!(out.used_llm);
         assert_eq!(out.text, "Wir testen Sayglyph am Mittwoch um drei Uhr.");
     }
@@ -192,12 +219,20 @@ mod tests {
     #[test]
     fn unfaithful_or_failing_model_falls_back_to_rules() {
         let (d, s) = (dict(), snippets());
-        let mut chatty = |_: &[(String, String)]| Ok("Natürlich! Hier ist Ihr Text in einer schönen, ausführlich überarbeiteten und deutlich längeren Fassung mit Einleitung.".to_string());
-        let out = clean(&input("äh wir sehen uns morgen", CleanupLevel::Full, &d, &s), &mut chatty);
+        let mut chatty = |_: &[(String, String)]| {
+            Ok("Natürlich! Hier ist Ihr Text in einer schönen, ausführlich überarbeiteten und deutlich längeren Fassung mit Einleitung.".to_string())
+        };
+        let out = clean(
+            &input("äh wir sehen uns morgen", CleanupLevel::Full, &d, &s),
+            &mut chatty,
+        );
         assert!(!out.used_llm && out.fallback.is_some());
         assert_eq!(out.text, "Wir sehen uns morgen");
         let mut broken = |_: &[(String, String)]| anyhow::bail!("host crashed");
-        let out = clean(&input("ähm ja klar", CleanupLevel::Full, &d, &s), &mut broken);
+        let out = clean(
+            &input("ähm ja klar", CleanupLevel::Full, &d, &s),
+            &mut broken,
+        );
         assert_eq!(out.text, "Ja klar");
         assert!(out.fallback.unwrap().contains("crashed"));
     }
@@ -206,7 +241,10 @@ mod tests {
     fn snippet_alone_is_inserted_verbatim() {
         let (d, s) = (dict(), snippets());
         let mut never = |_: &[(String, String)]| -> Result<String> { panic!("model must not run") };
-        let out = clean(&input("Meine Signatur.", CleanupLevel::Full, &d, &s), &mut never);
+        let out = clean(
+            &input("Meine Signatur.", CleanupLevel::Full, &d, &s),
+            &mut never,
+        );
         assert_eq!(out.text, "Viele Grüße\nDamien");
         assert_eq!(out.snippets_used, vec!["meine Signatur".to_string()]);
     }
@@ -215,7 +253,15 @@ mod tests {
     fn light_and_none_levels() {
         let (d, s) = (dict(), snippets());
         let mut never = |_: &[(String, String)]| -> Result<String> { panic!("model must not run") };
-        let out = clean(&input("ähm Seigliff, neue Zeile. läuft", CleanupLevel::Light, &d, &s), &mut never);
+        let out = clean(
+            &input(
+                "ähm Seigliff, neue Zeile. läuft",
+                CleanupLevel::Light,
+                &d,
+                &s,
+            ),
+            &mut never,
+        );
         assert_eq!(out.text, "Sayglyph.\nLäuft");
         let out = clean(&input(" ähm roh ", CleanupLevel::None, &d, &s), &mut never);
         assert_eq!(out.text, "ähm roh");
@@ -225,7 +271,11 @@ mod tests {
     fn personal_chat_drops_final_stop() {
         let mut ok = |_: &[(String, String)]| Ok("Bin gleich da.".to_string());
         let out = clean(
-            &Input { style: Style::Casual, category: Category::Personal, ..input("bin gleich da", CleanupLevel::Full, &[], &[]) },
+            &Input {
+                style: Style::Casual,
+                category: Category::Personal,
+                ..input("bin gleich da", CleanupLevel::Full, &[], &[])
+            },
             &mut ok,
         );
         assert_eq!(out.text, "Bin gleich da");

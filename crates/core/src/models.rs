@@ -200,7 +200,10 @@ pub fn download(
         out.sync_all()?;
         let digest = hex::encode(hasher.finalize());
         if done != m.size || digest != m.sha256 {
-            bail!("{} failed verification (size {done}, sha256 {digest})", m.file);
+            bail!(
+                "{} failed verification (size {done}, sha256 {digest})",
+                m.file
+            );
         }
         Ok(())
     })();

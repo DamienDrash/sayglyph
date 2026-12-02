@@ -121,6 +121,43 @@ mod mac {
         unsafe { AXIsProcessTrusted() }
     }
 
+    /// Shows the system prompt that lists Sayglyph under Accessibility.
+    pub fn request_accessibility() -> bool {
+        use core_foundation::boolean::CFBoolean;
+        use core_foundation::dictionary::CFDictionary;
+        #[link(name = "ApplicationServices", kind = "framework")]
+        unsafe extern "C" {
+            fn AXIsProcessTrustedWithOptions(
+                options: core_foundation::dictionary::CFDictionaryRef,
+            ) -> bool;
+        }
+        let key = CFString::new("AXTrustedCheckOptionPrompt");
+        let opts = CFDictionary::from_CFType_pairs(&[(
+            key.as_CFType(),
+            CFBoolean::true_value().as_CFType(),
+        )]);
+        unsafe { AXIsProcessTrustedWithOptions(opts.as_concrete_TypeRef()) }
+    }
+
+    /// Regular (Dock) apps that are running, for per-app styles.
+    pub fn running_apps() -> Vec<AppInfo> {
+        use objc2_app_kit::NSApplicationActivationPolicy;
+        let ws = NSWorkspace::sharedWorkspace();
+        let mut v: Vec<AppInfo> = ws
+            .runningApplications()
+            .iter()
+            .filter(|a| a.activationPolicy() == NSApplicationActivationPolicy::Regular)
+            .map(|a| AppInfo {
+                bundle_id: a.bundleIdentifier().map(|s| s.to_string()),
+                name: a.localizedName().map(|s| s.to_string()),
+            })
+            .filter(|a| a.bundle_id.is_some())
+            .collect();
+        v.sort_by_key(|a| a.name.clone().unwrap_or_default().to_lowercase());
+        v.dedup_by(|a, b| a.bundle_id == b.bundle_id);
+        v
+    }
+
     pub fn input_monitoring_granted() -> bool {
         unsafe { CGPreflightListenEventAccess() }
     }
@@ -129,8 +166,78 @@ mod mac {
         unsafe { CGRequestListenEventAccess() }
     }
 
+    #[link(name = "CoreGraphics", kind = "framework")]
+    unsafe extern "C" {
+        fn CGSessionCopyCurrentDictionary() -> core_foundation::dictionary::CFDictionaryRef;
+    }
+
+    /// Process that currently holds secure keyboard input, if any.
+    fn secure_input_pid() -> Option<i32> {
+        use core_foundation::dictionary::CFDictionary;
+        use core_foundation::number::CFNumber;
+        let raw = unsafe { CGSessionCopyCurrentDictionary() };
+        if raw.is_null() {
+            return None;
+        }
+        let dict: CFDictionary<CFString, core_foundation::base::CFType> =
+            unsafe { CFDictionary::wrap_under_create_rule(raw) };
+        dict.find(CFString::new("kCGSSessionSecureInputPID"))
+            .and_then(|v| v.downcast::<CFNumber>())
+            .and_then(|n| n.to_i32())
+    }
+
+    /// True if the screen is locked (the login window owns the session).
+    pub fn screen_locked() -> bool {
+        use core_foundation::dictionary::CFDictionary;
+        let raw = unsafe { CGSessionCopyCurrentDictionary() };
+        if raw.is_null() {
+            return true;
+        }
+        let dict: CFDictionary<CFString, core_foundation::base::CFType> =
+            unsafe { CFDictionary::wrap_under_create_rule(raw) };
+        dict.find(CFString::new("CGSSessionScreenIsLocked"))
+            .and_then(|v| v.downcast::<core_foundation::boolean::CFBoolean>())
+            .is_some_and(|b| b.into())
+    }
+
+    /// True when typing now would go into a password field: the focused
+    /// element is a secure text field, the screen is locked, or secure input
+    /// is held by the login window or the frontmost app.
     pub fn secure_input_active() -> bool {
-        unsafe { IsSecureEventInputEnabled() }
+        if screen_locked() {
+            return true;
+        }
+        if let Some(el) = focused_element() {
+            let sub = copy_attr(el, "AXSubrole");
+            unsafe { CFRelease(el) };
+            if let Some(v) = sub {
+                let s = unsafe { CFString::wrap_under_create_rule(v as CFStringRef) };
+                if s == CFString::from_static_string("AXSecureTextField") {
+                    return true;
+                }
+            }
+        }
+        if !unsafe { IsSecureEventInputEnabled() } {
+            return false;
+        }
+        let Some(pid) = secure_input_pid() else {
+            return true;
+        };
+        let front = NSWorkspace::sharedWorkspace()
+            .frontmostApplication()
+            .map(|a| a.processIdentifier());
+        front == Some(pid) || is_loginwindow(pid)
+    }
+
+    fn is_loginwindow(pid: i32) -> bool {
+        std::process::Command::new("/bin/ps")
+            .args(["-o", "comm=", "-p", &pid.to_string()])
+            .output()
+            .is_ok_and(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .trim()
+                    .ends_with("/loginwindow")
+            })
     }
 
     fn copy_attr(element: AXUIElementRef, name: &str) -> Option<CFTypeRef> {
@@ -164,6 +271,17 @@ mod mac {
         (!text.is_empty()).then_some(text)
     }
 
+    /// Full text of the focused element (end-to-end tests read back what
+    /// was inserted).
+    pub fn focused_value() -> Option<String> {
+        let el = focused_element()?;
+        let value = copy_attr(el, "AXValue");
+        unsafe { CFRelease(el) };
+        let value = value?;
+        let s = unsafe { CFString::wrap_under_create_rule(value as CFStringRef) };
+        Some(s.to_string())
+    }
+
     /// Replaces the selection (or inserts at the caret) through
     /// Accessibility, without touching the clipboard. Returns false if the
     /// app does not support it.
@@ -193,6 +311,12 @@ mod other {
     pub fn accessibility_trusted() -> bool {
         false
     }
+    pub fn request_accessibility() -> bool {
+        false
+    }
+    pub fn running_apps() -> Vec<AppInfo> {
+        Vec::new()
+    }
     pub fn input_monitoring_granted() -> bool {
         false
     }
@@ -202,11 +326,17 @@ mod other {
     pub fn secure_input_active() -> bool {
         false
     }
+    pub fn screen_locked() -> bool {
+        false
+    }
     pub fn selected_text() -> Option<String> {
         None
     }
     pub fn insert_via_accessibility(_: &str) -> bool {
         false
+    }
+    pub fn focused_value() -> Option<String> {
+        None
     }
 }
 
@@ -221,10 +351,17 @@ mod tests {
     fn categories_by_bundle_id_and_override() {
         let mut s = Settings::default();
         assert_eq!(category_for(Some("com.apple.mail"), &s), Category::Email);
-        assert_eq!(category_for(Some("com.jetbrains.intellij"), &s), Category::Code);
-        assert_eq!(category_for(Some("com.example.unknown"), &s), Category::Other);
+        assert_eq!(
+            category_for(Some("com.jetbrains.intellij"), &s),
+            Category::Code
+        );
+        assert_eq!(
+            category_for(Some("com.example.unknown"), &s),
+            Category::Other
+        );
         assert_eq!(category_for(None, &s), Category::Other);
-        s.app_categories.insert("com.apple.mail".into(), Category::Personal);
+        s.app_categories
+            .insert("com.apple.mail".into(), Category::Personal);
         assert_eq!(category_for(Some("com.apple.mail"), &s), Category::Personal);
     }
 }

@@ -32,16 +32,25 @@ pub struct Transcript {
 impl Transcriber {
     pub fn load(model_id: &str, model: &Path, vad_model: Option<PathBuf>) -> Result<Self> {
         whisper_rs::install_logging_hooks();
-        let path = model.to_str().ok_or_else(|| anyhow!("model path is not UTF-8"))?;
+        let path = model
+            .to_str()
+            .ok_or_else(|| anyhow!("model path is not UTF-8"))?;
         let ctx = WhisperContext::new_with_params(path, WhisperContextParameters::default())
             .with_context(|| format!("load speech model {model_id}"))?;
-        Ok(Self { ctx, vad_model, model_id: model_id.to_string() })
+        Ok(Self {
+            ctx,
+            vad_model,
+            model_id: model_id.to_string(),
+        })
     }
 
     /// Loads the configured model and, if installed, the VAD model.
     pub fn load_configured(model_id: &str) -> Result<Self> {
         let info = crate::models::find(model_id)?;
-        anyhow::ensure!(info.kind == crate::models::Kind::Speech, "{model_id} is not a speech model");
+        anyhow::ensure!(
+            info.kind == crate::models::Kind::Speech,
+            "{model_id} is not a speech model"
+        );
         anyhow::ensure!(
             crate::models::installed(info),
             "speech model {model_id} is not installed"

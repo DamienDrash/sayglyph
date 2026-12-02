@@ -34,7 +34,9 @@ pub fn check_loopback(url: &str) -> Result<()> {
     };
     match host {
         "127.0.0.1" | "localhost" | "::1" => Ok(()),
-        _ => bail!("only endpoints on this Mac are allowed (127.0.0.1, localhost, ::1), not {host}"),
+        _ => {
+            bail!("only endpoints on this Mac are allowed (127.0.0.1, localhost, ::1), not {host}")
+        }
     }
 }
 
@@ -75,7 +77,13 @@ impl Host {
                     }
                 }
             })?;
-        Ok(Self { child, stdin, lines: rx, model_path: None, next_id: 1 })
+        Ok(Self {
+            child,
+            stdin,
+            lines: rx,
+            model_path: None,
+            next_id: 1,
+        })
     }
 
     fn call(&mut self, mut req: serde_json::Value, timeout: Duration) -> Result<HostResponse> {
@@ -90,7 +98,10 @@ impl Host {
             .map_err(|_| anyhow!("language model did not answer in time"))?;
         let resp: HostResponse = serde_json::from_str(&line)?;
         if !resp.ok {
-            bail!("{}", resp.error.unwrap_or_else(|| "language model failed".into()));
+            bail!(
+                "{}",
+                resp.error.unwrap_or_else(|| "language model failed".into())
+            );
         }
         Ok(resp)
     }
@@ -132,7 +143,10 @@ pub struct Llm {
 
 impl Default for Llm {
     fn default() -> Self {
-        Self { host: None, last_used: Instant::now() }
+        Self {
+            host: None,
+            last_used: Instant::now(),
+        }
     }
 }
 
@@ -177,7 +191,10 @@ impl Llm {
 
     fn ensure_loaded(&mut self, model_id: &str) -> Result<()> {
         let info = crate::models::find(model_id)?;
-        anyhow::ensure!(info.kind == crate::models::Kind::Language, "{model_id} is not a language model");
+        anyhow::ensure!(
+            info.kind == crate::models::Kind::Language,
+            "{model_id} is not a language model"
+        );
         let path = crate::models::path(info)?;
         if !crate::models::installed(info) {
             bail!("language model {model_id} is not installed");
@@ -198,7 +215,12 @@ impl Llm {
         Ok(())
     }
 
-    fn builtin(&mut self, model: &str, messages: &[(String, String)], max_tokens: u32) -> Result<String> {
+    fn builtin(
+        &mut self,
+        model: &str,
+        messages: &[(String, String)],
+        max_tokens: u32,
+    ) -> Result<String> {
         self.ensure_loaded(model)?;
         let msgs: Vec<_> = messages
             .iter()
@@ -220,7 +242,12 @@ impl Llm {
     }
 }
 
-fn endpoint(url: &str, model: &str, messages: &[(String, String)], max_tokens: u32) -> Result<String> {
+fn endpoint(
+    url: &str,
+    model: &str,
+    messages: &[(String, String)],
+    max_tokens: u32,
+) -> Result<String> {
     check_loopback(url)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .proxy(None)

@@ -36,7 +36,8 @@ pub fn delete_database_key() -> Result<()> {
 
 fn parse(s: &str) -> Result<[u8; 32]> {
     let v = hex::decode(s.trim()).context("database key must be hex")?;
-    v.try_into().map_err(|_| anyhow!("database key must be 32 bytes"))
+    v.try_into()
+        .map_err(|_| anyhow!("database key must be 32 bytes"))
 }
 
 #[cfg(test)]

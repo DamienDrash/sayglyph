@@ -22,7 +22,9 @@ fn style_rule(style: Style, category: Category) -> &'static str {
         (Style::Formal, Category::Email) => {
             "Formal and polite email style: complete sentences, correct punctuation, paragraphs where the speaker changes topic. Do not add a greeting or sign-off that was not spoken."
         }
-        (Style::Formal, _) => "Formal, clear and professional: complete sentences, correct punctuation.",
+        (Style::Formal, _) => {
+            "Formal, clear and professional: complete sentences, correct punctuation."
+        }
         (Style::Casual, Category::Personal) => {
             "Casual chat style: natural sentences, light punctuation, no full stop after the last sentence."
         }

@@ -103,7 +103,9 @@ pub enum LlmProvider {
 
 impl Default for LlmProvider {
     fn default() -> Self {
-        LlmProvider::Builtin { model: crate::models::DEFAULT_LLM.into() }
+        LlmProvider::Builtin {
+            model: crate::models::DEFAULT_LLM.into(),
+        }
     }
 }
 
@@ -186,8 +188,9 @@ impl Settings {
     pub fn load() -> Result<Self> {
         let path = paths::settings_file()?;
         match std::fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .with_context(|| format!("read {}", path.display())),
+            Ok(bytes) => {
+                serde_json::from_slice(&bytes).with_context(|| format!("read {}", path.display()))
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e.into()),
         }
@@ -219,12 +222,18 @@ impl Settings {
             "unknown language {}",
             self.language
         );
-        anyhow::ensure!((50..=2000).contains(&self.min_press_ms), "min_press_ms out of range");
+        anyhow::ensure!(
+            (50..=2000).contains(&self.min_press_ms),
+            "min_press_ms out of range"
+        );
         anyhow::ensure!(
             (10..=3600).contains(&self.max_recording_secs),
             "max_recording_secs out of range"
         );
-        anyhow::ensure!(self.history_retention_days <= 3650, "retention out of range");
+        anyhow::ensure!(
+            self.history_retention_days <= 3650,
+            "retention out of range"
+        );
         if let LlmProvider::LocalEndpoint { url, .. } = &self.llm {
             crate::llm::check_loopback(url)?;
         }

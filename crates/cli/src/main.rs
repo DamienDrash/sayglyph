@@ -113,7 +113,9 @@ enum HistoryCmd {
         search: Option<String>,
     },
     Export,
-    Delete { id: i64 },
+    Delete {
+        id: i64,
+    },
     Clear {
         #[arg(long)]
         yes: bool,
@@ -129,9 +131,13 @@ enum DictCmd {
         #[arg(long)]
         heard_as: Option<String>,
     },
-    Remove { id: i64 },
+    Remove {
+        id: i64,
+    },
     /// Import from a JSON file exported with `dict export`, or a text file with one term per line.
-    Import { file: PathBuf },
+    Import {
+        file: PathBuf,
+    },
     Export,
 }
 
@@ -166,7 +172,9 @@ impl From<StyleArg> for Style {
 }
 
 fn effective() -> sayglyph_core::policy::Effective {
-    Policy::load().unwrap_or_default().apply(Settings::load().unwrap_or_default())
+    Policy::load()
+        .unwrap_or_default()
+        .apply(Settings::load().unwrap_or_default())
 }
 
 fn print_json(v: &impl serde::Serialize) -> Result<()> {
@@ -179,7 +187,10 @@ fn mark(ok: bool) -> &'static str {
 }
 
 fn main() -> Result<()> {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn,whisper_rs=error")).init();
+    env_logger::Builder::from_env(
+        env_logger::Env::default().default_filter_or("warn,whisper_rs=error"),
+    )
+    .init();
     let cli = Cli::parse();
     let json_out = cli.json;
     match cli.cmd {
@@ -188,7 +199,8 @@ fn main() -> Result<()> {
         Cmd::Transcribe { file, raw } => {
             let eff = effective();
             let store = Store::open_default().ok();
-            let (text, raw_text, lang) = engine::transcribe_file(&file, &eff.settings, !raw, store.as_ref())?;
+            let (text, raw_text, lang) =
+                engine::transcribe_file(&file, &eff.settings, !raw, store.as_ref())?;
             if json_out {
                 print_json(&json!({"text": text, "raw": raw_text, "language": lang}))
             } else {
@@ -206,8 +218,16 @@ fn main() -> Result<()> {
             };
             let eff = effective();
             let store = Store::open_default().ok();
-            let dict = store.as_ref().map(|s| s.dictionary()).transpose()?.unwrap_or_default();
-            let snippets = store.as_ref().map(|s| s.snippets()).transpose()?.unwrap_or_default();
+            let dict = store
+                .as_ref()
+                .map(|s| s.dictionary())
+                .transpose()?
+                .unwrap_or_default();
+            let snippets = store
+                .as_ref()
+                .map(|s| s.snippets())
+                .transpose()?
+                .unwrap_or_default();
             let mut llm = Llm::default();
             let provider = eff.settings.llm.clone();
             let out = pipeline::clean(
@@ -227,14 +247,22 @@ fn main() -> Result<()> {
                 eprintln!("note: rules only ({f})");
             }
             if json_out {
-                print_json(&json!({"text": out.text, "used_model": out.used_llm, "llm_ms": out.llm_ms}))
+                print_json(
+                    &json!({"text": out.text, "used_model": out.used_llm, "llm_ms": out.llm_ms}),
+                )
             } else {
                 println!("{}", out.text);
                 Ok(())
             }
         }
         Cmd::Listen => listen(),
-        Cmd::History { cmd } => history(cmd.unwrap_or(HistoryCmd::List { limit: 20, search: None }), json_out),
+        Cmd::History { cmd } => history(
+            cmd.unwrap_or(HistoryCmd::List {
+                limit: 20,
+                search: None,
+            }),
+            json_out,
+        ),
         Cmd::Dict { cmd } => dict(cmd.unwrap_or(DictCmd::List), json_out),
         Cmd::Snippets { cmd } => snippets(cmd.unwrap_or(SnippetCmd::List), json_out),
         Cmd::Stats => {
@@ -248,7 +276,10 @@ fn main() -> Result<()> {
             println!("Dictations       {}", st.total_dictations);
             println!("Speed            {:.0} wpm", st.wpm);
             println!("Time saved       {:.0} min", st.minutes_saved);
-            println!("Streak           {} days (longest {})", st.current_streak, st.longest_streak);
+            println!(
+                "Streak           {} days (longest {})",
+                st.current_streak, st.longest_streak
+            );
             println!("Median latency   {} ms", st.median_latency_ms);
             for a in &st.apps {
                 println!("  {:<24} {}", a.name, a.words);
@@ -287,7 +318,9 @@ fn main() -> Result<()> {
         }
         Cmd::Reset { yes } => {
             if !yes {
-                bail!("this deletes history, dictionary, snippets and statistics; repeat with --yes");
+                bail!(
+                    "this deletes history, dictionary, snippets and statistics; repeat with --yes"
+                );
             }
             let db = paths::database_file()?;
             for suffix in ["", "-wal", "-shm"] {
@@ -301,7 +334,10 @@ fn main() -> Result<()> {
             println!("Deleted the encrypted store and its key.");
             Ok(())
         }
-        Cmd::Mcp { read_only, no_history } => mcp::serve(read_only, no_history),
+        Cmd::Mcp {
+            read_only,
+            no_history,
+        } => mcp::serve(read_only, no_history),
     }
 }
 
@@ -310,31 +346,72 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
     let s = &eff.settings;
     let speech = models::find(&s.speech_model)?;
     let mut checks: Vec<(String, bool, String)> = Vec::new();
-    checks.push(("Speech model".into(), models::installed(speech), speech.id.into()));
+    checks.push((
+        "Speech model".into(),
+        models::installed(speech),
+        speech.id.into(),
+    ));
     if let sayglyph_core::settings::LlmProvider::Builtin { model } = &s.llm {
         let m = models::find(model)?;
         checks.push(("Clean-up model".into(), models::installed(m), m.id.into()));
-        checks.push(("Model host".into(), sayglyph_core::llm::host_binary().is_ok(), "sayglyph-llm".into()));
+        checks.push((
+            "Model host".into(),
+            sayglyph_core::llm::host_binary().is_ok(),
+            "sayglyph-llm".into(),
+        ));
     }
     let vad = models::find(models::VAD)?;
-    checks.push(("Voice activity model".into(), models::installed(vad), vad.id.into()));
+    checks.push((
+        "Voice activity model".into(),
+        models::installed(vad),
+        vad.id.into(),
+    ));
     if verify {
         for m in models::MODELS.iter().filter(|m| models::installed(m)) {
-            checks.push((format!("Hash {}", m.id), models::verify(m)?, m.sha256[..12].to_string()));
+            checks.push((
+                format!("Hash {}", m.id),
+                models::verify(m)?,
+                m.sha256[..12].to_string(),
+            ));
         }
     }
-    checks.push(("Accessibility (insert text)".into(), context::accessibility_trusted(), "System Settings → Privacy & Security → Accessibility".into()));
-    checks.push(("Input Monitoring (trigger key)".into(), context::input_monitoring_granted(), "System Settings → Privacy & Security → Input Monitoring".into()));
+    checks.push((
+        "Accessibility (insert text)".into(),
+        context::accessibility_trusted(),
+        "System Settings → Privacy & Security → Accessibility".into(),
+    ));
+    checks.push((
+        "Input Monitoring (trigger key)".into(),
+        context::input_monitoring_granted(),
+        "System Settings → Privacy & Security → Input Monitoring".into(),
+    ));
     let store = Store::open_default();
-    checks.push(("Encrypted store".into(), store.is_ok(), store.err().map(|e| format!("{e:#}")).unwrap_or_else(|| paths::database_file().map(|p| p.display().to_string()).unwrap_or_default())));
+    checks.push((
+        "Encrypted store".into(),
+        store.is_ok(),
+        store.err().map(|e| format!("{e:#}")).unwrap_or_else(|| {
+            paths::database_file()
+                .map(|p| p.display().to_string())
+                .unwrap_or_default()
+        }),
+    ));
     let policy = Policy::load();
-    checks.push(("Organisation policy".into(), policy.is_ok(), match &policy {
-        Ok(p) if p.is_empty() => "none".into(),
-        Ok(p) => p.organization.clone().unwrap_or_else(|| "installed".into()),
-        Err(e) => format!("{e:#}"),
-    }));
+    checks.push((
+        "Organisation policy".into(),
+        policy.is_ok(),
+        match &policy {
+            Ok(p) if p.is_empty() => "none".into(),
+            Ok(p) => p.organization.clone().unwrap_or_else(|| "installed".into()),
+            Err(e) => format!("{e:#}"),
+        },
+    ));
     if json_out {
-        return print_json(&checks.iter().map(|(n, ok, d)| json!({"check": n, "ok": ok, "detail": d})).collect::<Vec<_>>());
+        return print_json(
+            &checks
+                .iter()
+                .map(|(n, ok, d)| json!({"check": n, "ok": ok, "detail": d}))
+                .collect::<Vec<_>>(),
+        );
     }
     for (name, ok, detail) in &checks {
         println!("{} {:<32} {}", mark(*ok), name, detail);
@@ -351,7 +428,12 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
     match cmd {
         ModelsCmd::List => {
             if json_out {
-                return print_json(&models::MODELS.iter().map(|m| json!({"model": m, "installed": models::installed(m)})).collect::<Vec<_>>());
+                return print_json(
+                    &models::MODELS
+                        .iter()
+                        .map(|m| json!({"model": m, "installed": models::installed(m)}))
+                        .collect::<Vec<_>>(),
+                );
             }
             for m in models::MODELS {
                 println!(
@@ -384,7 +466,10 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
                 }
             })?;
             eprintln!();
-            audit::log("model_downloaded", json!({"model": m.id, "sha256": m.sha256}));
+            audit::log(
+                "model_downloaded",
+                json!({"model": m.id, "sha256": m.sha256}),
+            );
             println!("{}", path.display());
             let _ = eff;
             Ok(())
@@ -415,7 +500,9 @@ fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
                 println!(
                     "#{:<5} {}  {:<14} {}",
                     h.id,
-                    h.created_at.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M"),
+                    h.created_at
+                        .with_timezone(&chrono::Local)
+                        .format("%Y-%m-%d %H:%M"),
                     h.app_name.as_deref().unwrap_or("-"),
                     h.final_text.replace('\n', " ⏎ ")
                 );
@@ -469,7 +556,8 @@ fn dict(cmd: DictCmd, json_out: bool) -> Result<()> {
             Ok(())
         }
         DictCmd::Import { file } => {
-            let text = std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+            let text = std::fs::read_to_string(&file)
+                .with_context(|| format!("read {}", file.display()))?;
             let mut n = 0;
             if let Ok(v) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
                 for e in v {
@@ -479,7 +567,11 @@ fn dict(cmd: DictCmd, json_out: bool) -> Result<()> {
                     }
                 }
             } else {
-                for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+                for line in text
+                    .lines()
+                    .map(str::trim)
+                    .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                {
                     store.add_dictionary(line, None)?;
                     n += 1;
                 }
@@ -500,7 +592,12 @@ fn snippets(cmd: SnippetCmd, json_out: bool) -> Result<()> {
                 return print_json(&rows);
             }
             for s in rows {
-                println!("#{:<4} {:<24} {}", s.id, s.trigger, s.expansion.replace('\n', " ⏎ "));
+                println!(
+                    "#{:<4} {:<24} {}",
+                    s.id,
+                    s.trigger,
+                    s.expansion.replace('\n', " ⏎ ")
+                );
             }
             Ok(())
         }
@@ -534,7 +631,9 @@ fn listen() -> Result<()> {
     let handle = engine::spawn(
         engine::Options::default(),
         std::sync::Arc::new(|e| match e {
-            Event::Phase(Phase::Idle) => eprintln!("ready – hold the trigger key and speak (Ctrl+C quits)"),
+            Event::Phase(Phase::Idle) => {
+                eprintln!("ready – hold the trigger key and speak (Ctrl+C quits)")
+            }
             Event::Phase(Phase::Recording { hands_free, .. }) => {
                 eprintln!("listening{}", if hands_free { " (hands-free)" } else { "" })
             }
@@ -546,8 +645,12 @@ fn listen() -> Result<()> {
             Event::Level { .. } => {}
         }),
     )?;
-    let _keep = handle;
-    loop {
-        std::thread::park();
-    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    ctrlc::set_handler(move || {
+        let _ = tx.send(());
+    })?;
+    let _ = rx.recv();
+    eprintln!("stopping …");
+    handle.shutdown();
+    Ok(())
 }

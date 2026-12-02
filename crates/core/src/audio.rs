@@ -195,8 +195,8 @@ pub fn speech_ratio(samples: &[f32]) -> f32 {
 
 /// Reads a WAV file and returns 16 kHz mono samples.
 pub fn read_wav(path: &std::path::Path) -> Result<Vec<f32>> {
-    let mut reader = hound::WavReader::open(path)
-        .with_context(|| format!("open {}", path.display()))?;
+    let mut reader =
+        hound::WavReader::open(path).with_context(|| format!("open {}", path.display()))?;
     let spec = reader.spec();
     let raw: Vec<f32> = match spec.sample_format {
         hound::SampleFormat::Float => reader.samples::<f32>().collect::<Result<_, _>>()?,

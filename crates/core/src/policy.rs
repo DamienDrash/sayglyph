@@ -115,19 +115,21 @@ impl Policy {
         }
         if let Some(allowed) = &self.allowed_models {
             if !allowed.contains(&s.speech_model)
-                && let Some(first) = allowed
-                    .iter()
-                    .find(|m| crate::models::find(m).is_ok_and(|m| m.kind == crate::models::Kind::Speech))
+                && let Some(first) = allowed.iter().find(|m| {
+                    crate::models::find(m).is_ok_and(|m| m.kind == crate::models::Kind::Speech)
+                })
             {
                 s.speech_model = first.clone();
             }
             if let LlmProvider::Builtin { model } = &s.llm
                 && !allowed.contains(model)
-                && let Some(first) = allowed
-                    .iter()
-                    .find(|m| crate::models::find(m).is_ok_and(|m| m.kind == crate::models::Kind::Language))
+                && let Some(first) = allowed.iter().find(|m| {
+                    crate::models::find(m).is_ok_and(|m| m.kind == crate::models::Kind::Language)
+                })
             {
-                s.llm = LlmProvider::Builtin { model: first.clone() };
+                s.llm = LlmProvider::Builtin {
+                    model: first.clone(),
+                };
             }
             locked.push("speech_model");
         }
@@ -147,7 +149,11 @@ fn candidate_files() -> Vec<PathBuf> {
     let mut v = Vec::new();
     let file = format!("{}.plist", crate::paths::BUNDLE_ID);
     if let Ok(user) = std::env::var("USER") {
-        v.push(PathBuf::from("/Library/Managed Preferences").join(user).join(&file));
+        v.push(
+            PathBuf::from("/Library/Managed Preferences")
+                .join(user)
+                .join(&file),
+        );
     }
     v.push(PathBuf::from("/Library/Managed Preferences").join(file));
     v

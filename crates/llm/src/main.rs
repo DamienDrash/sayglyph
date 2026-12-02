@@ -29,9 +29,19 @@ const MAX_NEW_TOKENS: u32 = 2048;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 enum Request {
-    Ping { id: u64 },
-    Load { id: u64, model: String, ctx: Option<u32> },
-    Generate { id: u64, messages: Vec<Message>, max_tokens: Option<u32> },
+    Ping {
+        id: u64,
+    },
+    Load {
+        id: u64,
+        model: String,
+        ctx: Option<u32>,
+    },
+    Generate {
+        id: u64,
+        messages: Vec<Message>,
+        max_tokens: Option<u32>,
+    },
 }
 
 #[derive(Deserialize)]
@@ -76,23 +86,52 @@ fn main() -> Result<()> {
             continue;
         }
         let resp = match serde_json::from_str::<Request>(&line) {
-            Err(e) => Response { error: Some(format!("bad request: {e}")), ..Default::default() },
-            Ok(Request::Ping { id }) => Response { id, ok: true, ..Default::default() },
+            Err(e) => Response {
+                error: Some(format!("bad request: {e}")),
+                ..Default::default()
+            },
+            Ok(Request::Ping { id }) => Response {
+                id,
+                ok: true,
+                ..Default::default()
+            },
             Ok(Request::Load { id, model, ctx }) => {
                 let started = Instant::now();
                 match load(&backend, &model, ctx) {
                     Ok(l) => {
                         loaded = Some(l);
-                        Response { id, ok: true, ms: Some(started.elapsed().as_millis()), ..Default::default() }
+                        Response {
+                            id,
+                            ok: true,
+                            ms: Some(started.elapsed().as_millis()),
+                            ..Default::default()
+                        }
                     }
-                    Err(e) => Response { id, error: Some(format!("{e:#}")), ..Default::default() },
+                    Err(e) => Response {
+                        id,
+                        error: Some(format!("{e:#}")),
+                        ..Default::default()
+                    },
                 }
             }
-            Ok(Request::Generate { id, messages, max_tokens }) => match &loaded {
-                None => Response { id, error: Some("no model loaded".into()), ..Default::default() },
+            Ok(Request::Generate {
+                id,
+                messages,
+                max_tokens,
+            }) => match &loaded {
+                None => Response {
+                    id,
+                    error: Some("no model loaded".into()),
+                    ..Default::default()
+                },
                 Some(l) => {
                     let started = Instant::now();
-                    match generate(&backend, l, &messages, max_tokens.unwrap_or(512).min(MAX_NEW_TOKENS)) {
+                    match generate(
+                        &backend,
+                        l,
+                        &messages,
+                        max_tokens.unwrap_or(512).min(MAX_NEW_TOKENS),
+                    ) {
                         Ok((text, tokens)) => Response {
                             id,
                             ok: true,
@@ -101,7 +140,11 @@ fn main() -> Result<()> {
                             ms: Some(started.elapsed().as_millis()),
                             ..Default::default()
                         },
-                        Err(e) => Response { id, error: Some(format!("{e:#}")), ..Default::default() },
+                        Err(e) => Response {
+                            id,
+                            error: Some(format!("{e:#}")),
+                            ..Default::default()
+                        },
                     }
                 }
             },
@@ -117,7 +160,10 @@ fn load(backend: &LlamaBackend, path: &str, ctx: Option<u32>) -> Result<Loaded> 
     let params = LlamaModelParams::default().with_n_gpu_layers(u32::MAX);
     let model = LlamaModel::load_from_file(backend, path, &params)
         .map_err(|e| anyhow!("load {path}: {e}"))?;
-    Ok(Loaded { model, ctx_len: ctx.unwrap_or(4096).clamp(512, MAX_CTX) })
+    Ok(Loaded {
+        model,
+        ctx_len: ctx.unwrap_or(4096).clamp(512, MAX_CTX),
+    })
 }
 
 fn generate(
@@ -127,7 +173,9 @@ fn generate(
     max_tokens: u32,
 ) -> Result<(String, u32)> {
     let model = &l.model;
-    let template = model.chat_template(None).map_err(|e| anyhow!("chat template: {e}"))?;
+    let template = model
+        .chat_template(None)
+        .map_err(|e| anyhow!("chat template: {e}"))?;
     let chat = messages
         .iter()
         .map(|m| LlamaChatMessage::new(m.role.clone(), m.content.clone()))
@@ -154,7 +202,8 @@ fn generate(
     for (i, t) in tokens.iter().enumerate() {
         batch.add(*t, i as i32, &[0], i == last)?;
     }
-    ctx.decode(&mut batch).map_err(|e| anyhow!("decode prompt: {e}"))?;
+    ctx.decode(&mut batch)
+        .map_err(|e| anyhow!("decode prompt: {e}"))?;
 
     // Greedy decoding: clean-up must be deterministic and faithful.
     let mut sampler = LlamaSampler::chain_simple([LlamaSampler::greedy()]);
