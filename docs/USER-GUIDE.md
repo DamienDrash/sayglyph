@@ -16,6 +16,8 @@ Sayglyph turns speech into clean text in any app on your Mac. Recognition and cl
 10. [App language](#app-language)
 11. [Troubleshooting](#troubleshooting)
 
+Also: [FAQ](FAQ.md) · [Troubleshooting on macOS, Windows and Linux](TROUBLESHOOTING.md) · [Platforms](PLATFORMS.md)
+
 ## First start
 
 Open Sayglyph. A short set-up walks you through three permissions and the models:
@@ -159,7 +161,7 @@ Settings → Language → **App language** follows the Mac by default. Sayglyph'
 
 ## Troubleshooting
 
-`sayglyph doctor` checks models, permissions, policy and the database, and says what to fix. Common cases:
+`sayglyph doctor` checks models, permissions, policy and the database, and says what to fix. Common cases on the Mac are below; every system, models, speed and logs: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Questions: [FAQ.md](FAQ.md).
 
 | Symptom | Fix |
 |---|---|

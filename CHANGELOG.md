@@ -4,6 +4,21 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- [Stability promise](docs/STABILITY.md): what semantic versioning covers from 1.0 (command line, `--json`, MCP tools, policy keys, settings file, database upgrades) and how names are retired. Contract tests fail when one of these changes by accident.
+- Every command answers `--json` with JSON, including `audit`, `reset`, the add, remove and import commands of `dict` and `snippets`, `models download`, `verify` and `remove`, and `history delete` and `clear`; `listen --json` prints one JSON line per dictation.
+- `clean --style very_casual` works next to `very-casual`; `snippets import` also reads `cue` and `text`.
+- [Troubleshooting](docs/TROUBLESHOOTING.md) for macOS, Windows and Linux, and an [FAQ](docs/FAQ.md).
+- The threat model covers Windows and Linux: keyboard hook, UI Automation, clipboard, credential stores, registry and file policy, X11, Wayland portals, unsigned builds.
+
+### Changed
+- Upgrades keep your data: a settings value this version cannot read takes its default instead of resetting the whole file, settings of a newer version are kept, and copies of the settings file and the encrypted database are made (owner-only) before they are upgraded. An older Sayglyph leaves a database upgraded by a newer one untouched.
+- Unknown keys in an organisation policy (such as a misspelt `HistoryEnable`) are logged as a warning.
+- `sayglyph doctor` shows the Accessibility and Input Monitoring checks only on macOS.
+
+### Security
+- The language-model host and the app read each other's lines with a size limit (4 MiB); over-long, partial or malformed lines get an error instead of growing memory or stopping the host. Answers are matched to their request. Fuzz tests cover the policy parsers, this protocol, the settings file and shortcuts.
+
 ## Sayglyph v0.2.1 — 2026-12-02
 
 Stage: beta on macOS, alpha on Windows and Linux.
