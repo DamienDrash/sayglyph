@@ -128,6 +128,18 @@ export interface PolicyError {
   reason: string;
 }
 
+export interface PolicyInvalidValue {
+  /** The policy key, e.g. "HistoryEnabled". */
+  key: string;
+  /** The file or registry key. */
+  source: string;
+  /** Why, in English (never the value). */
+  reason: string;
+  fallback: "restrictive" | "ignored" | "entries_dropped";
+  /** What applies instead, in English. */
+  applied: string;
+}
+
 export interface AppInfo {
   version: string;
   organization: string | null;
@@ -135,6 +147,9 @@ export interface AppInfo {
   /** An organisation policy is installed but cannot be used: dictation,
    * model downloads and update checks are refused until it is fixed. */
   policy_error?: PolicyError | null;
+  /** Policy values that cannot be used; each got a fallback (the most
+   * restrictive setting, or the user's own for cosmetic keys). */
+  policy_invalid_values?: PolicyInvalidValue[];
   data_folder: string;
   /** Only what this platform asks for: all three on macOS, the microphone
    * on Windows, the portal consents on Wayland, none on X11. */

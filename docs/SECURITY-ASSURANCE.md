@@ -93,7 +93,7 @@ How the weaknesses most often found in software like this ([CWE Top 25](https://
 
 Every input from outside a trust boundary is checked against an allowlist or a strict format before it is used:
 
-- **Organisation policy** (plist, registry, JSON file): known keys with typed values; a value of the wrong type is ignored for that key, unknown keys are logged; on Linux the file must be owned by root and not writable by others.
+- **Organisation policy** (plist, registry, JSON file): known keys with typed values; a source that does not parse fails closed, a value of the wrong type, out of range or unknown gets its key's fallback (the most restrictive setting for keys that protect data or the network) and is reported, unknown keys are logged; on Linux the file must be owned by root and not writable by others.
 - **Settings file**: typed deserialisation; unreadable values fall back to their default, with a backup copy.
 - **Shortcuts**: parsed into modifiers and one key; combinations the system uses, or that would swallow typing, are refused.
 - **MCP tool arguments**: JSON Schema with types, lengths and ranges; read-only and history switches checked per call.

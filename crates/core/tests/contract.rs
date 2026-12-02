@@ -55,6 +55,17 @@ fn policy_keys() {
     snapshot("policy-keys.txt", &(Policy::keys().join("\n") + "\n"));
 }
 
+/// What each key falls back to when its value cannot be used. A fallback is
+/// never made less restrictive in a 1.x release (docs/STABILITY.md).
+#[test]
+fn policy_fallbacks() {
+    let text: String = sayglyph_core::policy::KEYS
+        .iter()
+        .map(|k| format!("{}: {:?} -> {:?}\n", k.key, k.ty, k.on_invalid))
+        .collect();
+    snapshot("policy-fallbacks.txt", &text);
+}
+
 /// The settings file with every default. The shortcut differs per system
 /// (fn on macOS, right Ctrl elsewhere) and is shown for macOS.
 #[test]

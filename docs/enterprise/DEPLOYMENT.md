@@ -67,27 +67,29 @@ Sayglyph reads the managed preferences of the domain **`dev.sayglyph.app`**. A s
 
 The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group Policy template in [`packaging/windows/`](../../packaging/windows/)) and Linux (`/etc/sayglyph/policy.json`, owned by root); see [Platforms](../PLATFORMS.md#organisation-policy).
 
-| Key | Type | Effect |
-|---|---|---|
-| `Organization` | string | name shown next to managed settings |
-| `HistoryEnabled` | bool | `false`: no dictation is stored at all |
-| `MaxHistoryRetentionDays` | integer | upper limit; older entries are deleted hourly |
-| `AllowModelDownload` | bool | `false`: no network access at all; models must be pre-installed |
-| `AllowedModels` | array of strings | only these model ids can be selected or downloaded |
-| `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used |
-| `CleanupLevel` | string | `none`, `light` or `full` |
-| `Language` | string | `auto` or a language code such as `de`, `en` |
-| `CommandModeEnabled` | bool | `false`: no rewriting of selected text |
-| `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
-| `LearnFromCorrections` | bool | `false`: no learning dictionary – the focused field is never read after inserting and no dictionary entries are proposed; `true`: on and locked |
-| `ContextFromField` | bool | `false`: the text near the cursor is never read for spelling hints; `true`: on and locked (off by default for users) |
-| `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
-| `UpdatesEnabled` | bool | `false`: the app never looks for or installs updates (you distribute them); `true`: the daily check is on and cannot be switched off |
-| `BlockedApps` | array of strings | dictation is refused in these apps: macOS bundle ids (`com.apple.Terminal`), Windows executables (`notepad.exe`), Linux window classes (`WM_CLASS`, e.g. `KeePassXC`). Exact match, case-insensitive; `.exe` may be left out |
+| Key | Type | Effect | If the value cannot be used |
+|---|---|---|---|
+| `Organization` | string | name shown next to managed settings | ignored (no name shown) |
+| `HistoryEnabled` | bool | `false`: no dictation is stored at all | history suspended: nothing new is stored, stored entries are kept (not deleted, not pruned) but hidden until a valid policy decides |
+| `MaxHistoryRetentionDays` | integer | upper limit; older entries are deleted hourly | history suspended: nothing new is stored, stored entries are kept (not deleted, not pruned) but hidden until a valid policy decides; valid: 1 to 3650 |
+| `AllowModelDownload` | bool | `false`: no network access at all; models must be pre-installed | `false` |
+| `AllowedModels` | array of strings | only these model ids can be selected or downloaded | empty list: no model can be chosen or downloaded; entries that are not strings are dropped |
+| `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used | `false` |
+| `CleanupLevel` | string | `none`, `light` or `full` | ignored (the user's level stays) |
+| `Language` | string | `auto` or a language code such as `de`, `en` | ignored (the user's language stays) |
+| `CommandModeEnabled` | bool | `false`: no rewriting of selected text | `false` |
+| `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps | `false` |
+| `LearnFromCorrections` | bool | `false`: no learning dictionary – the focused field is never read after inserting and no dictionary entries are proposed; `true`: on and locked | `false` |
+| `ContextFromField` | bool | `false`: the text near the cursor is never read for spelling hints; `true`: on and locked (off by default for users) | `false` |
+| `AuditLog` | bool | `false`: no audit log; `true`: marked as required | `true` (on and required) |
+| `UpdatesEnabled` | bool | `false`: the app never looks for or installs updates (you distribute them); `true`: the daily check is on and cannot be switched off | `false` (no update requests) |
+| `BlockedApps` | array of strings | dictation is refused in these apps: macOS bundle ids (`com.apple.Terminal`), Windows executables (`notepad.exe`), Linux window classes (`WM_CLASS`, e.g. `KeePassXC`). Exact match, case-insensitive; `.exe` may be left out | dictation refused in every app; entries that are not strings are dropped (no usable entry: every app) |
 
 **`BlockedApps` in detail.** Sayglyph checks the focused app when a recording starts and again right before it inserts text, so switching to a blocked app while speaking does not get text into it: the text is dropped, not even copied to the clipboard, and not stored in the history. *Paste last dictation* and *Insert without clean-up* are refused there as well. The user sees "Your organisation does not allow dictation in <app>"; the audit log records `dictation_blocked` with the app id and the stage, never text. While the list is set, an app Sayglyph cannot identify is refused too – on Linux under Wayland no app can be identified, so a block list stops dictation there entirely. Find an app's id with `osascript -e 'id of app "Terminal"'` on macOS, the process name in Task Manager on Windows, or `xprop WM_CLASS` (second value) on Linux X11.
 
-**A broken policy blocks Sayglyph (fail closed).** If a policy source exists but cannot be used – a profile payload or `policy.json` that does not parse, a value of the wrong type (`"HistoryEnabled": "no"`), an unknown `CleanupLevel`, a registry value of the wrong type, or on Linux a file not owned by root or writable by others – Sayglyph does not fall back to no policy. Dictation, *Paste last dictation*, *Insert without clean-up*, model downloads, the update check and the MCP tools that change data or process text are refused until it is fixed. The app names the file and the reason in the menu-bar or tray menu and on Home; `sayglyph policy` and `sayglyph doctor` print them and exit with status 1, so a deployment check can catch it; the audit log records `policy_invalid`. Keys Sayglyph does not know are only a warning, so a profile written for a newer version still works on an older one. Without any policy source there is no policy.
+**A broken policy source blocks Sayglyph (fail closed).** If a policy source exists but cannot be used as a whole – a profile payload or `policy.json` that does not parse, a top level that is not a dictionary or object, a file that cannot be read, or on Linux a file not owned by root or writable by others – Sayglyph cannot know what you meant and does not fall back to no policy. Dictation, *Paste last dictation*, *Insert without clean-up*, model downloads, the update check and the MCP tools that change data or process text are refused until it is fixed. The app names the file and the reason in the menu-bar or tray menu and on Home; `sayglyph policy` and `sayglyph doctor` print them and exit with status 1, so a deployment check can catch it; the audit log records `policy_invalid`. Without any policy source there is no policy.
+
+**A single value that cannot be used affects only its key.** A value of the wrong type (`"HistoryEnabled": "no"`, a registry value of another type), out of range (`MaxHistoryRetentionDays` 0) or an unknown choice (`CleanupLevel` `"maximal"`) gets the fallback in the last column of the table, as browsers handle their enterprise policies; the rest of the policy stays in force. Keys that protect data, privacy or the network fall back to their most restrictive setting, locked: you set the key to control it, and Sayglyph cannot tell in which direction. A fallback never destroys data: an invalid `HistoryEnabled` or `MaxHistoryRetentionDays` suspends the history (nothing new is stored; the app, `sayglyph history` and the MCP history tools show nothing) but keeps the stored entries, which only a valid policy (`HistoryEnabled` `false`, a valid limit) deletes or prunes. On Windows a value under HKLM wins key by key even when it cannot be used – it then gets its fallback, and HKCU is read only for keys HKLM does not set. `UpdatesEnabled` falls back to off, because the key exists for organisations that distribute updates themselves and a broken value must not make Sayglyph contact the network against their will. `CleanupLevel`, `Language` and `Organization` only change comfort or display and are ignored, so the user's own setting stays. Every such value is reported: `sayglyph policy` lists it with key, source, reason and fallback (`invalid_values` in `--json`) and still exits with status 0, because the policy is in force; `sayglyph doctor` shows a warning; the app shows a notice once and keeps the details in Settings → About; the audit log records `policy_value_invalid`. Keys Sayglyph does not know are only a warning, so a profile written for a newer version still works on an older one.
 
 Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences, in debug builds only: release builds ignore it on every platform, so a user cannot replace the organisation's policy with their own file.
 
@@ -99,6 +101,7 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 |---|---|
 | `app_started` | version, whether a policy is active |
 | `policy_invalid` | source (file or registry key), kind (`unreadable`, `untrusted`, `malformed`) – never the policy's contents; Sayglyph refuses dictation until it is fixed |
+| `policy_value_invalid` | key, source, reason (the type or rule that failed) – never the value; the key's fallback applies, the rest of the policy is in force |
 | `dictation` | mode, app category, words, audio/recognition/clean-up/total milliseconds, inserted, stored in history, fallback used |
 | `dictation_failed` | mode |
 | `dictation_blocked` | app id, stage (`start`, `insert`, `paste_last`, `insert_raw`) – a `BlockedApps` entry refused it |

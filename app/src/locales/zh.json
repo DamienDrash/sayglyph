@@ -634,6 +634,8 @@
       "lockedCount": {
         "other": "{count} 项设置已锁定"
       },
+      "invalidValues": "组织策略中的某些值无法使用。在管理员修正之前，每个值都采用安全的后备设置：{keys}。",
+      "invalidValuesToast": "组织策略中的某些值无法使用，已采用安全的后备设置。详情见 设置 → 关于。",
       "licence": "许可证",
       "engine": "引擎",
       "thirdParty": "第三方许可证",

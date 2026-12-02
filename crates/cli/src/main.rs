@@ -413,7 +413,9 @@ fn main() -> Result<()> {
         }
         Cmd::Policy => {
             // An unusable policy is an error (exit status 1), with the file
-            // and the reason.
+            // and the reason. Single values that cannot be used are listed
+            // with their fallback (`invalid_values`); the policy is in force,
+            // so the exit status stays 0.
             let p = match sayglyph_core::policy::load_for_run() {
                 (_, Some(e)) => return Err(e.into()),
                 (p, None) => p,
@@ -439,6 +441,23 @@ fn main() -> Result<()> {
                         "# updates: the automatic daily check is on and cannot be switched off"
                     ),
                     None => {}
+                }
+                if p.history_suspended {
+                    println!(
+                        "# history suspended: nothing new is stored, stored entries are kept but not shown until the policy is fixed"
+                    );
+                }
+                if p.block_all_apps {
+                    println!("# dictation refused in every app: BlockedApps cannot be read");
+                }
+                if !p.invalid.is_empty() {
+                    println!(
+                        "# values that cannot be used ({}), each replaced by its fallback:",
+                        p.invalid.len()
+                    );
+                    for v in &p.invalid {
+                        println!("#   {v}");
+                    }
                 }
             }
             Ok(())
@@ -548,6 +567,22 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
             Some(e) => format!("{}: {}", e.source, e.reason),
         },
     ));
+    // A warning: the policy is in force, each of these got its fallback.
+    if !p.invalid.is_empty() {
+        checks.push((
+            "Organisation policy values".into(),
+            false,
+            format!(
+                "{} cannot be used, fallback applied (sayglyph policy): {}",
+                p.invalid.len(),
+                p.invalid
+                    .iter()
+                    .map(|v| v.key.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ));
+    }
     if json_out {
         print_json(
             &checks
@@ -656,6 +691,14 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
 }
 
 fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
+    // A policy value about the history that cannot be used suspends it: the
+    // entries are kept, but neither shown nor changed until a valid policy
+    // decides.
+    if Policy::load().is_ok_and(|p| p.history_suspended) {
+        bail!(
+            "the history is suspended: the organisation policy sets it with a value that cannot be used (see sayglyph policy); stored entries are kept"
+        );
+    }
     let store = Store::open_default()?;
     match cmd {
         HistoryCmd::List { limit, search } => {

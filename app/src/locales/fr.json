@@ -682,6 +682,8 @@
         "many": "{count} réglages verrouillés",
         "other": "{count} réglages verrouillés"
       },
+      "invalidValues": "Certaines valeurs de la stratégie de l’organisation ne peuvent pas être utilisées. Une valeur de repli sûre s’applique à chacune jusqu’à ce que votre administrateur les corrige : {keys}.",
+      "invalidValuesToast": "Certaines valeurs de la stratégie de l’organisation ne peuvent pas être utilisées ; des valeurs de repli sûres s’appliquent. Détails dans Réglages → À propos.",
       "licence": "Licence",
       "engine": "Moteurs",
       "thirdParty": "Licences tierces",
