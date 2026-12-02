@@ -447,8 +447,8 @@
     "notInstalled": "未安装"
   },
   "overlayPos": {
+    "top": "刘海",
     "bottom": "底部",
-    "top": "顶部",
     "hidden": "隐藏"
   },
   "insert": {
@@ -498,7 +498,7 @@
       "sounds": "声音",
       "soundsText": "录音开始和停止时播放轻柔的提示音。",
       "overlay": "录音指示器",
-      "overlayText": "你说话时显示音量的小胶囊。",
+      "overlayText": "听写时显示在刘海处：聆听、转写、已插入。没有刘海的屏幕上显示在顶部中央。",
       "insert": "文本插入方式",
       "insertText": {
         "paste": "粘贴即时完成，几乎在任何地方都能用。",
@@ -718,11 +718,9 @@
     }
   },
   "overlay": {
-    "listening": "正在聆听",
-    "handsFree": "免按住聆听中",
-    "handsFreeShort": "免按住 · {key}",
-    "command": "命令模式",
-    "commandShort": "命令",
+    "hold": "正在聆听 · 松开即插入",
+    "handsFree": "免按住聆听中 · 按 {key} 结束",
+    "command": "命令模式 · 说出要改什么",
     "transcribing": "正在转写……",
     "editing": "正在编辑……",
     "inserted": "已插入",
@@ -730,7 +728,7 @@
     "words": {
       "other": "{count} 个字词"
     },
-    "sampleNotice": "没有听到声音"
+    "nothingHeard": "没有听到 · 请再试一次"
   },
   "keys": {
     "right": "右侧 {key}"

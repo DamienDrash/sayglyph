@@ -489,8 +489,8 @@
     "notInstalled": "No instalado"
   },
   "overlayPos": {
+    "top": "Muesca",
     "bottom": "Abajo",
-    "top": "Arriba",
     "hidden": "Oculto"
   },
   "insert": {
@@ -542,7 +542,7 @@
       "sounds": "Sonidos",
       "soundsText": "Un sonido suave al empezar y al terminar la grabación.",
       "overlay": "Indicador de grabación",
-      "overlayText": "La pequeña píldora que muestra el nivel mientras hablas.",
+      "overlayText": "Aparece en la muesca mientras dictas: escuchando, escribiendo, insertado. En pantallas sin muesca, arriba en el centro.",
       "insert": "Cómo se inserta el texto",
       "insertText": {
         "paste": "Pegar es instantáneo y funciona casi en todas partes.",
@@ -766,11 +766,9 @@
     }
   },
   "overlay": {
-    "listening": "Escuchando",
-    "handsFree": "Escuchando con manos libres",
-    "handsFreeShort": "manos libres · {key}",
-    "command": "Modo comando",
-    "commandShort": "comando",
+    "hold": "Escuchando · suelta para insertar",
+    "handsFree": "Escuchando con manos libres · {key} termina",
+    "command": "Modo comando · di qué cambiar",
     "transcribing": "Transcribiendo…",
     "editing": "Editando…",
     "inserted": "Insertado",
@@ -780,7 +778,7 @@
       "many": "{count} palabras",
       "other": "{count} palabras"
     },
-    "sampleNotice": "No se ha oído nada"
+    "nothingHeard": "No se ha oído nada · inténtalo de nuevo"
   },
   "keys": {
     "right": "{key} derecha"

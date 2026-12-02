@@ -535,6 +535,7 @@ impl Worker {
                 });
                 match last {
                     Some(t) => {
+                        let t = insert::with_smart_space(&t);
                         if let Err(e) = insert::insert(&t, s.insert, s.restore_clipboard) {
                             self.notice_with(
                                 NoticeLevel::Error,
@@ -749,7 +750,13 @@ impl Worker {
             }
         };
         let total_ms = released.elapsed().as_millis() as u32;
-        let inserted = match insert::insert(&final_text, s.insert, s.restore_clipboard) {
+        // Dictation lands at the caret: keep it from sticking to the word
+        // before. Command mode replaces a selection and is left alone.
+        let to_insert = match rec.mode {
+            Mode::Dictate => insert::with_smart_space(&final_text),
+            Mode::Command => final_text.as_str().into(),
+        };
+        let inserted = match insert::insert(&to_insert, s.insert, s.restore_clipboard) {
             Ok(()) => true,
             Err(e) => {
                 // Keep the text reachable: copy it and tell the user.

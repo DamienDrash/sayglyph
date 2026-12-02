@@ -38,6 +38,7 @@ export type Style = "formal" | "casual" | "very_casual" | "excited" | "verbatim"
 export type Category = "personal" | "work" | "email" | "code" | "other";
 export type CleanupLevel = "none" | "light" | "full";
 export type InsertMethod = "paste" | "type";
+/** "top" is at the notch (top centre below the menu bar without one). */
 export type OverlayPosition = "bottom" | "top" | "hidden";
 export type LlmProvider =
   | { kind: "builtin"; model: string }

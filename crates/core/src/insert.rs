@@ -31,6 +31,91 @@ pub fn insert(text: &str, method: InsertMethod, restore_clipboard: bool) -> Resu
     }
 }
 
+/// Smart spacing: the text with a space in front when it would otherwise
+/// stick to the word before the caret ("jetzt." + "Wir" → "jetzt. Wir").
+///
+/// Reads the character before the caret through Accessibility (safe off the
+/// main thread, unlike the Text Input Sources API). When it cannot be read
+/// (no text field, a password field, an app without the attributes) the
+/// text stays as it is.
+pub fn with_smart_space(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.is_empty() {
+        return text.into();
+    }
+    let before = crate::context::char_before_caret();
+    if needs_leading_space(before, text) {
+        format!(" {text}").into()
+    } else {
+        text.into()
+    }
+}
+
+/// Pure decision of [`with_smart_space`]: `before` is the character before
+/// the caret, `None` when unknown or at the start of the field.
+///
+/// A space is added only when the text starts with a letter or digit and the
+/// character before is neither whitespace nor an opening bracket or quote.
+/// Text that starts with punctuation (",", ".", ")" …) or whitespace never
+/// gets one, and neither do scripts written without spaces (Chinese,
+/// Japanese, Thai …).
+pub fn needs_leading_space(before: Option<char>, text: &str) -> bool {
+    let (Some(prev), Some(first)) = (before, text.chars().next()) else {
+        return false;
+    };
+    if !first.is_alphanumeric() || prev.is_whitespace() || is_opening(prev) {
+        return false;
+    }
+    !(is_spaceless_script(prev) || is_spaceless_script(first))
+}
+
+/// Opening brackets and quotes (and the Spanish inverted marks) after which
+/// text follows directly. ASCII quotes count as opening: after a closing
+/// one, a missing space is the safer mistake than a wrong one inside quotes.
+fn is_opening(c: char) -> bool {
+    matches!(
+        c,
+        '(' | '['
+            | '{'
+            | '<'
+            | '"'
+            | '\''
+            | '`'
+            | '„'
+            | '“'
+            | '‘'
+            | '‚'
+            | '«'
+            | '‹'
+            | '»'
+            | '›'
+            | '「'
+            | '『'
+            | '（'
+            | '【'
+            | '¿'
+            | '¡'
+            | '/'
+            | '@'
+            | '#'
+    )
+}
+
+/// Scripts that do not separate words with spaces.
+fn is_spaceless_script(c: char) -> bool {
+    matches!(c as u32,
+        0x0E00..=0x0EFF      // Thai, Lao
+        | 0x1000..=0x109F    // Myanmar
+        | 0x1780..=0x17FF    // Khmer
+        | 0x0F00..=0x0FFF    // Tibetan
+        | 0x3000..=0x30FF    // CJK punctuation, Hiragana, Katakana
+        | 0x3400..=0x4DBF    // CJK extension A
+        | 0x4E00..=0x9FFF    // CJK unified ideographs
+        | 0xF900..=0xFAFF    // CJK compatibility ideographs
+        | 0xFF00..=0xFFEF    // full-width forms
+        | 0x20000..=0x3FFFF  // CJK extensions B and later
+    )
+}
+
 fn enigo() -> Result<Enigo> {
     Enigo::new(&EnigoSettings::default()).map_err(|e| anyhow!("keyboard events: {e}"))
 }
@@ -295,6 +380,49 @@ mod tests {
                 .any(|l| l.contains(&needle)),
             "use a raw key code (Key::Other) instead"
         );
+    }
+
+    #[test]
+    fn space_after_a_sentence_or_word() {
+        use super::needs_leading_space as n;
+        // The hand test of 2026-12-02: "jetzt." + "Wir" gave "jetzt.Wir".
+        assert!(n(Some('.'), "Wir treffen uns."));
+        assert!(n(Some('t'), "und dann"));
+        assert!(n(Some('!'), "3 Punkte"));
+        assert!(n(Some(','), "aber"));
+        assert!(n(Some(')'), "Ende"));
+        assert!(n(Some('”'), "and"));
+        assert!(n(Some('я'), "Привет"));
+        assert!(n(Some('.'), "Élan"));
+    }
+
+    #[test]
+    fn no_space_where_it_does_not_belong() {
+        use super::needs_leading_space as n;
+        // Unknown, or at the start of the field.
+        assert!(!n(None, "Hallo"));
+        // Whitespace before the caret.
+        for c in [' ', '\n', '\t', '\u{a0}'] {
+            assert!(!n(Some(c), "Hallo"), "{c:?}");
+        }
+        // Opening brackets and quotes.
+        for c in ['(', '[', '{', '"', '\'', '„', '“', '«', '¿', '¡', '「'] {
+            assert!(!n(Some(c), "Hallo"), "{c:?}");
+        }
+        // The text starts with punctuation or whitespace: never a space before it.
+        for t in [
+            ", und", ". Weiter", "!", "?", ")", ":-)", " schon", "\nNeu", "…",
+        ] {
+            assert!(!n(Some('t'), t), "{t:?}");
+        }
+        // Empty text.
+        assert!(!n(Some('t'), ""));
+        // Scripts without spaces.
+        assert!(!n(Some('。'), "我们"));
+        assert!(!n(Some('好'), "我们"));
+        assert!(!n(Some('a'), "我们"));
+        assert!(!n(Some('ก'), "ครับ"));
+        assert!(!n(Some('す'), "今日"));
     }
 
     #[test]

@@ -468,8 +468,8 @@
     "notInstalled": "Not installed"
   },
   "overlayPos": {
+    "top": "Notch",
     "bottom": "Bottom",
-    "top": "Top",
     "hidden": "Hidden"
   },
   "insert": {
@@ -520,7 +520,7 @@
       "sounds": "Sounds",
       "soundsText": "A soft sound when recording starts and stops.",
       "overlay": "Recording indicator",
-      "overlayText": "The small pill that shows the level while you speak.",
+      "overlayText": "Shows at the notch while you dictate: listening, writing, inserted. On screens without a notch it sits at the top centre.",
       "insert": "How text is inserted",
       "insertText": {
         "paste": "Paste is instant and works almost everywhere.",
@@ -742,11 +742,9 @@
     }
   },
   "overlay": {
-    "listening": "Listening",
-    "handsFree": "Listening hands-free",
-    "handsFreeShort": "hands-free · {key}",
-    "command": "Command mode",
-    "commandShort": "command",
+    "hold": "Listening · release to insert",
+    "handsFree": "Listening hands-free · {key} ends",
+    "command": "Command mode · say what to change",
     "transcribing": "Transcribing …",
     "editing": "Editing …",
     "inserted": "Inserted",
@@ -755,7 +753,7 @@
       "one": "{count} word",
       "other": "{count} words"
     },
-    "sampleNotice": "Nothing was heard"
+    "nothingHeard": "Nothing heard · try again"
   },
   "keys": {
     "right": "right {key}"

@@ -16,7 +16,7 @@
   const s = $derived(app.settings!);
   const L = (k: keyof Settings) => app.isLocked(k);
 
-  const OVERLAYS: OverlayPosition[] = ["bottom", "top", "hidden"];
+  const OVERLAYS: OverlayPosition[] = ["top", "bottom", "hidden"];
   const INSERTS: InsertMethod[] = ["paste", "type"];
   const MAX_SECS = [60, 120, 300, 600, 1200];
   const RETENTION = [1, 7, 30, 90, 365, 0];

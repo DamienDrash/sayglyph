@@ -53,7 +53,7 @@ export const settings: Settings = {
   app_categories: { "com.linear": "work" },
   insert: "paste",
   restore_clipboard: true,
-  overlay: "bottom",
+  overlay: "top",
   history: params.get("history") !== "0",
   history_retention_days: 30,
   context_from_selection: true,

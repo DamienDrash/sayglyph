@@ -72,14 +72,23 @@ pub enum InsertMethod {
     Type,
 }
 
+/// Where the recording indicator appears. The stored names stay as they
+/// were; `Top` now means "at the notch" (or top centre below the menu bar on
+/// screens without one).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum OverlayPosition {
-    #[default]
     Bottom,
+    /// At the notch; top centre below the menu bar without a notch.
+    #[default]
     Top,
     Hidden,
 }
+
+/// Version of the settings file layout. Files without a version are 0.
+/// 1: the recording indicator moved to the notch; a stored "bottom" (the old
+/// default) becomes "top" once.
+pub const SETTINGS_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -108,6 +117,10 @@ pub const UI_LANGUAGES: [&str; 12] = [
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    /// File layout version, see [`SETTINGS_VERSION`]. Missing means 0 (a
+    /// file from before versions existed); `save` always writes the current one.
+    #[serde(default)]
+    pub version: u32,
     pub trigger: Shortcut,
     /// Double-tap the trigger to dictate hands-free until the next tap.
     pub hands_free_double_tap: bool,
@@ -154,6 +167,7 @@ impl Default for Settings {
             })
             .collect();
         Self {
+            version: SETTINGS_VERSION,
             trigger: Shortcut::default(),
             hands_free_double_tap: true,
             command_mode: true,
@@ -169,7 +183,7 @@ impl Default for Settings {
             app_categories: BTreeMap::new(),
             insert: InsertMethod::Paste,
             restore_clipboard: true,
-            overlay: OverlayPosition::Bottom,
+            overlay: OverlayPosition::Top,
             history: true,
             history_retention_days: 30,
             context_from_selection: true,
@@ -185,19 +199,37 @@ impl Settings {
         let path = paths::settings_file()?;
         match std::fs::read(&path) {
             Ok(bytes) => {
-                serde_json::from_slice(&bytes).with_context(|| format!("read {}", path.display()))
+                let mut s: Self = serde_json::from_slice(&bytes)
+                    .with_context(|| format!("read {}", path.display()))?;
+                s.migrate();
+                Ok(s)
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e.into()),
         }
     }
 
-    /// Atomic write (temp file + rename), owner-only permissions.
+    /// Upgrades values stored by older versions, once: the version written
+    /// by [`Settings::save`] keeps a later choice (such as "bottom") as it is.
+    pub fn migrate(&mut self) {
+        if self.version < 1 && self.overlay == OverlayPosition::Bottom {
+            self.overlay = OverlayPosition::Top;
+        }
+        self.version = SETTINGS_VERSION;
+    }
+
+    /// Atomic write (temp file + rename), owner-only permissions. Always
+    /// writes the current [`SETTINGS_VERSION`]: whatever is saved now was
+    /// chosen with this version, whoever built the value.
     pub fn save(&self) -> Result<()> {
         paths::ensure_home()?;
         let path = paths::settings_file()?;
         let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
+        let current = Self {
+            version: SETTINGS_VERSION,
+            ..self.clone()
+        };
+        std::fs::write(&tmp, serde_json::to_vec_pretty(&current)?)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -279,6 +311,38 @@ mod tests {
         assert_eq!(s.language, "de");
         assert_eq!(s.trigger, Shortcut::default());
         assert_eq!(s.style_for(Category::Code), Style::Verbatim);
+    }
+
+    #[test]
+    fn old_bottom_moves_to_the_notch_once() {
+        // A file from before versions: "bottom" was the default.
+        let mut s: Settings = serde_json::from_str(r#"{"overlay":"bottom"}"#).unwrap();
+        assert_eq!(s.version, 0);
+        s.migrate();
+        assert_eq!(s.overlay, OverlayPosition::Top);
+        assert_eq!(s.version, SETTINGS_VERSION);
+        // Other old choices stay.
+        let mut s: Settings = serde_json::from_str(r#"{"overlay":"hidden"}"#).unwrap();
+        s.migrate();
+        assert_eq!(s.overlay, OverlayPosition::Hidden);
+        // "bottom" chosen after the move is kept.
+        let mut s: Settings = serde_json::from_str(&format!(
+            r#"{{"version":{SETTINGS_VERSION},"overlay":"bottom"}}"#
+        ))
+        .unwrap();
+        s.migrate();
+        assert_eq!(s.overlay, OverlayPosition::Bottom);
+        // A value from the UI without a version is saved as current.
+        let ui: Settings = serde_json::from_str(r#"{"overlay":"bottom"}"#).unwrap();
+        let saved = Settings {
+            version: SETTINGS_VERSION,
+            ..ui
+        };
+        let mut back: Settings =
+            serde_json::from_str(&serde_json::to_string(&saved).unwrap()).unwrap();
+        back.migrate();
+        assert_eq!(back.overlay, OverlayPosition::Bottom);
+        assert_eq!(Settings::default().overlay, OverlayPosition::Top);
     }
 
     #[test]

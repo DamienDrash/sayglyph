@@ -489,8 +489,8 @@
     "notInstalled": "Não instalado"
   },
   "overlayPos": {
+    "top": "Entalhe",
     "bottom": "Embaixo",
-    "top": "Em cima",
     "hidden": "Oculto"
   },
   "insert": {
@@ -542,7 +542,7 @@
       "sounds": "Sons",
       "soundsText": "Um som suave quando a gravação começa e termina.",
       "overlay": "Indicador de gravação",
-      "overlayText": "A pequena pílula que mostra o nível enquanto você fala.",
+      "overlayText": "Aparece no entalhe enquanto você dita: ouvindo, escrevendo, inserido. Em telas sem entalhe, no alto ao centro.",
       "insert": "Como o texto é inserido",
       "insertText": {
         "paste": "Colar é instantâneo e funciona em quase todo lugar.",
@@ -766,11 +766,9 @@
     }
   },
   "overlay": {
-    "listening": "Ouvindo",
-    "handsFree": "Ouvindo com as mãos livres",
-    "handsFreeShort": "mãos livres · {key}",
-    "command": "Modo de comando",
-    "commandShort": "comando",
+    "hold": "Ouvindo · solte para inserir",
+    "handsFree": "Ouvindo com as mãos livres · {key} encerra",
+    "command": "Modo de comando · diga o que mudar",
     "transcribing": "Transcrevendo …",
     "editing": "Editando …",
     "inserted": "Inserido",
@@ -780,7 +778,7 @@
       "many": "{count} palavras",
       "other": "{count} palavras"
     },
-    "sampleNotice": "Nada foi ouvido"
+    "nothingHeard": "Nada foi ouvido · tente de novo"
   },
   "keys": {
     "right": "{key} direita"

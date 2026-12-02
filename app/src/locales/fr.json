@@ -489,8 +489,8 @@
     "notInstalled": "Non installé"
   },
   "overlayPos": {
+    "top": "Encoche",
     "bottom": "En bas",
-    "top": "En haut",
     "hidden": "Masqué"
   },
   "insert": {
@@ -542,7 +542,7 @@
       "sounds": "Sons",
       "soundsText": "Un son discret au début et à la fin de l’enregistrement.",
       "overlay": "Indicateur d’enregistrement",
-      "overlayText": "La petite pastille qui affiche le niveau pendant que vous parlez.",
+      "overlayText": "S’affiche à l’encoche pendant la dictée : écoute, écriture, inséré. Sur les écrans sans encoche, en haut au centre.",
       "insert": "Mode d’insertion du texte",
       "insertText": {
         "paste": "Coller est instantané et fonctionne presque partout.",
@@ -766,11 +766,9 @@
     }
   },
   "overlay": {
-    "listening": "Écoute",
-    "handsFree": "Écoute mains libres",
-    "handsFreeShort": "mains libres · {key}",
-    "command": "Mode commande",
-    "commandShort": "commande",
+    "hold": "Écoute · relâchez pour insérer",
+    "handsFree": "Écoute mains libres · {key} pour terminer",
+    "command": "Mode commande · dites ce qui doit changer",
     "transcribing": "Transcription …",
     "editing": "Modification …",
     "inserted": "Inséré",
@@ -780,7 +778,7 @@
       "many": "{count} mots",
       "other": "{count} mots"
     },
-    "sampleNotice": "Rien n’a été entendu"
+    "nothingHeard": "Rien entendu · réessayez"
   },
   "keys": {
     "right": "{key} droite"

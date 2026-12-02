@@ -61,11 +61,17 @@ File paths for import/export come from `@tauri-apps/plugin-dialog` (`open` / `sa
 | `model-progress` | `{id, done, total}` (bytes) |
 | `model-done` | `{id, ok: boolean, error?: string}` |
 | `settings-changed` | `SettingsView` |
+| `overlay-geometry` | `{kind: "notch" \| "top" \| "bottom", notch_w, notch_h}` (points; overlay window only) |
 | `navigate` | `string` (screen id from the tray menu: `home`, `history`, `settings`, …) |
 
 ## Windows
 
 - `main` – the app (`index.html`), 1180×780, hidden instead of closed.
-- `overlay` – the recording pill (`overlay.html`), 260×64, transparent, no
-  decorations, always on top, click-through, never focused. Shown while
-  recording or processing, bottom or top centre of the active screen.
+- `overlay` – the recording indicator (`overlay.html`), a fixed 560×120 pt,
+  transparent, click-through window that is never focused. It sits at the
+  status-bar level (above the menu bar) on every Space and over full-screen
+  apps. Shown while recording or processing and for the result, at the notch
+  of the screen under the pointer (top centre below the menu bar without a
+  notch), or at the bottom. Rust sends it `overlay-geometry`
+  (`{kind: "notch" | "top" | "bottom", notch_w, notch_h}`) and the settings
+  view before each show.

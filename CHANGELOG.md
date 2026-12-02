@@ -9,12 +9,15 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - The app is available in 12 languages: English, Chinese (Simplified), Hindi, Spanish, Arabic with right-to-left layout, French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. The menu bar menu follows the app language. Arabic, Hindi and Bengali use the macOS fonts for their scripts, so letters join and stack correctly.
 
 ### Changed
+- The recording indicator moved to the notch: a black pill grows out of the MacBook notch, with a rim colour per state (amber listening, cyan hands-free, lilac command mode, narrower silver while writing, green inserted with the number of words, coral for an error) and dot glyphs that re-form between states. On screens without a notch it sits at the top centre below the menu bar; it shows over full-screen apps and on every Space, never takes the focus and lets clicks through. "Reduce motion" turns the motion into cross-fades. VoiceOver reads the result (inserted, copied, the error). Settings → Dictation → Recording indicator still offers the bottom of the screen and hidden.
+- Settings files from earlier versions that store the indicator at the bottom (the old default) switch to the notch once; settings.json now has a `version` field, and a later choice of "bottom" stays.
 - Every text, key cap and hint names the shortcut you chose instead of fn. Command mode adds the first of ⌃, ⌥, ⇧ that your shortcut does not use.
 - Pressing another key while holding the shortcut (for example fn+F5) cancels the recording, so key combinations with fn no longer insert text.
 - The app language is chosen from a list; unknown values in settings.json are refused.
 - Notices and error messages appear in the app language and stay longer (errors 10 s, warnings 8 s) so they can be read.
 
 ### Fixed
+- Dictated text no longer sticks to the sentence before it ("jetzt.Wir"): when the character before the cursor is not a space, a line break or an opening bracket or quote, and the text starts with a letter or digit, a space is put in front. Text that starts with punctuation, Chinese, Japanese and Thai, and fields whose text the app does not expose are left as they are.
 - The app no longer quits when it inserts text on macOS 27. The keyboard layout is now looked up on the main thread when a recording starts, so ⌘V still hits the right key on Dvorak, AZERTY and other layouts.
 - No "clean-up model unavailable" warning appears while the clean-up model is still being downloaded.
 - Allowing Accessibility while Sayglyph is running now takes effect at once: the shortcut's own key (for example the space of ⌃⇧Space) no longer reaches the app you type in, without a restart.

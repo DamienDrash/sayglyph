@@ -71,12 +71,6 @@ export function fmtMs(ms: number): string {
   return `${new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 1 }).format(ms / 1000)} s`;
 }
 
-/** Seconds as a timer "0:07" / "12:40". */
-export function fmtTimer(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
 /** Minutes as "45 min" or "3 h 12 min". */
 export function fmtMinutes(min: number): string {
   const m = Math.round(min);

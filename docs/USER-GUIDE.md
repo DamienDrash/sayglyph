@@ -47,7 +47,20 @@ Sayglyph lives in the menu bar. The window can be closed; dictation keeps workin
 
 Fn is the default. Everything here works the same with the shortcut you choose (next section).
 
-While you speak, a small bar at the bottom of the screen shows your voice level. It never takes the focus from the app you are in.
+While you dictate, the **recording indicator** grows out of the notch at the top of the screen (on screens without a notch: top centre, just below the menu bar). Its rim colour tells you what is happening:
+
+| Rim | Glyph | Means |
+|---|---|---|
+| amber | microphone, level meter | listening while you hold the shortcut; release to insert |
+| cyan | ∞, level meter | listening hands-free; press the shortcut again to finish |
+| lilac | star, level meter | command mode: say what to change in the selected text |
+| silver, narrower | swarm of dots | writing the text |
+| green | check, the number of words | inserted (or copied, if it could not be inserted) |
+| coral | warning sign | nothing was heard, or the dictation failed |
+
+The indicator never takes the focus from the app you are in and lets every click through. With VoiceOver, the result ("Inserted", "Copied", the error) is read aloud; "listening" is not, so it does not end up in the dictation. Settings → Dictation → **Recording indicator** moves it to the bottom of the screen or hides it. With "Reduce motion" on, the states cross-fade instead of moving.
+
+**Spacing:** when the character before the cursor is a letter, a digit or punctuation such as "." and the dictation starts with a letter or digit, Sayglyph puts a space in front, so "…works now." followed by "We meet…" reads "works now. We meet…". After a space, a line break or an opening bracket or quote, and before text that starts with punctuation, nothing is added. Chinese, Japanese and Thai text gets no spaces. If the app does not tell Sayglyph what is before the cursor, the text is inserted as it is.
 
 Say **"new line"** / **"neue Zeile"** or **"new paragraph"** / **"neuer Absatz"** for line breaks. Fillers such as "um", "uh", "äh" and "ähm" are removed. When you correct yourself ("on Tuesday – no, I mean Wednesday"), only the correction remains.
 
@@ -134,7 +147,7 @@ Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/sett
 | Clean-up | full | none, light, full |
 | Insertion | paste | paste or type |
 | Restore clipboard | on | |
-| Overlay | bottom | bottom, top, hidden |
+| Recording indicator | notch | notch (top centre without a notch), bottom, hidden |
 | History | on, 30 days | off or 1–3650 days |
 | Command mode reads the selection | on | off: command mode only writes new text from your instruction |
 | Launch at login | off | |

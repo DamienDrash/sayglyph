@@ -23,7 +23,7 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-fn eff_view(e: &sayglyph_core::policy::Effective) -> Value {
+pub(crate) fn eff_view(e: &sayglyph_core::policy::Effective) -> Value {
     json!({
         "settings": e.settings,
         "locked": e.locked,
