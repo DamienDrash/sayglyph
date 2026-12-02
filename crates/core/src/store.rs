@@ -320,34 +320,13 @@ impl Store {
                     .replace('_', "\\_")
             )
         });
-        let mut stmt = self.conn.prepare(
-            "SELECT id, created_at, mode, app_bundle, app_name, category, style, language, raw_text, final_text, audio_ms, stt_ms, llm_ms, words, inserted
+        let mut stmt = self.conn.prepare(&format!(
+            "SELECT {HISTORY_COLUMNS}
              FROM history
              WHERE ?1 IS NULL OR final_text LIKE ?1 ESCAPE '\\' OR raw_text LIKE ?1 ESCAPE '\\' OR app_name LIKE ?1 ESCAPE '\\'
-             ORDER BY created_at DESC, id DESC LIMIT ?2 OFFSET ?3",
-        )?;
-        let rows = stmt.query_map(params![pattern, limit, offset], |r| {
-            let created: String = r.get(1)?;
-            Ok(HistoryEntry {
-                id: r.get(0)?,
-                created_at: DateTime::parse_from_rfc3339(&created)
-                    .map(|d| d.to_utc())
-                    .unwrap_or_default(),
-                mode: r.get(2)?,
-                app_bundle: r.get(3)?,
-                app_name: r.get(4)?,
-                category: r.get(5)?,
-                style: r.get(6)?,
-                language: r.get(7)?,
-                raw_text: r.get(8)?,
-                final_text: r.get(9)?,
-                audio_ms: r.get(10)?,
-                stt_ms: r.get(11)?,
-                llm_ms: r.get(12)?,
-                words: r.get(13)?,
-                inserted: r.get(14)?,
-            })
-        })?;
+             ORDER BY created_at DESC, id DESC LIMIT ?2 OFFSET ?3"
+        ))?;
+        let rows = stmt.query_map(params![pattern, limit, offset], history_row)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
@@ -360,6 +339,27 @@ impl Store {
 
     pub fn last_history(&self) -> Result<Option<HistoryEntry>> {
         Ok(self.history(None, 1, 0)?.into_iter().next())
+    }
+
+    /// The newest dictation (not a command-mode answer): the entry whose raw
+    /// transcript "Insert raw text" uses.
+    pub fn last_dictation(&self) -> Result<Option<HistoryEntry>> {
+        self.one_entry(&format!(
+            "SELECT {HISTORY_COLUMNS} FROM history WHERE mode = 'dictate' ORDER BY created_at DESC, id DESC LIMIT 1"
+        ), [])
+    }
+
+    pub fn history_entry(&self, id: i64) -> Result<Option<HistoryEntry>> {
+        self.one_entry(
+            &format!("SELECT {HISTORY_COLUMNS} FROM history WHERE id = ?1"),
+            [id],
+        )
+    }
+
+    fn one_entry(&self, sql: &str, p: impl rusqlite::Params) -> Result<Option<HistoryEntry>> {
+        let mut stmt = self.conn.prepare(sql)?;
+        let mut rows = stmt.query_map(p, history_row)?;
+        Ok(rows.next().transpose()?)
     }
 
     pub fn delete_history(&self, id: i64) -> Result<bool> {
@@ -503,6 +503,31 @@ impl Store {
     }
 }
 
+const HISTORY_COLUMNS: &str = "id, created_at, mode, app_bundle, app_name, category, style, language, raw_text, final_text, audio_ms, stt_ms, llm_ms, words, inserted";
+
+fn history_row(r: &rusqlite::Row) -> rusqlite::Result<HistoryEntry> {
+    let created: String = r.get(1)?;
+    Ok(HistoryEntry {
+        id: r.get(0)?,
+        created_at: DateTime::parse_from_rfc3339(&created)
+            .map(|d| d.to_utc())
+            .unwrap_or_default(),
+        mode: r.get(2)?,
+        app_bundle: r.get(3)?,
+        app_name: r.get(4)?,
+        category: r.get(5)?,
+        style: r.get(6)?,
+        language: r.get(7)?,
+        raw_text: r.get(8)?,
+        final_text: r.get(9)?,
+        audio_ms: r.get(10)?,
+        stt_ms: r.get(11)?,
+        llm_ms: r.get(12)?,
+        words: r.get(13)?,
+        inserted: r.get(14)?,
+    })
+}
+
 /// Current streak (ending today or yesterday) and the longest streak.
 pub fn streaks(days: &[NaiveDate], today: NaiveDate) -> (u32, u32) {
     let mut sorted = days.to_vec();
@@ -578,6 +603,26 @@ mod tests {
         assert_eq!(s.history(None, 10, 0).unwrap().len(), 2);
         assert_eq!(s.purge_older_than(1).unwrap(), 0);
         assert_eq!(s.clear_history().unwrap(), 2);
+    }
+
+    #[test]
+    fn last_dictation_skips_command_answers() {
+        let s = Store::open_in_memory().unwrap();
+        assert!(s.last_dictation().unwrap().is_none());
+        let mut d = entry("Treffen am Mittwoch.");
+        d.raw_text = "ähm treffen am mittwoch".into();
+        let id = s.add_history(&d).unwrap();
+        let mut c = entry("Rewritten text");
+        c.mode = "command".into();
+        s.add_history(&c).unwrap();
+        let last = s.last_dictation().unwrap().unwrap();
+        assert_eq!(last.id, id);
+        assert_eq!(last.raw_text, "ähm treffen am mittwoch");
+        assert_eq!(
+            s.history_entry(id).unwrap().unwrap().final_text,
+            "Treffen am Mittwoch."
+        );
+        assert!(s.history_entry(id + 100).unwrap().is_none());
     }
 
     #[test]

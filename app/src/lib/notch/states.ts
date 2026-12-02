@@ -48,7 +48,7 @@ export function spec(s: NotchState): StateSpec {
  * Notices the pill shows in coral: the ones about the dictation just tried.
  * Keep in step with INDICATOR_NOTICES in app/src-tauri/src/lib.rs.
  */
-export const INDICATOR_NOTICES = new Set(["nothing_heard", "dictation_failed", "microphone", "not_ready", "still_loading"]);
+export const INDICATOR_NOTICES = new Set(["nothing_heard", "dictation_failed", "microphone", "not_ready", "still_loading", "app_blocked"]);
 
 /** How long the result stays before the pill shrinks back (520 ms). The window lingers longer (lib.rs). */
 export const DONE_MS = 1600;

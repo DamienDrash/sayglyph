@@ -61,6 +61,7 @@
     },
     "ofAverage": "dari rata-rata",
     "pasteLast": "Tempel dikte terakhir",
+    "insertRaw": "Sisipkan tanpa perapian",
     "localOnly": "Semuanya tetap di Mac ini. Tanpa akun, tanpa cloud."
   },
   "phase": {
@@ -786,6 +787,7 @@
     "startHandsFree": "Mulai dikte lepas tangan",
     "stop": "Hentikan dikte",
     "pasteLast": "Tempel dikte terakhir",
+    "insertRaw": "Sisipkan dikte terakhir tanpa perapian",
     "open": "Buka Sayglyph",
     "history": "Riwayat",
     "settings": "Pengaturan …",
@@ -800,6 +802,7 @@
     "key_listener": "Sayglyph tidak dapat mendeteksi pintasan Anda: {detail}",
     "paste_failed": "Tidak dapat menempel: {detail}",
     "nothing_dictated": "Belum ada yang didiktekan.",
+    "raw_inserted": "Dikte terakhir disisipkan tanpa perapian. Teks ini menggantikan pilihan, jadi pilih dulu teks yang sudah dirapikan untuk menukarnya.",
     "max_length": "Durasi perekaman maksimum tercapai.",
     "not_ready": "Sayglyph belum siap: {detail}",
     "still_loading": "Model ucapan masih dimuat – coba lagi sebentar lagi.",
@@ -807,7 +810,8 @@
     "nothing_heard": "Tidak ada yang terdengar.",
     "dictation_failed": "Dikte gagal: {detail}",
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
-    "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})"
+    "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})",
+    "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}."
   },
   "pc": {
     "nav": {

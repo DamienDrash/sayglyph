@@ -73,6 +73,7 @@ export const api = {
   toggleDictation: (mode: Mode) => invoke<null>("toggle_dictation", { mode }),
   cancelDictation: () => invoke<null>("cancel_dictation"),
   pasteLast: () => invoke<null>("paste_last"),
+  insertRaw: () => invoke<null>("insert_raw"),
   copyText: (text: string) => invoke<null>("copy_text", { text }),
   cleanText: (text: string, style: Style) => invoke<CleanResult>("clean_text", { text, style }),
   openPermission: (kind: PermissionKind) => invoke<null>("open_permission", { kind }),

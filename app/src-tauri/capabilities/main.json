@@ -41,6 +41,7 @@
     "allow-toggle-dictation",
     "allow-cancel-dictation",
     "allow-paste-last",
+    "allow-insert-raw",
     "allow-copy-text",
     "allow-clean-text",
     "allow-transcribe-file",

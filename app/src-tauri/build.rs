@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "toggle_dictation",
     "cancel_dictation",
     "paste_last",
+    "insert_raw",
     "copy_text",
     "clean_text",
     "transcribe_file",

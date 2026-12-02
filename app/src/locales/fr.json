@@ -65,6 +65,7 @@
     },
     "ofAverage": "de la moyenne",
     "pasteLast": "Coller la dernière dictée",
+    "insertRaw": "Insérer sans correction",
     "localOnly": "Tout reste sur ce Mac. Pas de compte, pas de cloud."
   },
   "phase": {
@@ -836,6 +837,7 @@
     "startHandsFree": "Dicter mains libres",
     "stop": "Arrêter la dictée",
     "pasteLast": "Coller la dernière dictée",
+    "insertRaw": "Insérer la dernière dictée sans correction",
     "open": "Ouvrir Sayglyph",
     "history": "Historique",
     "settings": "Réglages …",
@@ -850,6 +852,7 @@
     "key_listener": "Sayglyph ne peut pas détecter votre raccourci : {detail}",
     "paste_failed": "Impossible de coller : {detail}",
     "nothing_dictated": "Rien n’a encore été dicté.",
+    "raw_inserted": "Dernière dictée insérée sans correction. Elle remplace la sélection : sélectionnez d’abord le texte corrigé pour l’échanger.",
     "max_length": "Durée d’enregistrement maximale atteinte.",
     "not_ready": "Sayglyph n’est pas encore prêt : {detail}",
     "still_loading": "Le modèle vocal est encore en cours de chargement – réessayez dans un instant.",
@@ -857,7 +860,8 @@
     "nothing_heard": "Rien n’a été entendu.",
     "dictation_failed": "La dictée a échoué : {detail}",
     "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec ⌘V.",
-    "cleanup_unavailable": "Le modèle de correction n’a pas pu démarrer ; pour l’instant, la correction n’utilise que des règles. ({detail})"
+    "cleanup_unavailable": "Le modèle de correction n’a pas pu démarrer ; pour l’instant, la correction n’utilise que des règles. ({detail})",
+    "app_blocked": "Votre organisation n’autorise pas la dictée dans {detail}."
   },
   "pc": {
     "nav": {

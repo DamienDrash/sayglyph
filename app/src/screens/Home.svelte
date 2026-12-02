@@ -8,7 +8,7 @@
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtDay, fmtLongDate, fmtMinutes, fmtMs, fmtWhen, parseDay } from "../lib/format";
   import { fmtNumber, t } from "../lib/i18n.svelte";
-  import { Check, ClipboardPaste, Copy, Mic, WandSparkles } from "../lib/icons";
+  import { Check, ClipboardPaste, Copy, Mic, TextQuote, WandSparkles } from "../lib/icons";
   import { dailySeries } from "../lib/series";
   import type { HistoryEntry } from "../lib/types";
 
@@ -56,6 +56,7 @@
     },
     { id: "command", label: t("home.commandNow"), icon: WandSparkles, run: () => toggle("command"), disabled: !app.settings?.command_mode },
     { id: "paste", label: t("nav.pasteLast"), icon: ClipboardPaste, run: () => attempt(() => api.pasteLast()) },
+    { id: "raw", label: t("nav.insertRaw"), icon: TextQuote, run: () => attempt(() => api.insertRaw()) },
   ]);
 </script>
 

@@ -65,6 +65,7 @@
     },
     "ofAverage": "de la media",
     "pasteLast": "Pegar último dictado",
+    "insertRaw": "Insertar sin pulir",
     "localOnly": "Todo se queda en este Mac. Sin cuenta, sin nube."
   },
   "phase": {
@@ -836,6 +837,7 @@
     "startHandsFree": "Dictar con manos libres",
     "stop": "Detener dictado",
     "pasteLast": "Pegar último dictado",
+    "insertRaw": "Insertar último dictado sin pulir",
     "open": "Abrir Sayglyph",
     "history": "Historial",
     "settings": "Ajustes…",
@@ -850,6 +852,7 @@
     "key_listener": "Sayglyph no puede detectar tu atajo: {detail}",
     "paste_failed": "No se pudo pegar: {detail}",
     "nothing_dictated": "Aún no has dictado nada.",
+    "raw_inserted": "Se insertó el último dictado sin pulir. Reemplaza la selección: selecciona antes el texto pulido para cambiarlo.",
     "max_length": "Se alcanzó la duración máxima de grabación.",
     "not_ready": "Sayglyph aún no está listo: {detail}",
     "still_loading": "El modelo de voz todavía se está cargando; inténtalo de nuevo en un momento.",
@@ -857,7 +860,8 @@
     "nothing_heard": "No se oyó nada.",
     "dictation_failed": "El dictado falló: {detail}",
     "copied_instead": "No se pudo insertar el texto, así que se copió al portapapeles. Pégalo con ⌘V.",
-    "cleanup_unavailable": "El modelo de pulido no pudo iniciarse; por ahora el pulido solo usa reglas. ({detail})"
+    "cleanup_unavailable": "El modelo de pulido no pudo iniciarse; por ahora el pulido solo usa reglas. ({detail})",
+    "app_blocked": "Tu organización no permite dictar en {detail}."
   },
   "pc": {
     "nav": {

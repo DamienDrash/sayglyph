@@ -65,6 +65,7 @@
     },
     "ofAverage": "da média",
     "pasteLast": "Colar último ditado",
+    "insertRaw": "Inserir sem revisão",
     "localOnly": "Tudo fica neste Mac. Sem conta, sem nuvem."
   },
   "phase": {
@@ -836,6 +837,7 @@
     "startHandsFree": "Ditar com as mãos livres",
     "stop": "Parar ditado",
     "pasteLast": "Colar último ditado",
+    "insertRaw": "Inserir último ditado sem revisão",
     "open": "Abrir o Sayglyph",
     "history": "Histórico",
     "settings": "Ajustes …",
@@ -850,6 +852,7 @@
     "key_listener": "O Sayglyph não consegue detectar seu atalho: {detail}",
     "paste_failed": "Não foi possível colar: {detail}",
     "nothing_dictated": "Nada foi ditado ainda.",
+    "raw_inserted": "Último ditado inserido sem revisão. Ele substitui a seleção, então selecione antes o texto revisado para trocá-lo.",
     "max_length": "Duração máxima de gravação atingida.",
     "not_ready": "O Sayglyph ainda não está pronto: {detail}",
     "still_loading": "O modelo de fala ainda está carregando – tente de novo em instantes.",
@@ -857,7 +860,8 @@
     "nothing_heard": "Nada foi ouvido.",
     "dictation_failed": "O ditado falhou: {detail}",
     "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
-    "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})"
+    "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})",
+    "app_blocked": "Sua organização não permite ditar em {detail}."
   },
   "pc": {
     "nav": {

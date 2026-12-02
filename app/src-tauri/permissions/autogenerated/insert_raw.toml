@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-insert-raw"
+description = "Enables the insert_raw command without any pre-configured scope."
+commands.allow = ["insert_raw"]
+
+[[permission]]
+identifier = "deny-insert-raw"
+description = "Denies the insert_raw command without any pre-configured scope."
+commands.deny = ["insert_raw"]

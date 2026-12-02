@@ -63,6 +63,7 @@
     },
     "ofAverage": "of average",
     "pasteLast": "Paste last dictation",
+    "insertRaw": "Insert without clean-up",
     "localOnly": "Everything stays on this Mac. No account, no cloud."
   },
   "phase": {
@@ -811,6 +812,7 @@
     "startHandsFree": "Start hands-free dictation",
     "stop": "Stop dictation",
     "pasteLast": "Paste last dictation",
+    "insertRaw": "Insert last dictation without clean-up",
     "open": "Open Sayglyph",
     "history": "History",
     "settings": "Settings …",
@@ -825,6 +827,7 @@
     "key_listener": "Sayglyph cannot listen for your shortcut: {detail}",
     "paste_failed": "Could not paste: {detail}",
     "nothing_dictated": "Nothing dictated yet.",
+    "raw_inserted": "Inserted your last dictation without clean-up. It replaces the selection, so select the cleaned text first to swap it.",
     "max_length": "Maximum recording length reached.",
     "not_ready": "Sayglyph is not ready yet: {detail}",
     "still_loading": "Still loading the speech model – try again in a moment.",
@@ -832,7 +835,8 @@
     "nothing_heard": "Nothing was heard.",
     "dictation_failed": "The dictation failed: {detail}",
     "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",
-    "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})"
+    "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})",
+    "app_blocked": "Your organisation does not allow dictation in {detail}."
   },
   "pc": {
     "nav": {
