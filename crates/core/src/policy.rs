@@ -172,6 +172,13 @@ impl Policy {
                 PolicyError::new(&source, PolicyErrorKind::Untrusted, format!("{e:#}"))
             })?;
         }
+        Self::read_and_parse(path)
+    }
+
+    /// Reads and parses a policy file without the Linux ownership check
+    /// (`load_file` does that check first).
+    fn read_and_parse(path: &std::path::Path) -> std::result::Result<Self, PolicyError> {
+        let source = path.display().to_string();
         let bytes = std::fs::read(path)
             .map_err(|e| PolicyError::new(&source, PolicyErrorKind::Unreadable, e.to_string()))?;
         Self::from_bytes(path, &bytes)
@@ -678,6 +685,8 @@ mod tests {
     #[test]
     fn a_policy_that_cannot_be_used_is_an_error() {
         let dir = tempfile::tempdir().unwrap();
+        // The temporary files belong to the test user, so this test skips the Linux ownership
+        // check (`a_linux_policy_not_owned_by_root_is_untrusted` covers it).
         // Malformed JSON, a value of the wrong type, the wrong top level.
         for (name, body) in [
             ("bad.json", "{\"HistoryEnabled\": false,"),
@@ -688,7 +697,7 @@ mod tests {
         ] {
             let path = dir.path().join(name);
             std::fs::write(&path, body).unwrap();
-            let e = Policy::load_file(&path).unwrap_err();
+            let e = Policy::read_and_parse(&path).unwrap_err();
             assert_eq!(e.kind, PolicyErrorKind::Malformed, "{name}");
             assert_eq!(e.source, path.display().to_string());
             assert!(e.to_string().contains(&e.source), "{e}");
@@ -697,15 +706,31 @@ mod tests {
         let folder = dir.path().join("folder.json");
         std::fs::create_dir(&folder).unwrap();
         assert_eq!(
-            Policy::load_file(&folder).unwrap_err().kind,
+            Policy::read_and_parse(&folder).unwrap_err().kind,
             PolicyErrorKind::Unreadable
         );
         // Unknown keys stay a warning: a newer policy on an older app.
         let newer = dir.path().join("newer.json");
         std::fs::write(&newer, r#"{"HistoryEnabled":false,"SomeFutureKey":1}"#).unwrap();
         assert_eq!(
-            Policy::load_file(&newer).unwrap().history_enabled,
+            Policy::read_and_parse(&newer).unwrap().history_enabled,
             Some(false)
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_linux_policy_not_owned_by_root_is_untrusted() {
+        // Tests do not run as root, so a file they write is never trusted.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("policy.json");
+        std::fs::write(&path, r#"{"HistoryEnabled":false}"#).unwrap();
+        assert_eq!(
+            Policy::load_file(&path).unwrap_err().kind,
+            PolicyErrorKind::Untrusted
         );
     }
 
