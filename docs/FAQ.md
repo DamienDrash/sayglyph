@@ -8,7 +8,7 @@ Short answers with links to the details. Something not working? See [TROUBLESHOO
 No. Recognition (Whisper) and clean-up (a local language model) run on your computer. Audio is held in memory for one dictation and never written to disk. There is no server, no account, no telemetry and no crash reporting.
 
 **Then what does Sayglyph use the network for?**
-Downloading models you start, from their publishers on Hugging Face (which sees your IP address, like any download). If you choose an OpenAI-compatible server for the clean-up, it must run on your own computer: only loopback addresses (`127.0.0.1`, `::1`, `localhost`) are accepted. Details: [PRIVACY.md](PRIVACY.md).
+Downloading models you start, from their publishers on Hugging Face (which sees your IP address, like any download), and, in the desktop app, checking at most once a day for a signed update on GitHub (`latest.json`, no identifier sent); an update is installed only when you click *Install and restart*. You can switch the check off in the settings (`update_check`), and organisations with the policy key `UpdatesEnabled`. If you choose an OpenAI-compatible server for the clean-up, it must run on your own computer: only loopback addresses (`127.0.0.1`, `::1`, `localhost`) are accepted. Details: [PRIVACY.md](PRIVACY.md).
 
 **Does Sayglyph record when I am not holding the key?**
 No. The microphone is open only while you hold the shortcut, or while hands-free is on.
@@ -72,7 +72,7 @@ No. Sayglyph also has no text that streams while you speak, no meeting notes and
 ## For organisations
 
 **Can IT manage Sayglyph?**
-Yes. The same twelve policy keys come from a configuration profile (MDM) on macOS, Group Policy or the registry on Windows (ADMX template included), and a root-owned `/etc/sayglyph/policy.json` on Linux: history and retention, allowed models, downloads, the local endpoint, clean-up level, language, command mode, reading the selection, the audit log, the organisation's name and `BlockedApps`, the apps in which dictation is refused. Managed settings are marked in the app and cannot be changed there. Guide: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md).
+Yes. The same policy keys come from a configuration profile (MDM) on macOS, Group Policy or the registry on Windows (ADMX template included), and a root-owned `/etc/sayglyph/policy.json` on Linux: history and retention, allowed models, downloads, the local endpoint, clean-up level, language, command mode, reading the selection, the learning dictionary, names from the field, updates, the audit log, the organisation's name and `BlockedApps`, the apps in which dictation is refused. Managed settings are marked in the app and cannot be changed there. Guide: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md).
 
 **Is there an audit log?**
 Yes, `audit.jsonl` in the data folder: one line per event (dictations, refusals, model downloads, resets) with metadata such as app category, word count and timings, never text. `sayglyph audit` prints the latest entries.
@@ -86,7 +86,7 @@ No. Data is processed only on the device.
 Through `sayglyph mcp` it can clean up text the Sayglyph way, transcribe audio files you name by absolute path, read your stats, and read or maintain your dictionary and snippets. With the history on, it can also search it, unless you start the server with `--no-history`; `--read-only` removes every tool that changes something.
 
 **What can it not do?**
-Start the microphone, type or paste into other apps, change settings, delete the history or reach the network. Note that what a tool returns goes to your assistant's provider. Details: [MCP.md](MCP.md).
+Start the microphone, type or paste into other apps, change settings, delete the history or reach the network. It can accept or dismiss dictionary suggestions and remove dictionary entries and snippets, unless started with `--read-only`. Note that what a tool returns goes to your assistant's provider. Details: [MCP.md](MCP.md).
 
 ## Comparison
 
