@@ -7,6 +7,7 @@
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import * as fx from "./fixtures";
+import * as shortcuts from "./shortcuts";
 import type { Category, Done, Mode, Phase, Settings, Style } from "../lib/types";
 
 type Args = Record<string, unknown>;
@@ -153,6 +154,8 @@ const handlers: Record<string, (a: Args) => unknown> = {
     }
     return structuredClone(fx.view);
   },
+  shortcut_presets: () => structuredClone(shortcuts.presets),
+  record_shortcut: () => new Promise((ok) => setTimeout(() => ok(shortcuts.recorded(new URLSearchParams(location.search).get("record"))), 1200)),
   list_models: () => structuredClone(fx.models),
   download_model: (a) => {
     void download(a.id as string);

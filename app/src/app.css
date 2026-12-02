@@ -344,7 +344,7 @@ button.link {
   text-decoration-color: var(--line-strong);
   text-underline-offset: 3px;
   white-space: normal;
-  text-align: left;
+  text-align: start;
   display: inline;
 }
 button.link:hover:not(:disabled) {
@@ -431,7 +431,7 @@ kbd,
 .tabs button .count {
   font-family: var(--mono);
   font-size: 11px;
-  margin-left: 4px;
+  margin-inline-start: 4px;
   color: var(--muted);
 }
 .tabs button[aria-selected="true"] {
@@ -440,8 +440,8 @@ kbd,
 .tabs button::after {
   content: "";
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: -1px;
   height: 2px;
   background: var(--ink);
@@ -488,7 +488,7 @@ textarea {
 select {
   -webkit-appearance: none;
   appearance: none;
-  padding-right: 34px;
+  padding-inline-end: 34px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 13px center;
@@ -496,7 +496,7 @@ select {
 }
 input[type="search"] {
   border-radius: var(--r-pill);
-  padding-left: 16px;
+  padding-inline-start: 16px;
 }
 textarea {
   min-height: 80px;
@@ -601,7 +601,7 @@ legend {
 .notice::before {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 10px;
   bottom: 10px;
   width: 3px;
@@ -633,7 +633,7 @@ legend {
 .error::after {
   content: "";
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 8px;
   bottom: 8px;
   width: 3px;
@@ -661,7 +661,7 @@ dl.kv dd {
   margin: 0;
   padding: 9px 0;
   word-break: break-word;
-  text-align: right;
+  text-align: end;
   border-bottom: 1px dotted var(--line-strong);
 }
 dl.kv dd {
@@ -690,7 +690,7 @@ table {
   border-collapse: collapse;
 }
 th {
-  text-align: left;
+  text-align: start;
   font-family: var(--mono);
   font-weight: 500;
   font-size: 11px;
@@ -1025,7 +1025,7 @@ button.switch::after {
   content: "";
   position: absolute;
   top: 2px;
-  left: 2px;
+  inset-inline-start: 2px;
   width: 18px;
   height: 18px;
   border-radius: 50%;
@@ -1295,4 +1295,9 @@ kbd.key {
   background: #ffffff;
   border-color: #ffffff;
   color: #101414;
+}
+
+/* Right-to-left languages (Arabic): the switch knob moves the other way. */
+[dir="rtl"] button.switch[aria-checked="true"]::after {
+  transform: translateX(-16px);
 }

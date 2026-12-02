@@ -164,7 +164,7 @@
     max-width: 280px;
   }
   .act {
-    text-align: right;
+    text-align: end;
     width: 56px;
   }
 </style>

@@ -5,12 +5,24 @@
 // Locale files live in src/locales/<code>.json (nested objects). A leaf is
 // either a string or a plural object such as {"one": "…", "other": "…"} whose
 // keys are Intl.PluralRules categories; pass `count` in params to select one.
-// The UI language comes from settings.ui_language ("system", "en", "de");
+// The UI language comes from settings.ui_language ("system" or a code below);
 // `npm run check:i18n` keeps the files in step with en.json.
 
+// The ten most spoken languages (Ethnologue, total speakers), plus German and
+// Bulgarian. `dir` is the writing direction; Arabic is right-to-left.
 export const LOCALES = [
-  { code: "en", name: "English" },
-  { code: "de", name: "Deutsch" },
+  { code: "en", name: "English", dir: "ltr" },
+  { code: "zh", name: "中文（简体）", dir: "ltr" },
+  { code: "hi", name: "हिन्दी", dir: "ltr" },
+  { code: "es", name: "Español", dir: "ltr" },
+  { code: "ar", name: "العربية", dir: "rtl" },
+  { code: "fr", name: "Français", dir: "ltr" },
+  { code: "bn", name: "বাংলা", dir: "ltr" },
+  { code: "pt", name: "Português", dir: "ltr" },
+  { code: "ru", name: "Русский", dir: "ltr" },
+  { code: "id", name: "Bahasa Indonesia", dir: "ltr" },
+  { code: "de", name: "Deutsch", dir: "ltr" },
+  { code: "bg", name: "Български", dir: "ltr" },
 ] as const;
 
 export type Locale = (typeof LOCALES)[number]["code"];
@@ -66,6 +78,8 @@ export function resolveLocale(pref: string | null | undefined): Locale {
 
 class I18n {
   locale = $state<Locale>(systemLocale());
+  /** Parameters every text may use, such as {key} (the dictation shortcut). */
+  defaults = $state<Params>({});
 
   constructor() {
     this.applyHtmlLang();
@@ -79,7 +93,9 @@ class I18n {
   }
 
   private applyHtmlLang() {
-    if (typeof document !== "undefined") document.documentElement.lang = this.locale;
+    if (typeof document === "undefined") return;
+    document.documentElement.lang = this.locale;
+    document.documentElement.dir = LOCALES.find((l) => l.code === this.locale)?.dir ?? "ltr";
   }
 }
 
@@ -124,9 +140,9 @@ export function t(key: string, params?: Params): string {
     const cat = plural(found.locale, n);
     text = found.leaf[cat] ?? found.leaf.other;
   }
-  if (!params) return text;
+  const all = { ...i18n.defaults, ...params };
   return text.replace(/\{(\w+)\}/g, (m, name: string) => {
-    const v = params[name];
+    const v = all[name];
     if (v === undefined || v === null) return m;
     return typeof v === "number" ? fmtNumber(v) : v;
   });

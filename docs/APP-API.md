@@ -12,6 +12,8 @@ a plain string. Types are in `app/src/lib/types.ts`.
 | `app_info` | – | `AppInfo` |
 | `get_settings` | – | `SettingsView` |
 | `save_settings` | `settings: Settings` | `SettingsView` (rejects on invalid values; locked keys keep the policy value) |
+| `shortcut_presets` | – | `ShortcutView[]` (suggested shortcuts) |
+| `record_shortcut` | – | `ShortcutView \| null` – waits up to 10 s for a key combination; null after Esc or timeout. Saves nothing; a view with `conflict` cannot be saved |
 | `list_models` | – | `ModelView[]` |
 | `download_model` | `id` | `null` (progress via events) |
 | `cancel_download` | `id` | `null` |

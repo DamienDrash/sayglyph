@@ -39,6 +39,8 @@ const COMMANDS: &[&str] = &[
     "open_data_folder",
     "reset_all",
     "show_main",
+    "shortcut_presets",
+    "record_shortcut",
 ];
 
 fn main() {

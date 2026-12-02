@@ -4,7 +4,7 @@
 
 | Data | Processed where | Stored | How long | Who can see it |
 |---|---|---|---|---|
-| Audio while the trigger key is held | in memory on your Mac | never | until the dictation is done | nobody |
+| Audio while the shortcut is held | in memory on your Mac | never | until the dictation is done | nobody |
 | Transcript and cleaned text | in memory on your Mac | in the encrypted history, if on | 30 days by default (1–3650, or off) | you |
 | Dictionary and snippets | on your Mac | encrypted database | until you delete them | you |
 | Stats (word counts, durations, app names) | on your Mac | encrypted database | until reset | you |

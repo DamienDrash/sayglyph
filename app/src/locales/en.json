@@ -88,7 +88,7 @@
     "input_monitoring": {
       "short": "Needs input monitoring",
       "title": "Input monitoring",
-      "text": "Needed to notice when you hold the fn key.",
+      "text": "Needed to notice when you hold {key}.",
       "action": "Allow input monitoring"
     },
     "accessibility": {
@@ -148,7 +148,7 @@
     "hold": "hold",
     "or": "or",
     "howDictate": "Hold, speak, release – the text appears where your cursor is.",
-    "howHandsFree": "Hands-free: dictate without holding; press fn again to stop.",
+    "howHandsFree": "Hands-free: dictate without holding; press {key} again to stop.",
     "howCommand": "Command mode: select text, then say how to change it.",
     "howCancel": "Cancel the current dictation.",
     "howTip": "Say “new paragraph”, correct yourself mid-sentence (“at three, no, at four”) – the clean-up takes care of it.",
@@ -186,7 +186,7 @@
     "appsEmpty": "Your most dictated apps show up here.",
     "recentTitle": "Recent dictations",
     "allHistory": "All history",
-    "recentEmpty": "Nothing dictated yet. Hold fn in any text field and speak.",
+    "recentEmpty": "Nothing dictated yet. Hold {key} in any text field and speak.",
     "historyOff": "History is off, so recent dictations are not kept.",
     "how": {
       "dictate": {
@@ -195,7 +195,7 @@
       },
       "handsFree": {
         "title": "Hands-free",
-        "text": "Dictate without holding; fn again to stop."
+        "text": "Dictate without holding; {key} again to stop."
       },
       "command": {
         "title": "Command mode",
@@ -251,7 +251,7 @@
       "other": "Show {count} more"
     },
     "emptyTitle": "No dictations yet",
-    "emptyText": "Hold fn in any text field and speak. Your dictations will be listed here.",
+    "emptyText": "Hold {key} in any text field and speak. Your dictations will be listed here.",
     "noMatchTitle": "Nothing found",
     "noMatchText": "No dictation contains “{query}”.",
     "offTitle": "History is off",
@@ -467,12 +467,6 @@
     "footer": "Sources are Hugging Face repositories at a fixed revision. A download whose SHA-256 does not match is discarded.",
     "notInstalled": "Not installed"
   },
-  "trigger": {
-    "fn": "fn (Globe)",
-    "right_option": "Right Option ⌥",
-    "right_command": "Right Command ⌘",
-    "right_control": "Right Control ⌃"
-  },
   "overlayPos": {
     "bottom": "Bottom",
     "top": "Top",
@@ -489,7 +483,7 @@
     },
     "input_monitoring": {
       "name": "Input monitoring",
-      "why": "To notice when you hold fn. Sayglyph watches only its trigger key, nothing you type."
+      "why": "To notice when you hold {key}. Sayglyph looks only for its shortcut and keeps nothing you type."
     },
     "accessibility": {
       "name": "Accessibility",
@@ -508,12 +502,12 @@
     "sections": "Sections",
     "dictation": {
       "title": "Dictation",
-      "trigger": "Trigger key",
-      "triggerText": "Hold it to dictate. Set “Press 🌐 key to” to “Do nothing” in macOS Keyboard settings when you use fn.",
+      "trigger": "Shortcut",
+      "triggerText": "Hold it to dictate, let go to insert. Modifier keys alone, such as fn or right ⌥, keep every other key free for typing.",
       "doubleTap": "Double-tap for hands-free",
       "doubleTapText": "Tap the key twice to keep dictating without holding it; tap again to stop.",
       "command": "Command mode",
-      "commandText": "Hold the key with Control to change selected text by voice.",
+      "commandText": "Hold the shortcut with {command} to change selected text by voice.",
       "minPress": "Minimum press",
       "minPressText": "Shorter presses are ignored, so a quick tap does not start a dictation.",
       "minPressRange": "Use a value between 50 and 2000 ms.",
@@ -545,7 +539,7 @@
       "systemDefaultNamed": "System default · {name}",
       "missing": "{name} (not connected)",
       "level": "Input level",
-      "levelHint": "Shows the last level. Hold fn and speak to see it move.",
+      "levelHint": "Shows the last level. Hold {key} and speak to see it move.",
       "levelLive": "Live while you dictate."
     },
     "language": {
@@ -619,14 +613,14 @@
     "holdIt": "hold",
     "k": {
       "dictate": "Dictate: hold, speak, release. The text goes where your cursor is.",
-      "handsFree": "Hands-free: dictate without holding. Press fn once more to stop.",
+      "handsFree": "Hands-free: dictate without holding. Press {key} once more to stop.",
       "command": "Command mode: select text, hold, and say what to do (“make it shorter”, “translate to German”).",
       "cancel": "Cancel the current dictation; nothing is inserted.",
       "screens": "Switch between the screens of this window.",
       "search": "Search the history.",
       "sidebar": "Collapse or expand the sidebar."
     },
-    "otherKey": "Prefer another key? Choose Right Option, Command or Control in Settings → Dictation.",
+    "otherKey": "Prefer another shortcut? Pick a suggestion or record your own in Settings → Dictation.",
     "topics": {
       "styles": {
         "title": "Styles",
@@ -645,7 +639,7 @@
       },
       "command": {
         "title": "Command mode",
-        "text": "Select text in any app, hold fn and Control, and say how to change it. The selected text is rewritten in place by the local model.",
+        "text": "Select text in any app, hold {key} and {command}, and say how to change it. The selected text is rewritten in place by the local model.",
         "tip": "Command mode needs the full clean-up model and the accessibility permission."
       }
     },
@@ -662,8 +656,8 @@
     "troubleTitle": "Troubleshooting",
     "trouble": {
       "noText": {
-        "q": "Nothing happens when I hold fn.",
-        "a": "Check that input monitoring is allowed and that macOS does not use the fn key itself (Keyboard → “Press 🌐 key to” → Do nothing)."
+        "q": "Nothing happens when I hold {key}.",
+        "a": "Check that input monitoring is allowed. With fn, also make sure macOS does not use the key itself (Keyboard → “Press 🌐 key to” → Do nothing)."
       },
       "nothingHeard": {
         "q": "The pill says “Nothing was heard”.",
@@ -683,7 +677,7 @@
       },
       "emoji": {
         "q": "The emoji picker opens when I press fn.",
-        "a": "In System Settings → Keyboard, set “Press 🌐 key to” to “Do nothing”, or pick another trigger key."
+        "a": "In System Settings → Keyboard, set “Press 🌐 key to” to “Do nothing”, or choose another shortcut."
       }
     },
     "checkPermissions": "Check permissions",
@@ -703,7 +697,7 @@
     "later": "Later",
     "welcome": {
       "title": "Speak. It stays here",
-      "lead": "Hold fn, speak, release – Sayglyph writes it down in any app, cleaned up and in the right tone. Setup takes about two minutes.",
+      "lead": "Hold {key}, speak, release – Sayglyph writes it down in any app, cleaned up and in the right tone. Setup takes about two minutes.",
       "local": {
         "title": "On this Mac.",
         "text": "Recognition and clean-up run locally. No account, no cloud, no telemetry."
@@ -734,7 +728,7 @@
     },
     "try": {
       "title": "Try it",
-      "lead": "Click into the field, hold fn, say a sentence and let go.",
+      "lead": "Click into the field, hold {key}, say a sentence and let go.",
       "field": "Practice field",
       "placeholder": "Your words will appear here …",
       "hold": "hold and speak",
@@ -743,14 +737,14 @@
     },
     "done": {
       "title": "You are ready",
-      "text": "Sayglyph lives in the menu bar. Hold fn wherever you type.",
+      "text": "Sayglyph lives in the menu bar. Hold {key} wherever you type.",
       "open": "Start dictating"
     }
   },
   "overlay": {
     "listening": "Listening",
     "handsFree": "Listening hands-free",
-    "handsFreeShort": "hands-free · fn",
+    "handsFreeShort": "hands-free · {key}",
     "command": "Command mode",
     "commandShort": "command",
     "transcribing": "Transcribing …",
@@ -762,5 +756,46 @@
       "other": "{count} words"
     },
     "sampleNotice": "Nothing was heard"
+  },
+  "keys": {
+    "right": "right {key}"
+  },
+  "shortcut": {
+    "suggestions": "Suggestions",
+    "own": "Own shortcut",
+    "record": "Record…",
+    "recording": "Press the keys … (esc cancels)",
+    "recordAria": "Record a new shortcut",
+    "saved": "Shortcut set to {keys}.",
+    "notSaved": "{keys} can't be used: {reason}",
+    "fnHint": "In macOS Keyboard settings, set “Press 🌐 key to” to “Do nothing”, or fn also opens emoji or dictation.",
+    "swallowHint": "Allow Accessibility so the shortcut's key does not also reach the app you type in.",
+    "noSpaceHint": "With this shortcut, double-tap it for hands-free; Space stays a normal key.",
+    "rules": "Allowed: up to three keys with at least one of fn, ⌃, ⌥ or ⌘. Not allowed: shortcuts macOS uses (such as ⌘Space or ⌃Space), ⌘ with a letter, Esc, Return, Tab or Caps Lock.",
+    "conflict": {
+      "needs_modifier": "it needs at least one of fn, ⌃, ⌥ or ⌘.",
+      "too_many_keys": "use at most three keys.",
+      "reserved_key": "{detail} can't be part of a shortcut.",
+      "system": "macOS uses it already ({detail}).",
+      "app_shortcut": "apps use ⌘ with a key for their own commands. Add ⌃ or ⌥, or use modifier keys alone.",
+      "typing_key": "you need it for typing. Add ⌃, ⌥ or ⌘."
+    }
+  },
+  "tray": {
+    "status": "Loading …",
+    "ready": "Ready – hold {key} to dictate",
+    "listeningHandsFree": "Listening (hands-free) …",
+    "listeningCommand": "Listening for a command …",
+    "listening": "Listening …",
+    "transcribing": "Transcribing …",
+    "needsSetup": "Needs setup: {reason}",
+    "startHandsFree": "Start hands-free dictation",
+    "stop": "Stop dictation",
+    "pasteLast": "Paste last dictation",
+    "open": "Open Sayglyph",
+    "history": "History",
+    "settings": "Settings …",
+    "quit": "Quit Sayglyph",
+    "loading": "Loading {what} …"
   }
 }

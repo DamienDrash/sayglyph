@@ -19,7 +19,7 @@ app/           Sayglyph.app: Tauri 2 shell (app/src-tauri) and Svelte 5 UI (app/
 ## One dictation
 
 ```text
-Fn down ──► hotkey.rs (listen-only CGEventTap) ──► engine: Recording
+shortcut down ──► hotkey.rs (CGEventTap; holds back only the shortcut's own key) ──► engine: Recording
               audio.rs: cpal stream → mono → 16 kHz, level events → overlay
 Fn up   ──► engine: Processing
               stt.rs: Silero VAD + Whisper (Metal), vocabulary from the dictionary as prompt

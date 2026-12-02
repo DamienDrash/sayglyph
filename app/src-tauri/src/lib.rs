@@ -6,6 +6,7 @@
 
 mod commands;
 mod permissions;
+mod tray_text;
 
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
@@ -121,6 +122,8 @@ pub fn run() {
             commands::open_data_folder,
             commands::reset_all,
             commands::show_main,
+            commands::shortcut_presets,
+            commands::record_shortcut,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Sayglyph")
@@ -272,46 +275,60 @@ fn on_engine_event(app: &AppHandle, e: Event) {
     }
 }
 
-fn phase_label(p: &Phase) -> String {
+/// UI language and shortcut text for the menu-bar menu.
+fn tray_lang(app: &AppHandle) -> (&'static str, String) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return ("en", "fn".into());
+    };
+    let settings = state
+        .engine
+        .shared
+        .effective
+        .read()
+        .unwrap()
+        .settings
+        .clone();
+    let lang = tray_text::resolve(&settings.ui_language);
+    (lang, tray_text::keys(lang, &settings.trigger.caps()))
+}
+
+fn phase_label(p: &Phase, lang: &str, key: &str) -> String {
+    let t = |k: &str| tray_text::text(lang, k, &[("key", key)]);
     match p {
-        Phase::Loading { what } => format!("Loading {what} …"),
-        Phase::Idle => "Ready – hold fn to dictate".into(),
+        Phase::Loading { what } => tray_text::text(lang, "tray.loading", &[("what", what)]),
+        Phase::Idle => t("tray.ready"),
         Phase::Recording {
             hands_free: true, ..
-        } => "Listening (hands-free) …".into(),
+        } => t("tray.listeningHandsFree"),
         Phase::Recording {
             mode: Mode::Command,
             ..
-        } => "Listening for a command …".into(),
-        Phase::Recording { .. } => "Listening …".into(),
-        Phase::Processing { .. } => "Transcribing …".into(),
-        Phase::Unavailable { message } => format!(
-            "Needs setup: {}",
-            message.chars().take(60).collect::<String>()
-        ),
+        } => t("tray.listeningCommand"),
+        Phase::Recording { .. } => t("tray.listening"),
+        Phase::Processing { .. } => t("tray.transcribing"),
+        Phase::Unavailable { message } => {
+            let reason = message.chars().take(60).collect::<String>();
+            tray_text::text(lang, "tray.needsSetup", &[("reason", &reason)])
+        }
     }
 }
 
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let status = MenuItem::with_id(app, "status", "Loading …", false, None::<&str>)?;
-    let toggle = MenuItem::with_id(
+    let (lang, _) = tray_lang(app);
+    let t = |k: &str| tray_text::text(lang, k, &[]);
+    let status = MenuItem::with_id(app, "status", t("tray.status"), false, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "toggle", t("tray.startHandsFree"), true, None::<&str>)?;
+    let paste = MenuItem::with_id(app, "paste_last", t("tray.pasteLast"), true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", t("tray.open"), true, None::<&str>)?;
+    let history = MenuItem::with_id(app, "history", t("tray.history"), true, None::<&str>)?;
+    let settings = MenuItem::with_id(
         app,
-        "toggle",
-        "Start hands-free dictation",
+        "settings",
+        t("tray.settings"),
         true,
-        None::<&str>,
+        Some("CmdOrCtrl+,"),
     )?;
-    let paste = MenuItem::with_id(
-        app,
-        "paste_last",
-        "Paste last dictation",
-        true,
-        None::<&str>,
-    )?;
-    let open = MenuItem::with_id(app, "open", "Open Sayglyph", true, None::<&str>)?;
-    let history = MenuItem::with_id(app, "history", "History", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Settings …", true, Some("CmdOrCtrl+,"))?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Sayglyph", true, Some("CmdOrCtrl+Q"))?;
+    let quit = MenuItem::with_id(app, "quit", t("tray.quit"), true, Some("CmdOrCtrl+Q"))?;
     let menu = Menu::with_items(
         app,
         &[
@@ -354,28 +371,49 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .build(app)?;
-    app.manage(TrayItems { status, toggle });
+    app.manage(TrayItems {
+        status,
+        toggle,
+        paste,
+        open,
+        history,
+        settings,
+        quit,
+    });
     Ok(())
 }
 
 struct TrayItems {
     status: MenuItem<tauri::Wry>,
     toggle: MenuItem<tauri::Wry>,
+    paste: MenuItem<tauri::Wry>,
+    open: MenuItem<tauri::Wry>,
+    history: MenuItem<tauri::Wry>,
+    settings: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
 }
 
-fn update_tray(app: &AppHandle) {
+pub(crate) fn update_tray(app: &AppHandle) {
     let (Some(items), Some(state)) = (app.try_state::<TrayItems>(), app.try_state::<AppState>())
     else {
         return;
     };
     let phase = state.engine.shared.phase.read().unwrap().clone();
-    let _ = items.status.set_text(phase_label(&phase));
+    let (lang, key) = tray_lang(app);
+    let t = |k: &str| tray_text::text(lang, k, &[]);
+    let _ = items.status.set_text(phase_label(&phase, lang, &key));
     let recording = matches!(phase, Phase::Recording { .. });
     let _ = items.toggle.set_text(if recording {
-        "Stop dictation"
+        t("tray.stop")
     } else {
-        "Start hands-free dictation"
+        t("tray.startHandsFree")
     });
+    // The language may have changed since the menu was built.
+    let _ = items.paste.set_text(t("tray.pasteLast"));
+    let _ = items.open.set_text(t("tray.open"));
+    let _ = items.history.set_text(t("tray.history"));
+    let _ = items.settings.set_text(t("tray.settings"));
+    let _ = items.quit.set_text(t("tray.quit"));
     let _ = items
         .toggle
         .set_enabled(matches!(phase, Phase::Idle | Phase::Recording { .. }));

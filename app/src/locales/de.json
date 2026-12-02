@@ -88,7 +88,7 @@
     "input_monitoring": {
       "short": "Eingabeüberwachung fehlt",
       "title": "Eingabeüberwachung",
-      "text": "Nötig, um zu bemerken, wann du die fn-Taste hältst.",
+      "text": "Nötig, um zu bemerken, wann du {key} hältst.",
       "action": "Eingabeüberwachung erlauben"
     },
     "accessibility": {
@@ -148,7 +148,7 @@
     "hold": "halten",
     "or": "oder",
     "howDictate": "Halten, sprechen, loslassen – der Text erscheint an deinem Cursor.",
-    "howHandsFree": "Freihändig: diktieren ohne zu halten; fn noch einmal drücken zum Beenden.",
+    "howHandsFree": "Freihändig: diktieren ohne zu halten; {key} noch einmal drücken zum Beenden.",
     "howCommand": "Befehlsmodus: Text markieren, dann sagen, wie er sich ändern soll.",
     "howCancel": "Das laufende Diktat abbrechen.",
     "howTip": "Sag „neuer Absatz“ oder korrigiere dich mitten im Satz („um drei, nein, um vier“) – die Glättung erledigt den Rest.",
@@ -186,7 +186,7 @@
     "appsEmpty": "Hier erscheinen die Apps, in die du am meisten diktierst.",
     "recentTitle": "Letzte Diktate",
     "allHistory": "Ganzer Verlauf",
-    "recentEmpty": "Noch nichts diktiert. Halte fn in einem Textfeld und sprich.",
+    "recentEmpty": "Noch nichts diktiert. Halte {key} in einem Textfeld und sprich.",
     "historyOff": "Der Verlauf ist aus, daher werden keine Diktate aufbewahrt.",
     "how": {
       "dictate": {
@@ -195,7 +195,7 @@
       },
       "handsFree": {
         "title": "Freihändig",
-        "text": "Diktieren ohne Halten; fn erneut zum Beenden."
+        "text": "Diktieren ohne Halten; {key} erneut zum Beenden."
       },
       "command": {
         "title": "Befehlsmodus",
@@ -251,7 +251,7 @@
       "other": "{count} weitere zeigen"
     },
     "emptyTitle": "Noch keine Diktate",
-    "emptyText": "Halte fn in einem Textfeld und sprich. Deine Diktate erscheinen dann hier.",
+    "emptyText": "Halte {key} in einem Textfeld und sprich. Deine Diktate erscheinen dann hier.",
     "noMatchTitle": "Nichts gefunden",
     "noMatchText": "Kein Diktat enthält „{query}“.",
     "offTitle": "Der Verlauf ist aus",
@@ -467,12 +467,6 @@
     "footer": "Quellen sind Hugging-Face-Repositorys mit fester Revision. Ein Download, dessen SHA-256 nicht passt, wird verworfen.",
     "notInstalled": "Nicht installiert"
   },
-  "trigger": {
-    "fn": "fn (Globus)",
-    "right_option": "Rechte Wahltaste ⌥",
-    "right_command": "Rechte Befehlstaste ⌘",
-    "right_control": "Rechte Control-Taste ⌃"
-  },
   "overlayPos": {
     "bottom": "Unten",
     "top": "Oben",
@@ -489,7 +483,7 @@
     },
     "input_monitoring": {
       "name": "Eingabeüberwachung",
-      "why": "Um zu bemerken, wann du fn hältst. Sayglyph beachtet nur seine Taste, nichts von dem, was du tippst."
+      "why": "Um zu bemerken, wann du {key} hältst. Sayglyph achtet nur auf sein Tastenkürzel und behält nichts von dem, was du tippst."
     },
     "accessibility": {
       "name": "Bedienungshilfen",
@@ -508,12 +502,12 @@
     "sections": "Abschnitte",
     "dictation": {
       "title": "Diktat",
-      "trigger": "Auslösetaste",
-      "triggerText": "Halten zum Diktieren. Mit fn stelle in den macOS-Tastatureinstellungen „Drücken von 🌐“ auf „Keine Aktion“.",
+      "trigger": "Tastenkürzel",
+      "triggerText": "Halten zum Diktieren, loslassen zum Einfügen. Reine Sondertasten wie fn oder rechte ⌥ lassen alle anderen Tasten frei zum Tippen.",
       "doubleTap": "Doppeltippen für freihändig",
       "doubleTapText": "Zweimal tippen, um ohne Halten weiter zu diktieren; nochmal tippen zum Beenden.",
       "command": "Befehlsmodus",
-      "commandText": "Taste mit Control halten, um markierten Text per Sprache zu ändern.",
+      "commandText": "Kürzel mit {command} halten, um markierten Text per Sprache zu ändern.",
       "minPress": "Mindestdruck",
       "minPressText": "Kürzere Drücke werden ignoriert, damit ein kurzes Tippen kein Diktat startet.",
       "minPressRange": "Nutze einen Wert zwischen 50 und 2000 ms.",
@@ -545,7 +539,7 @@
       "systemDefaultNamed": "Systemstandard · {name}",
       "missing": "{name} (nicht verbunden)",
       "level": "Eingangspegel",
-      "levelHint": "Zeigt den letzten Pegel. Halte fn und sprich, um ihn zu sehen.",
+      "levelHint": "Zeigt den letzten Pegel. Halte {key} und sprich, um ihn zu sehen.",
       "levelLive": "Live, während du diktierst."
     },
     "language": {
@@ -619,14 +613,14 @@
     "holdIt": "halten",
     "k": {
       "dictate": "Diktieren: halten, sprechen, loslassen. Der Text landet an deinem Cursor.",
-      "handsFree": "Freihändig: diktieren ohne Halten. fn noch einmal drücken zum Beenden.",
+      "handsFree": "Freihändig: diktieren ohne Halten. {key} noch einmal drücken zum Beenden.",
       "command": "Befehlsmodus: Text markieren, halten und sagen, was passieren soll („kürzer“, „ins Englische übersetzen“).",
       "cancel": "Das laufende Diktat abbrechen; nichts wird eingefügt.",
       "screens": "Zwischen den Ansichten dieses Fensters wechseln.",
       "search": "Den Verlauf durchsuchen.",
       "sidebar": "Seitenleiste ein- oder ausklappen."
     },
-    "otherKey": "Lieber eine andere Taste? Wähle rechte Wahl-, Befehls- oder Control-Taste unter Einstellungen → Diktat.",
+    "otherKey": "Lieber ein anderes Kürzel? Wähle einen Vorschlag oder nimm dein eigenes auf unter Einstellungen → Diktat.",
     "topics": {
       "styles": {
         "title": "Stile",
@@ -645,7 +639,7 @@
       },
       "command": {
         "title": "Befehlsmodus",
-        "text": "Markiere Text in einer beliebigen App, halte fn und Control und sag, wie er sich ändern soll. Das lokale Modell schreibt ihn an Ort und Stelle um.",
+        "text": "Markiere Text in einer beliebigen App, halte {key} und {command} und sag, wie er sich ändern soll. Das lokale Modell schreibt ihn an Ort und Stelle um.",
         "tip": "Der Befehlsmodus braucht das volle Glättungsmodell und die Bedienungshilfen."
       }
     },
@@ -662,8 +656,8 @@
     "troubleTitle": "Wenn etwas nicht klappt",
     "trouble": {
       "noText": {
-        "q": "Nichts passiert, wenn ich fn halte.",
-        "a": "Prüfe, ob die Eingabeüberwachung erlaubt ist und macOS die fn-Taste nicht selbst nutzt (Tastatur → „Drücken von 🌐“ → Keine Aktion)."
+        "q": "Nichts passiert, wenn ich {key} halte.",
+        "a": "Prüfe, ob die Eingabeüberwachung erlaubt ist. Mit fn prüfe außerdem, dass macOS die Taste nicht selbst nutzt (Tastatur → „Drücken von 🌐“ → Keine Aktion)."
       },
       "nothingHeard": {
         "q": "Die Pille zeigt „Nichts gehört“.",
@@ -683,7 +677,7 @@
       },
       "emoji": {
         "q": "Beim Drücken von fn öffnet sich die Emoji-Auswahl.",
-        "a": "Stelle in Systemeinstellungen → Tastatur „Drücken von 🌐“ auf „Keine Aktion“ oder wähle eine andere Auslösetaste."
+        "a": "Stelle in Systemeinstellungen → Tastatur „Drücken von 🌐“ auf „Keine Aktion“ oder wähle ein anderes Tastenkürzel."
       }
     },
     "checkPermissions": "Berechtigungen prüfen",
@@ -703,7 +697,7 @@
     "later": "Später",
     "welcome": {
       "title": "Sprich. Es bleibt hier",
-      "lead": "fn halten, sprechen, loslassen – Sayglyph schreibt es in jede App, geglättet und im passenden Ton. Die Einrichtung dauert etwa zwei Minuten.",
+      "lead": "{key} halten, sprechen, loslassen – Sayglyph schreibt es in jede App, geglättet und im passenden Ton. Die Einrichtung dauert etwa zwei Minuten.",
       "local": {
         "title": "Auf diesem Mac.",
         "text": "Erkennung und Glättung laufen lokal. Kein Konto, keine Cloud, keine Telemetrie."
@@ -734,7 +728,7 @@
     },
     "try": {
       "title": "Ausprobieren",
-      "lead": "Klick ins Feld, halte fn, sag einen Satz und lass los.",
+      "lead": "Klick ins Feld, halte {key}, sag einen Satz und lass los.",
       "field": "Übungsfeld",
       "placeholder": "Hier erscheinen deine Worte …",
       "hold": "halten und sprechen",
@@ -743,14 +737,14 @@
     },
     "done": {
       "title": "Du kannst loslegen",
-      "text": "Sayglyph wohnt in der Menüleiste. Halte fn, wo immer du schreibst.",
+      "text": "Sayglyph wohnt in der Menüleiste. Halte {key}, wo immer du schreibst.",
       "open": "Mit dem Diktieren beginnen"
     }
   },
   "overlay": {
     "listening": "Hört zu",
     "handsFree": "Hört freihändig zu",
-    "handsFreeShort": "freihändig · fn",
+    "handsFreeShort": "freihändig · {key}",
     "command": "Befehlsmodus",
     "commandShort": "Befehl",
     "transcribing": "Schreibt …",
@@ -762,5 +756,46 @@
       "other": "{count} Wörter"
     },
     "sampleNotice": "Nichts gehört"
+  },
+  "keys": {
+    "right": "rechte {key}"
+  },
+  "shortcut": {
+    "suggestions": "Vorschläge",
+    "own": "Eigenes Kürzel",
+    "record": "Aufnehmen…",
+    "recording": "Tasten drücken … (esc bricht ab)",
+    "recordAria": "Neues Tastenkürzel aufnehmen",
+    "saved": "Tastenkürzel ist jetzt {keys}.",
+    "notSaved": "{keys} geht nicht: {reason}",
+    "fnHint": "Stelle in den macOS-Tastatureinstellungen „Drücken von 🌐“ auf „Keine Aktion“, sonst öffnet fn auch Emoji oder Diktat.",
+    "swallowHint": "Erlaube Bedienungshilfen, damit die Taste des Kürzels nicht auch in der App ankommt, in der du schreibst.",
+    "noSpaceHint": "Mit diesem Kürzel tippst du es zweimal für freihändig; die Leertaste bleibt eine normale Taste.",
+    "rules": "Erlaubt: bis zu drei Tasten mit mindestens fn, ⌃, ⌥ oder ⌘. Nicht erlaubt: Kürzel, die macOS nutzt (etwa ⌘Leertaste oder ⌃Leertaste), ⌘ mit einem Buchstaben, Esc, Return, Tab oder Feststelltaste.",
+    "conflict": {
+      "needs_modifier": "es braucht mindestens fn, ⌃, ⌥ oder ⌘.",
+      "too_many_keys": "höchstens drei Tasten.",
+      "reserved_key": "{detail} kann nicht Teil eines Kürzels sein.",
+      "system": "macOS nutzt es schon ({detail}).",
+      "app_shortcut": "Apps nutzen ⌘ mit einer Taste für eigene Befehle. Nimm ⌃ oder ⌥ dazu oder nur Sondertasten.",
+      "typing_key": "du brauchst es zum Tippen. Nimm ⌃, ⌥ oder ⌘ dazu."
+    }
+  },
+  "tray": {
+    "status": "Lädt …",
+    "ready": "Bereit – {key} halten zum Diktieren",
+    "listeningHandsFree": "Hört zu (freihändig) …",
+    "listeningCommand": "Hört auf einen Befehl …",
+    "listening": "Hört zu …",
+    "transcribing": "Schreibt …",
+    "needsSetup": "Einrichtung nötig: {reason}",
+    "startHandsFree": "Freihändig diktieren",
+    "stop": "Diktat beenden",
+    "pasteLast": "Letztes Diktat einfügen",
+    "open": "Sayglyph öffnen",
+    "history": "Verlauf",
+    "settings": "Einstellungen …",
+    "quit": "Sayglyph beenden",
+    "loading": "Lädt {what} …"
   }
 }

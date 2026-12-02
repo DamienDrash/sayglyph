@@ -4,8 +4,9 @@
 import type { Component } from "svelte";
 import { api } from "./api";
 import { errorText } from "./format";
-import { i18n, t } from "./i18n.svelte";
+import { t } from "./i18n.svelte";
 import { averageBeforeToday } from "./series";
+import { useView } from "./keys";
 import type { AppInfo, Done, ModelView, Phase, Settings, SettingsView, Stats } from "./types";
 
 export const SCREENS = ["home", "history", "dictionary", "snippets", "styles", "models", "settings", "help"] as const;
@@ -184,7 +185,7 @@ class AppState {
 
   setView(view: SettingsView) {
     this.view = view;
-    i18n.use(view.settings.ui_language);
+    useView(view);
   }
 
   /**
@@ -195,7 +196,7 @@ class AppState {
   patch(p: Partial<Settings>) {
     if (!this.view) return;
     this.view.settings = { ...this.view.settings, ...p };
-    if ("ui_language" in p) i18n.use(this.view.settings.ui_language);
+    if ("ui_language" in p) useView(this.view);
     this.edits++;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flush(), 350);

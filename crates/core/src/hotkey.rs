@@ -1,56 +1,215 @@
-//! Global trigger key through a listen-only Quartz event tap.
+//! Global dictation shortcut through a Quartz event tap.
 //!
-//! Needs "Input Monitoring". The tap reads modifier changes and the key codes
-//! of Space and Escape only; it never looks at characters, stores keys or
-//! changes events (listen-only).
+//! Needs "Input Monitoring". With "Accessibility" as well the tap is active
+//! and swallows the shortcut's own key (so ⌥Space does not also type a space,
+//! and fn+Space does not type one into the app); without it the tap is
+//! listen-only. The tap evaluates modifier changes, the shortcut's key, Space
+//! and Escape; it never looks at characters and never stores keys.
+//!
+//! The decisions are made by `Tracker`, a pure state machine, so they can be
+//! tested without a keyboard.
 
-use std::sync::atomic::{AtomicPtr, AtomicU8, Ordering};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 use std::sync::mpsc::Sender;
 
 use anyhow::{Result, anyhow};
 
-use crate::settings::TriggerKey;
+use crate::shortcut::{KEY_ESCAPE, KEY_SPACE, Modifier, Shortcut};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyEvent {
-    /// Trigger pressed; `control` if Control was held (command mode).
+    /// Shortcut pressed; `command` if the command-mode modifier was held.
     TriggerDown {
-        control: bool,
+        command: bool,
     },
     TriggerUp,
-    /// Space while the trigger is held (hands-free chord).
+    /// Space while a modifier-only shortcut is held (hands-free chord).
     SpaceWhileHeld,
     Escape,
+    /// Another key was pressed while a modifier-only shortcut was held: the
+    /// user is using a system shortcut such as fn+↑, not dictating.
+    Interrupted,
 }
 
-static TRIGGER: AtomicU8 = AtomicU8::new(0);
-
-pub fn set_trigger(key: TriggerKey) {
-    TRIGGER.store(encode(key), Ordering::Relaxed);
+/// What the tap does with an event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Pass,
+    Swallow,
 }
 
-fn encode(k: TriggerKey) -> u8 {
-    match k {
-        TriggerKey::Fn => 0,
-        TriggerKey::RightOption => 1,
-        TriggerKey::RightCommand => 2,
-        TriggerKey::RightControl => 3,
+/// Decides which key events start and stop dictation.
+#[derive(Debug, Default)]
+pub struct Tracker {
+    shortcut: Shortcut,
+    held: bool,
+    recording: Option<Recording>,
+}
+
+#[derive(Debug)]
+struct Recording {
+    max: Vec<Modifier>,
+    done: Sender<Option<Shortcut>>,
+}
+
+impl Tracker {
+    pub fn new(shortcut: Shortcut) -> Self {
+        Self {
+            shortcut,
+            held: false,
+            recording: None,
+        }
+    }
+
+    pub fn set_shortcut(&mut self, s: Shortcut) {
+        self.shortcut = s;
+        self.held = false;
+    }
+
+    /// The next combination pressed is sent to `done` instead of acting as a
+    /// trigger (`None` if Esc was pressed alone).
+    pub fn record(&mut self, done: Sender<Option<Shortcut>>) {
+        self.held = false;
+        self.recording = Some(Recording {
+            max: Vec::new(),
+            done,
+        });
+    }
+
+    pub fn cancel_recording(&mut self) {
+        self.recording = None;
+    }
+
+    /// Held modifiers match the shortcut, apart from the command-mode
+    /// modifier; returns whether command mode was requested.
+    fn matches(&self, pressed: &[Modifier]) -> Option<bool> {
+        let want = &self.shortcut.modifiers;
+        if !want.iter().all(|m| pressed.contains(m)) {
+            return None;
+        }
+        let cmd = self.shortcut.command_modifier();
+        let mut command = false;
+        for m in pressed.iter().filter(|m| !want.contains(m)) {
+            if m.kind() == cmd {
+                command = true;
+            } else {
+                return None;
+            }
+        }
+        Some(command)
+    }
+
+    pub fn flags_changed(&mut self, flags: u64) -> (Option<KeyEvent>, Verdict) {
+        let pressed = Modifier::pressed(flags);
+        if let Some(rec) = &mut self.recording {
+            for m in &pressed {
+                if !rec.max.contains(m) {
+                    rec.max.push(*m);
+                }
+            }
+            if pressed.is_empty() && !rec.max.is_empty() {
+                let rec = self.recording.take().unwrap();
+                let _ = rec.done.send(Some(Shortcut::modifiers(rec.max)));
+            }
+            return (None, Verdict::Pass);
+        }
+        if self.shortcut.key.is_some() {
+            return (None, Verdict::Pass);
+        }
+        let all_held = self.shortcut.modifiers.iter().all(|m| pressed.contains(m));
+        if !self.held {
+            if let Some(command) = self.matches(&pressed) {
+                self.held = true;
+                return (Some(KeyEvent::TriggerDown { command }), Verdict::Pass);
+            }
+        } else if !all_held {
+            self.held = false;
+            return (Some(KeyEvent::TriggerUp), Verdict::Pass);
+        }
+        (None, Verdict::Pass)
+    }
+
+    pub fn key_down(&mut self, code: u16, flags: u64, repeat: bool) -> (Option<KeyEvent>, Verdict) {
+        let pressed = Modifier::pressed(flags);
+        if self.recording.is_some() {
+            let rec = self.recording.take().unwrap();
+            let result = (code != KEY_ESCAPE || !pressed.is_empty())
+                .then(|| Shortcut::new(pressed, Some(code)));
+            let _ = rec.done.send(result);
+            return (None, Verdict::Swallow);
+        }
+        if self.shortcut.key == Some(code) {
+            if self.held {
+                return (None, Verdict::Swallow); // auto-repeat
+            }
+            if !repeat && let Some(command) = self.matches(&pressed) {
+                self.held = true;
+                return (Some(KeyEvent::TriggerDown { command }), Verdict::Swallow);
+            }
+            return (None, Verdict::Pass);
+        }
+        if code == KEY_ESCAPE {
+            return (Some(KeyEvent::Escape), Verdict::Pass);
+        }
+        if self.held && self.shortcut.key.is_none() {
+            if code == KEY_SPACE {
+                return (Some(KeyEvent::SpaceWhileHeld), Verdict::Swallow);
+            }
+            return (Some(KeyEvent::Interrupted), Verdict::Pass);
+        }
+        (None, Verdict::Pass)
+    }
+
+    pub fn key_up(&mut self, code: u16) -> (Option<KeyEvent>, Verdict) {
+        if self.shortcut.key == Some(code) && self.held {
+            self.held = false;
+            return (Some(KeyEvent::TriggerUp), Verdict::Swallow);
+        }
+        if code == KEY_SPACE && self.held && self.shortcut.key.is_none() {
+            return (None, Verdict::Swallow);
+        }
+        (None, Verdict::Pass)
     }
 }
 
-/// (virtual key code, device-specific flag bit) of a trigger.
-fn trigger_codes(code: u8) -> (i64, u64) {
-    match code {
-        1 => (61, 0x40),        // right option, NX_DEVICERALTKEYMASK
-        2 => (54, 0x10),        // right command, NX_DEVICERCMDKEYMASK
-        3 => (62, 0x2000),      // right control, NX_DEVICERCTLKEYMASK
-        _ => (63, 0x0080_0000), // fn, kCGEventFlagMaskSecondaryFn
-    }
+static TRACKER: Mutex<Option<Tracker>> = Mutex::new(None);
+static LISTENING: AtomicBool = AtomicBool::new(false);
+static ACTIVE_TAP: AtomicBool = AtomicBool::new(false);
+
+fn with_tracker<R>(f: impl FnOnce(&mut Tracker) -> R) -> R {
+    let mut guard = TRACKER.lock().unwrap_or_else(|e| e.into_inner());
+    f(guard.get_or_insert_with(Tracker::default))
 }
 
-const KEY_SPACE: i64 = 49;
-const KEY_ESCAPE: i64 = 53;
-const FLAG_CONTROL: u64 = 0x0004_0000;
+pub fn set_shortcut(s: Shortcut) {
+    with_tracker(|t| t.set_shortcut(s));
+}
+
+/// True once the key listener runs.
+pub fn listening() -> bool {
+    LISTENING.load(Ordering::Acquire)
+}
+
+/// True if the tap can swallow keys (Accessibility granted when it started).
+pub fn can_swallow_keys() -> bool {
+    ACTIVE_TAP.load(Ordering::Acquire)
+}
+
+/// Waits for the next key combination the user presses (for the settings).
+/// `Ok(None)`: Esc was pressed, or nothing within `timeout`.
+pub fn record_shortcut(timeout: std::time::Duration) -> Result<Option<Shortcut>> {
+    if !listening() {
+        return Err(anyhow!(
+            "the key listener is not running: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring"
+        ));
+    }
+    let (tx, rx) = std::sync::mpsc::channel();
+    with_tracker(|t| t.record(tx));
+    let result = rx.recv_timeout(timeout).ok().flatten();
+    with_tracker(|t| t.cancel_recording());
+    Ok(result)
+}
 
 #[cfg(target_os = "macos")]
 pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
@@ -60,7 +219,6 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
         CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType,
         CallbackResult, EventField,
     };
-    use std::sync::atomic::AtomicBool;
 
     unsafe extern "C" {
         fn CGEventTapEnable(tap: *mut std::ffi::c_void, enable: bool);
@@ -71,63 +229,63 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
     std::thread::Builder::new()
         .name("sayglyph-keys".into())
         .spawn(move || {
-            let held = AtomicBool::new(false);
-            let tap = CGEventTap::new(
-                CGEventTapLocation::Session,
-                CGEventTapPlacement::HeadInsertEventTap,
-                CGEventTapOptions::ListenOnly,
-                vec![CGEventType::FlagsChanged, CGEventType::KeyDown],
-                move |_proxy, etype, event| {
-                    match etype {
-                        CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput => {
-                            let port = PORT.load(Ordering::Acquire);
-                            if !port.is_null() {
-                                unsafe { CGEventTapEnable(port, true) };
-                            }
-                        }
-                        CGEventType::FlagsChanged => {
-                            let code = event.get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE);
-                            let (want, bit) = trigger_codes(TRIGGER.load(Ordering::Relaxed));
-                            if code == want {
-                                let flags = event.get_flags().bits();
-                                let down = flags & bit != 0;
-                                if held.swap(down, Ordering::AcqRel) != down {
-                                    let _ = tx.send(if down {
-                                        KeyEvent::TriggerDown { control: flags & FLAG_CONTROL != 0 }
-                                    } else {
-                                        KeyEvent::TriggerUp
-                                    });
+            let make = |option: CGEventTapOptions, tx: Sender<KeyEvent>| {
+                CGEventTap::new(
+                    CGEventTapLocation::Session,
+                    CGEventTapPlacement::HeadInsertEventTap,
+                    option,
+                    vec![CGEventType::FlagsChanged, CGEventType::KeyDown, CGEventType::KeyUp],
+                    move |_proxy, etype, event| {
+                        let code = event.get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE) as u16;
+                        let flags = event.get_flags().bits();
+                        let (ev, verdict) = match etype {
+                            CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput => {
+                                let port = PORT.load(Ordering::Acquire);
+                                if !port.is_null() {
+                                    unsafe { CGEventTapEnable(port, true) };
                                 }
+                                (None, Verdict::Pass)
                             }
-                        }
-                        CGEventType::KeyDown => {
-                            let code = event.get_integer_value_field(EventField::KEYBOARD_EVENT_KEYCODE);
-                            if code == KEY_ESCAPE {
-                                let _ = tx.send(KeyEvent::Escape);
-                            } else if code == KEY_SPACE && held.load(Ordering::Acquire) {
-                                let _ = tx.send(KeyEvent::SpaceWhileHeld);
+                            CGEventType::FlagsChanged => with_tracker(|t| t.flags_changed(flags)),
+                            CGEventType::KeyDown => {
+                                let repeat = event.get_integer_value_field(EventField::KEYBOARD_EVENT_AUTOREPEAT) != 0;
+                                with_tracker(|t| t.key_down(code, flags, repeat))
                             }
+                            CGEventType::KeyUp => with_tracker(|t| t.key_up(code)),
+                            _ => (None, Verdict::Pass),
+                        };
+                        if let Some(ev) = ev {
+                            let _ = tx.send(ev);
                         }
-                        _ => {}
-                    }
-                    CallbackResult::Keep
-                },
-            );
-            let tap = match tap {
-                Ok(t) => t,
-                Err(()) => {
-                    let _ = ready_tx.send(Err(
-                        "keyboard access refused: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring".into(),
-                    ));
-                    return;
-                }
+                        match verdict {
+                            Verdict::Swallow => CallbackResult::Drop,
+                            Verdict::Pass => CallbackResult::Keep,
+                        }
+                    },
+                )
             };
+            // An active tap needs Accessibility; fall back to listening only.
+            let (tap, active) = match make(CGEventTapOptions::Default, tx.clone()) {
+                Ok(t) => (t, true),
+                Err(()) => match make(CGEventTapOptions::ListenOnly, tx) {
+                    Ok(t) => (t, false),
+                    Err(()) => {
+                        let _ = ready_tx.send(Err(
+                            "keyboard access refused: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring".into(),
+                        ));
+                        return;
+                    }
+                },
+            };
+            ACTIVE_TAP.store(active, Ordering::Release);
             PORT.store(tap.mach_port().as_concrete_TypeRef() as *mut _, Ordering::Release);
             let source = tap.mach_port().create_runloop_source(0).expect("run loop source");
             CFRunLoop::get_current().add_source(&source, unsafe { kCFRunLoopCommonModes });
             tap.enable();
+            LISTENING.store(true, Ordering::Release);
             let _ = ready_tx.send(Ok(()));
             CFRunLoop::run_current();
+            LISTENING.store(false, Ordering::Release);
         })?;
     ready_rx
         .recv()
@@ -140,33 +298,192 @@ pub fn spawn_listener(_tx: Sender<KeyEvent>) -> Result<()> {
     Err(anyhow!("global trigger key is only implemented on macOS"))
 }
 
-/// Posts a synthetic trigger press or release (self-test and end-to-end tests).
+/// Posts a synthetic press or release of a shortcut (self-test and live tests).
 #[cfg(target_os = "macos")]
-pub fn post_trigger(key: TriggerKey, down: bool) -> Result<()> {
-    use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation};
+pub fn post_shortcut(s: &Shortcut, down: bool) -> Result<()> {
+    use core_graphics::event::{CGEvent, CGEventFlags, CGEventTapLocation, CGEventType};
     use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
-    let (code, bit) = trigger_codes(encode(key));
-    let src = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
-        .map_err(|_| anyhow!("event source"))?;
-    let ev = CGEvent::new_keyboard_event(src, code as u16, down).map_err(|_| anyhow!("event"))?;
-    ev.set_type(core_graphics::event::CGEventType::FlagsChanged);
-    let base = if key == TriggerKey::Fn {
-        0
-    } else {
-        0x0008_0000 | 0x0010_0000 | 0x0004_0000
+    let post = |code: u16, key_down: bool, flags: u64, flags_changed: bool| -> Result<()> {
+        let src = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
+            .map_err(|_| anyhow!("event source"))?;
+        let ev = CGEvent::new_keyboard_event(src, code, key_down).map_err(|_| anyhow!("event"))?;
+        if flags_changed {
+            ev.set_type(CGEventType::FlagsChanged);
+        }
+        ev.set_flags(CGEventFlags::from_bits_retain(flags | 0x100));
+        ev.post(CGEventTapLocation::HID);
+        std::thread::sleep(std::time::Duration::from_millis(15));
+        Ok(())
     };
-    let flags = if down {
-        let generic = match key {
-            TriggerKey::Fn => 0,
-            TriggerKey::RightOption => 0x0008_0000,
-            TriggerKey::RightCommand => 0x0010_0000,
-            TriggerKey::RightControl => 0x0004_0000,
-        };
-        bit | generic | 0x100
-    } else {
-        0x100 & !base
+    let bits = |ms: &[Modifier]| {
+        ms.iter()
+            .fold(0u64, |acc, m| acc | m.device_bit() | m.kind().flag())
     };
-    ev.set_flags(CGEventFlags::from_bits_retain(flags));
-    ev.post(CGEventTapLocation::HID);
+    let mods = &s.modifiers;
+    if down {
+        for i in 0..mods.len() {
+            post(mods[i].keycode(), true, bits(&mods[..=i]), true)?;
+        }
+        if let Some(k) = s.key {
+            post(k, true, bits(mods), false)?;
+        }
+    } else {
+        if let Some(k) = s.key {
+            post(k, false, bits(mods), false)?;
+        }
+        for i in (0..mods.len()).rev() {
+            post(mods[i].keycode(), false, bits(&mods[..i]), true)?;
+        }
+    }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shortcut::Kind;
+
+    fn flags(ms: &[Modifier]) -> u64 {
+        ms.iter()
+            .fold(0, |a, m| a | m.device_bit() | m.kind().flag())
+    }
+
+    #[test]
+    fn fn_hold_and_release() {
+        let mut t = Tracker::new("fn".parse().unwrap());
+        assert_eq!(
+            t.flags_changed(flags(&[Modifier::Fn])).0,
+            Some(KeyEvent::TriggerDown { command: false })
+        );
+        assert_eq!(t.flags_changed(0).0, Some(KeyEvent::TriggerUp));
+    }
+
+    #[test]
+    fn command_mode_with_control() {
+        let mut t = Tracker::new("fn".parse().unwrap());
+        let f = flags(&[Modifier::Fn, Modifier::LeftControl]);
+        assert_eq!(
+            t.flags_changed(f).0,
+            Some(KeyEvent::TriggerDown { command: true })
+        );
+    }
+
+    #[test]
+    fn other_modifiers_do_not_trigger() {
+        let mut t = Tracker::new("right-opt".parse().unwrap());
+        assert_eq!(t.flags_changed(flags(&[Modifier::LeftOption])).0, None);
+        assert_eq!(
+            t.flags_changed(flags(&[Modifier::RightOption, Modifier::LeftCommand]))
+                .0,
+            None
+        );
+    }
+
+    #[test]
+    fn two_modifiers_need_both() {
+        let mut t = Tracker::new("ctrl+opt".parse().unwrap());
+        assert_eq!(t.flags_changed(flags(&[Modifier::LeftControl])).0, None);
+        let both = flags(&[Modifier::LeftControl, Modifier::LeftOption]);
+        assert_eq!(
+            t.flags_changed(both).0,
+            Some(KeyEvent::TriggerDown { command: false })
+        );
+        assert_eq!(
+            t.flags_changed(flags(&[Modifier::LeftOption])).0,
+            Some(KeyEvent::TriggerUp)
+        );
+    }
+
+    #[test]
+    fn space_switches_to_hands_free_and_is_swallowed() {
+        let mut t = Tracker::new("fn".parse().unwrap());
+        t.flags_changed(flags(&[Modifier::Fn]));
+        assert_eq!(
+            t.key_down(KEY_SPACE, flags(&[Modifier::Fn]), false),
+            (Some(KeyEvent::SpaceWhileHeld), Verdict::Swallow)
+        );
+        assert_eq!(t.key_up(KEY_SPACE).1, Verdict::Swallow);
+    }
+
+    #[test]
+    fn other_key_while_holding_fn_interrupts() {
+        let mut t = Tracker::new("fn".parse().unwrap());
+        t.flags_changed(flags(&[Modifier::Fn]));
+        // fn+↑ (page up) is a system shortcut: dictation is dropped, the key passes.
+        assert_eq!(
+            t.key_down(126, flags(&[Modifier::Fn]), false),
+            (Some(KeyEvent::Interrupted), Verdict::Pass)
+        );
+    }
+
+    #[test]
+    fn key_shortcut_is_swallowed_including_repeat() {
+        let mut t = Tracker::new("ctrl+shift+space".parse().unwrap());
+        let f = flags(&[Modifier::LeftControl, Modifier::LeftShift]);
+        assert_eq!(t.flags_changed(f).0, None);
+        assert_eq!(
+            t.key_down(KEY_SPACE, f, false),
+            (
+                Some(KeyEvent::TriggerDown { command: false }),
+                Verdict::Swallow
+            )
+        );
+        assert_eq!(t.key_down(KEY_SPACE, f, true), (None, Verdict::Swallow));
+        assert_eq!(
+            t.key_up(KEY_SPACE),
+            (Some(KeyEvent::TriggerUp), Verdict::Swallow)
+        );
+        // Space without the modifiers is just a space.
+        assert_eq!(t.key_down(KEY_SPACE, 0, false), (None, Verdict::Pass));
+        // With the command-mode modifier (⌥ here, since ⌃ is taken).
+        let fc = f | flags(&[Modifier::LeftOption]);
+        assert_eq!(
+            t.key_down(KEY_SPACE, fc, false).0,
+            Some(KeyEvent::TriggerDown { command: true })
+        );
+        assert_eq!(
+            "ctrl+shift+space"
+                .parse::<Shortcut>()
+                .unwrap()
+                .command_modifier(),
+            Kind::Option
+        );
+    }
+
+    #[test]
+    fn escape_cancels_and_passes() {
+        let mut t = Tracker::new("fn".parse().unwrap());
+        assert_eq!(
+            t.key_down(KEY_ESCAPE, 0, false),
+            (Some(KeyEvent::Escape), Verdict::Pass)
+        );
+    }
+
+    #[test]
+    fn recording_captures_modifier_only_and_key_combos() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut t = Tracker::new(Shortcut::default());
+        t.record(tx.clone());
+        t.flags_changed(flags(&[Modifier::LeftControl]));
+        // While recording, the trigger does not fire.
+        assert_eq!(
+            t.flags_changed(flags(&[Modifier::LeftControl, Modifier::RightOption]))
+                .0,
+            None
+        );
+        t.flags_changed(flags(&[Modifier::RightOption]));
+        t.flags_changed(0);
+        assert_eq!(rx.recv().unwrap().unwrap().spec(), "ctrl+right-opt");
+
+        t.record(tx.clone());
+        assert_eq!(
+            t.key_down(96, flags(&[Modifier::LeftOption]), false).1,
+            Verdict::Swallow
+        );
+        assert_eq!(rx.recv().unwrap().unwrap().spec(), "opt+f5");
+
+        t.record(tx);
+        t.key_down(KEY_ESCAPE, 0, false);
+        assert_eq!(rx.recv().unwrap(), None);
+    }
 }

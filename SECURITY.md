@@ -18,7 +18,7 @@ The full threat model – assets, trust boundaries, STRIDE table with file refer
 | Audio or text leaves the Mac | No server, no telemetry; the only network use is model download (pinned, hash-checked) and an optional loopback-only LLM server |
 | Stolen disk or backup | History encrypted with SQLCipher, random key in the login keychain; folder 0700, files 0600 |
 | Text typed into a password field or the lock screen | Insertion is refused for secure text fields, a locked screen and foreign secure input |
-| Keystroke logging | Listen-only event tap that evaluates the trigger key, Esc and Space only; nothing is stored |
+| Keystroke logging | Event tap that evaluates the shortcut, Esc and Space only and holds back nothing but the shortcut's own key; nothing is stored |
 | Clipboard managers keep dictations | Transient and concealed pasteboard markers; previous clipboard restored |
 | Tampered model | Pinned revision, size and SHA-256 checked before use |
 | Prompt injection via dictated text | The model has no tools; faithfulness and language guards fall back to rule-based clean-up |

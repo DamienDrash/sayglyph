@@ -1,6 +1,7 @@
 // Invented sample data for the browser preview (`npm run preview:mock`).
 // Every name, address and text here is fictional.
 
+import { presets, viewOf } from "./shortcuts";
 import type {
   AppInfo,
   Category,
@@ -37,7 +38,7 @@ const dayKey = (d: Date) =>
 // ------------------------------------------------------------------ settings
 
 export const settings: Settings = {
-  trigger: "fn",
+  trigger: viewOf(params.get("trigger") === "combo" ? presets[5].shortcut : presets[0].shortcut).shortcut,
   hands_free_double_tap: true,
   command_mode: true,
   min_press_ms: 300,
@@ -66,6 +67,9 @@ export const view: SettingsView = {
   locked: managed ? ["history_retention_days", "context_from_selection"] : [],
   organization: managed ? "Northwind Studio" : null,
   audit_forced: managed,
+  get shortcut() {
+    return viewOf(settings.trigger);
+  },
 };
 
 export const info: AppInfo = {

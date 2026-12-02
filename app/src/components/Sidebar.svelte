@@ -60,7 +60,8 @@
     leadTop = top < tabTop;
     tabTop = top;
     tabBottom = r.bottom - b.bottom;
-    tabLeft = b.left - r.left;
+    // Distance from the start edge: left, or right in right-to-left languages.
+    tabLeft = getComputedStyle(root).direction === "rtl" ? r.right - b.right : b.left - r.left;
     if (!tabReady) requestAnimationFrame(() => (tabReady = true));
   }
 
@@ -146,7 +147,7 @@
       aria-hidden="true"
       style:top={`${tabTop}px`}
       style:bottom={`${tabBottom}px`}
-      style:left={`${tabLeft}px`}
+      style:inset-inline-start={`${tabLeft}px`}
     ></div>
   {/if}
 
@@ -291,7 +292,7 @@
   /* ---------------------------------------------------------- liquid tab */
   .liquid {
     position: absolute;
-    right: 6px;
+    inset-inline-end: 6px;
     background: var(--pill);
     border-radius: 999px 0 0 999px;
     z-index: 0;
@@ -302,26 +303,26 @@
     transition:
       top var(--t-base) var(--ease-out),
       bottom calc(var(--t-base) + 90ms) var(--ease-out),
-      left var(--t-slow) var(--ease-out);
+      inset-inline-start var(--t-slow) var(--ease-out);
   }
   .liquid.ready.lead-top {
     transition:
       top calc(var(--t-base) - 40ms) var(--ease-out),
       bottom calc(var(--t-base) + 90ms) var(--ease-out),
-      left var(--t-slow) var(--ease-out);
+      inset-inline-start var(--t-slow) var(--ease-out);
   }
   .liquid.ready:not(.lead-top) {
     transition:
       top calc(var(--t-base) + 90ms) var(--ease-out),
       bottom calc(var(--t-base) - 40ms) var(--ease-out),
-      left var(--t-slow) var(--ease-out);
+      inset-inline-start var(--t-slow) var(--ease-out);
   }
   /* Concave inverted corners where the pill joins the rail. */
   .liquid::before,
   .liquid::after {
     content: "";
     position: absolute;
-    right: 56px;
+    inset-inline-end: 56px;
     width: 20px;
     height: 20px;
   }
@@ -333,8 +334,18 @@
     bottom: -20px;
     background: radial-gradient(circle at 0 100%, transparent 19.5px, var(--pill) 20px);
   }
+  /* Right to left: the rail is on the left, so the pill opens the other way. */
+  :global([dir="rtl"]) .liquid {
+    border-radius: 0 999px 999px 0;
+  }
+  :global([dir="rtl"]) .liquid::before {
+    background: radial-gradient(circle at 100% 0, transparent 19.5px, var(--pill) 20px);
+  }
+  :global([dir="rtl"]) .liquid::after {
+    background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--pill) 20px);
+  }
   .collapsed .liquid {
-    right: auto;
+    inset-inline-end: auto;
     width: 44px;
     border-radius: 50%;
   }
@@ -344,8 +355,8 @@
   /* Collapsed: white circle with a small dot to its left. */
   .collapsed .liquid::before {
     top: 50%;
-    right: auto;
-    left: -9px;
+    inset-inline-end: auto;
+    inset-inline-start: -9px;
     width: 5px;
     height: 5px;
     border-radius: 50%;
@@ -540,7 +551,7 @@
   .text {
     flex: 1;
     min-width: 0;
-    text-align: left;
+    text-align: start;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -561,7 +572,7 @@
   .count.dotonly {
     position: absolute;
     top: 8px;
-    right: 8px;
+    inset-inline-end: 8px;
     min-width: 8px;
     width: 8px;
     height: 8px;
@@ -571,7 +582,7 @@
   /* ---------------------------------------------------------- tooltips */
   .tip {
     position: absolute;
-    left: calc(100% + 14px);
+    inset-inline-start: calc(100% + 14px);
     top: 50%;
     transform: translate(-4px, -50%);
     display: inline-flex;
@@ -600,8 +611,8 @@
     transform: translate(0, -50%);
   }
   .sidebar:not(.collapsed) .collapse > .tip {
-    left: auto;
-    right: 0;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
     top: calc(100% + 8px);
     transform: translateY(-4px);
   }
@@ -619,7 +630,7 @@
   }
   .progress-card {
     padding: 14px;
-    margin-right: 6px;
+    margin-inline-end: 6px;
     border-radius: 20px;
     background: var(--glass-item);
     border: 1px solid var(--glass-item-border);
@@ -782,6 +793,6 @@
   }
   /* Rail tooltips open to the left (the rail is the right edge of the sidebar). */
   .rbtn > .tip {
-    left: calc(100% + 12px);
+    inset-inline-start: calc(100% + 12px);
   }
 </style>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcut-presets"
+description = "Enables the shortcut_presets command without any pre-configured scope."
+commands.allow = ["shortcut_presets"]
+
+[[permission]]
+identifier = "deny-shortcut-presets"
+description = "Denies the shortcut_presets command without any pre-configured scope."
+commands.deny = ["shortcut_presets"]

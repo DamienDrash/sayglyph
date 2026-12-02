@@ -7,17 +7,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::paths;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum TriggerKey {
-    /// Fn / Globe key.
-    #[default]
-    Fn,
-    RightOption,
-    RightCommand,
-    RightControl,
-}
+pub use crate::shortcut::Shortcut;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -109,10 +99,16 @@ impl Default for LlmProvider {
     }
 }
 
+/// Languages of the app's own interface (app/src/locales): the ten most
+/// spoken languages, plus German and Bulgarian.
+pub const UI_LANGUAGES: [&str; 12] = [
+    "en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "de", "bg",
+];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    pub trigger: TriggerKey,
+    pub trigger: Shortcut,
     /// Double-tap the trigger to dictate hands-free until the next tap.
     pub hands_free_double_tap: bool,
     /// Trigger + Control starts command mode (edit selected text by voice).
@@ -139,7 +135,7 @@ pub struct Settings {
     /// Opt-in: read the selected text of the focused app for command mode.
     pub context_from_selection: bool,
     pub launch_at_login: bool,
-    /// UI language: "system", "en" or "de".
+    /// "system" or one of [`UI_LANGUAGES`].
     pub ui_language: String,
     pub onboarding_done: bool,
 }
@@ -158,7 +154,7 @@ impl Default for Settings {
             })
             .collect();
         Self {
-            trigger: TriggerKey::Fn,
+            trigger: Shortcut::default(),
             hands_free_double_tap: true,
             command_mode: true,
             min_press_ms: 300,
@@ -218,6 +214,11 @@ impl Settings {
     /// Checks values a UI or a hand-edited file could get wrong.
     pub fn validate(&self) -> Result<()> {
         anyhow::ensure!(
+            self.ui_language == "system" || UI_LANGUAGES.contains(&self.ui_language.as_str()),
+            "unknown UI language {}",
+            self.ui_language
+        );
+        anyhow::ensure!(
             self.language == "auto" || crate::lang::is_known(&self.language),
             "unknown language {}",
             self.language
@@ -237,6 +238,9 @@ impl Settings {
         if let LlmProvider::LocalEndpoint { url, .. } = &self.llm {
             crate::llm::check_loopback(url)?;
         }
+        self.trigger
+            .check()
+            .map_err(|c| anyhow::anyhow!("shortcut {}: {c}", self.trigger))?;
         Ok(())
     }
 }
@@ -254,10 +258,26 @@ mod tests {
     }
 
     #[test]
+    fn ui_language_must_be_known() {
+        for code in UI_LANGUAGES.iter().chain(&["system"]) {
+            let s = Settings {
+                ui_language: code.to_string(),
+                ..Settings::default()
+            };
+            s.validate().unwrap();
+        }
+        let s = Settings {
+            ui_language: "../../etc".into(),
+            ..Settings::default()
+        };
+        assert!(s.validate().is_err());
+    }
+
+    #[test]
     fn missing_fields_take_defaults() {
         let s: Settings = serde_json::from_str(r#"{"language":"de"}"#).unwrap();
         assert_eq!(s.language, "de");
-        assert_eq!(s.trigger, TriggerKey::Fn);
+        assert_eq!(s.trigger, Shortcut::default());
         assert_eq!(s.style_for(Category::Code), Style::Verbatim);
     }
 

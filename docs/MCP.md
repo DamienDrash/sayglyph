@@ -37,7 +37,7 @@ Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempote
 
 | Not offered | Why |
 |---|---|
-| Start the microphone or listen | Only you start a recording, with the trigger key. An assistant must never be able to listen in. |
+| Start the microphone or listen | Only you start a recording, with your shortcut. An assistant must never be able to listen in. |
 | Type or paste into other apps | Insertion stays tied to your key press. |
 | Change settings, models or permissions | Configuration belongs to you or your organisation's policy. |
 | Delete the history or reset | Destructive actions stay in the app and the command line. |

@@ -1,0 +1,826 @@
+{
+  "app": {
+    "starting": "Iniciando o Sayglyph",
+    "startFailed": "Não foi possível iniciar o Sayglyph",
+    "skipToContent": "Ir para o conteúdo"
+  },
+  "common": {
+    "actions": "Ações",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "copied": "Copiado",
+    "copy": "Copiar",
+    "delete": "Apagar",
+    "done": "OK",
+    "edit": "Editar",
+    "export": "Exportar",
+    "import": "Importar",
+    "loading": "Carregando …",
+    "managed": "Gerenciado pela sua organização",
+    "no": "Não",
+    "optional": "opcional",
+    "save": "Salvar",
+    "showTable": "Mostrar como tabela",
+    "working": "Um momento …",
+    "yes": "Sim"
+  },
+  "toast": {
+    "dismiss": "Dispensar",
+    "error": "Erro:",
+    "warning": "Observação:"
+  },
+  "time": {
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min"
+  },
+  "nav": {
+    "home": "Início",
+    "history": "Histórico",
+    "dictionary": "Dicionário",
+    "snippets": "Trechos",
+    "styles": "Estilos",
+    "models": "Modelos",
+    "settings": "Ajustes",
+    "help": "Ajuda",
+    "label": "Navegação principal",
+    "railLabel": "Ações desta tela",
+    "collapse": "Recolher barra lateral",
+    "expand": "Expandir barra lateral",
+    "search": "Buscar no histórico",
+    "searchPlaceholder": "Buscar ditados",
+    "needsYou": "Requer sua atenção",
+    "today": "Hoje",
+    "todayWords": {
+      "one": "{count} palavra",
+      "many": "{count} palavras",
+      "other": "{count} palavras"
+    },
+    "todayAria": {
+      "one": "Hoje: {count} palavra",
+      "many": "Hoje: {count} palavras",
+      "other": "Hoje: {count} palavras"
+    },
+    "ofAverage": "da média",
+    "pasteLast": "Colar último ditado",
+    "localOnly": "Tudo fica neste Mac. Sem conta, sem nuvem."
+  },
+  "phase": {
+    "ready": "Pronto",
+    "listening": "Ouvindo",
+    "handsFree": "Ouvindo · mãos livres",
+    "command": "Modo de comando",
+    "transcribing": "Transcrevendo",
+    "loading": "Carregando",
+    "unavailable": "Indisponível"
+  },
+  "mode": {
+    "dictate": "Ditado",
+    "command": "Comando"
+  },
+  "needs": {
+    "microphone": {
+      "short": "Precisa do microfone",
+      "title": "Acesso ao microfone",
+      "text": "O Sayglyph ainda não consegue ouvir você.",
+      "action": "Permitir microfone"
+    },
+    "input_monitoring": {
+      "short": "Precisa de monitoração de entrada",
+      "title": "Monitoração de Entrada",
+      "text": "Necessária para perceber quando você segura {key}.",
+      "action": "Permitir monitoração de entrada"
+    },
+    "accessibility": {
+      "short": "Precisa de acessibilidade",
+      "title": "Acessibilidade",
+      "text": "Necessária para inserir o texto no app em que você está digitando.",
+      "action": "Permitir acessibilidade"
+    },
+    "speech": {
+      "short": "Precisa de um modelo de fala",
+      "title": "Modelo de fala ausente",
+      "text": "Baixe um modelo de fala para começar a ditar.",
+      "action": "Obter um modelo de fala"
+    },
+    "cleanup": {
+      "short": "Precisa de um modelo de revisão",
+      "title": "Modelo de revisão ausente",
+      "text": "A revisão completa está ativada, mas o modelo dela ainda não está neste Mac.",
+      "action": "Obter o modelo de revisão"
+    }
+  },
+  "home": {
+    "title": "Sua voz, neste Mac",
+    "subToday": {
+      "one": "{words} palavras hoje · {dictations} ditado",
+      "many": "{words} palavras hoje · {dictations} ditados",
+      "other": "{words} palavras hoje · {dictations} ditados"
+    },
+    "subStreak": {
+      "one": "Sequência de {count} dia",
+      "many": "Sequência de {count} dias",
+      "other": "Sequência de {count} dias"
+    },
+    "handsFree": "Ditar com as mãos livres",
+    "stop": "Parar e inserir",
+    "commandNow": "Editar texto selecionado por voz",
+    "unavailable": "O ditado está indisponível.",
+    "needsTitle": "Falta isto para você poder ditar",
+    "wordsToday": "Palavras hoje",
+    "vsAverage": "Comparado com a sua média de {avg} palavras por dia nas últimas quatro semanas.",
+    "kpi": {
+      "week": "Palavras nesta semana",
+      "total": "Palavras no total",
+      "wpm": "Palavras por minuto",
+      "saved": "Tempo poupado em relação a digitar",
+      "streak": "Sequência atual",
+      "latency": "Tempo mediano até o texto"
+    },
+    "days": {
+      "one": "{count} dia",
+      "many": "{count} dias",
+      "other": "{count} dias"
+    },
+    "best": {
+      "one": "recorde {count}",
+      "many": "recorde {count}",
+      "other": "recorde {count}"
+    },
+    "howTitle": "Como ditar",
+    "howLabel": "Em qualquer lugar onde você digita",
+    "hold": "manter",
+    "or": "ou",
+    "howDictate": "Mantenha pressionada, fale, solte – o texto aparece onde está o cursor.",
+    "howHandsFree": "Mãos livres: dite sem segurar; pressione {key} de novo para parar.",
+    "howCommand": "Modo de comando: selecione um texto e diga como alterá-lo.",
+    "howCancel": "Cancelar o ditado atual.",
+    "howTip": "Diga “novo parágrafo”, corrija-se no meio da frase (“às três, não, às quatro”) – a revisão cuida disso.",
+    "off": "desativado nos Ajustes",
+    "lineEyebrow": "Últimas 12 semanas",
+    "lineTitle": "Palavras por dia",
+    "lineDesc": "As barras são dias, a linha brilhante é a média de 7 dias e a linha tracejada é a média geral.",
+    "wordsCount": {
+      "one": "{count} palavra",
+      "many": "{count} palavras",
+      "other": "{count} palavras"
+    },
+    "dictationsCount": {
+      "one": "{count} ditado",
+      "many": "{count} ditados",
+      "other": "{count} ditados"
+    },
+    "stat": {
+      "total": "Palavras em 12 semanas",
+      "totalSub": {
+        "one": "em {count} dia ativo",
+        "many": "em {count} dias ativos",
+        "other": "em {count} dias ativos"
+      },
+      "best": "Melhor dia",
+      "perActive": "Por dia ativo",
+      "perActiveSub": "palavras em média"
+    },
+    "heatEyebrow": "Ritmo",
+    "heatTitle": "Quando você dita",
+    "heatDesc": "Um quadrado por dia; maior e mais claro significa mais palavras.",
+    "less": "menos",
+    "more": "mais",
+    "colDay": "Dia",
+    "colWords": "Palavras",
+    "appsTitle": "Apps principais",
+    "appsLabel": "Desde o início",
+    "appsEmpty": "Os apps em que você mais dita aparecem aqui.",
+    "recentTitle": "Ditados recentes",
+    "allHistory": "Todo o histórico",
+    "recentEmpty": "Nada ditado ainda. Segure {key} em qualquer campo de texto e fale.",
+    "historyOff": "O histórico está desativado, então os ditados recentes não são guardados.",
+    "how": {
+      "dictate": {
+        "title": "Ditar",
+        "text": "Mantenha pressionada, fale, solte – o texto aparece no cursor."
+      },
+      "handsFree": {
+        "title": "Mãos livres",
+        "text": "Dite sem segurar; {key} de novo para parar."
+      },
+      "command": {
+        "title": "Modo de comando",
+        "text": "Selecione um texto e diga como alterá-lo."
+      },
+      "cancel": {
+        "title": "Cancelar",
+        "text": "Para o ditado atual sem inserir nada."
+      }
+    },
+    "rolling": "Média de 7 dias: {avg}"
+  },
+  "history": {
+    "title": "Histórico",
+    "count": {
+      "one": "{count} ditado",
+      "many": "{count} ditados",
+      "other": "{count} ditados"
+    },
+    "kept": {
+      "one": "guardado por {count} dia",
+      "many": "guardado por {count} dias",
+      "other": "guardado por {count} dias"
+    },
+    "keptForever": "guardado até você apagar",
+    "change": "alterar nos Ajustes",
+    "offShort": "o histórico está desativado",
+    "export": "Exportar JSON",
+    "exported": {
+      "one": "{count} ditado exportado.",
+      "many": "{count} ditados exportados.",
+      "other": "{count} ditados exportados."
+    },
+    "clear": "Apagar tudo",
+    "clearTitle": "Apagar todo o histórico?",
+    "clearText": {
+      "one": "Isto apaga {count} ditado deste Mac. Não é possível desfazer.",
+      "many": "Isto apaga todos os {count} ditados deste Mac. Não é possível desfazer.",
+      "other": "Isto apaga todos os {count} ditados deste Mac. Não é possível desfazer."
+    },
+    "clearConfirm": "Apagar histórico",
+    "cleared": {
+      "one": "{count} ditado apagado.",
+      "many": "{count} ditados apagados.",
+      "other": "{count} ditados apagados."
+    },
+    "search": "Buscar no histórico",
+    "searchPlaceholder": "Buscar texto ou app",
+    "colTime": "Hora",
+    "colApp": "App",
+    "colMode": "Modo",
+    "colWords": "Palavras",
+    "colText": "Texto",
+    "unknownApp": "App desconhecido",
+    "openEntry": "Abrir o ditado de {time}",
+    "loadMore": {
+      "one": "Mostrar mais {count}",
+      "many": "Mostrar mais {count}",
+      "other": "Mostrar mais {count}"
+    },
+    "emptyTitle": "Nenhum ditado ainda",
+    "emptyText": "Segure {key} em qualquer campo de texto e fale. Seus ditados vão aparecer aqui.",
+    "noMatchTitle": "Nada encontrado",
+    "noMatchText": "Nenhum ditado contém “{query}”.",
+    "offTitle": "O histórico está desativado",
+    "offText": "Os ditados não são guardados. Ative o histórico para buscar, copiar e reutilizar o que você disse.",
+    "turnOn": "Ativar histórico",
+    "detailTitle": "Ditado",
+    "textVersion": "Versão do texto",
+    "final": "Texto final",
+    "showOriginal": "Mostrar original",
+    "styleUsed": "Categoria e estilo",
+    "language": "Idioma",
+    "audio": "Duração do áudio",
+    "stt": "Fala para texto",
+    "llm": "Revisão",
+    "noLlm": "não usada",
+    "inserted": "Inserido",
+    "deleted": "Ditado apagado.",
+    "addWordTitle": "Adicionar uma palavra ao dicionário",
+    "addWordHint": "Selecione uma palavra no texto acima para preenchê-la ou digite-a. “Ouvido como” é a forma como ela foi reconhecida errado."
+  },
+  "dictionary": {
+    "title": "Dicionário",
+    "lead": "Nomes, termos e grafias que o Sayglyph deve conhecer. Eles ajudam no reconhecimento, e “ouvido como” corrige palavras que ele sempre erra.",
+    "addTitle": "Adicionar uma palavra",
+    "example": "sei glifi → Sayglyph",
+    "term": "Palavra ou nome",
+    "termPlaceholder": "ex.: Kubernetes",
+    "heardAs": "Ouvido como",
+    "heardAsPlaceholder": "ex.: cuber netes",
+    "add": "Adicionar palavra",
+    "how": "As palavras são passadas ao modelo de fala como dicas e substituídas após o reconhecimento. Nada sai deste Mac.",
+    "added": "“{term}” adicionada.",
+    "removed": "“{term}” removida.",
+    "removeAria": "Remover {term}",
+    "imported": {
+      "one": "{count} palavra importada.",
+      "many": "{count} palavras importadas.",
+      "other": "{count} palavras importadas."
+    },
+    "exported": {
+      "one": "{count} palavra exportada.",
+      "many": "{count} palavras exportadas.",
+      "other": "{count} palavras exportadas."
+    },
+    "emptyTitle": "Seu dicionário está vazio",
+    "emptyText": "Adicione nomes de pessoas, produtos ou termos técnicos fáceis de ouvir errado.",
+    "listTitle": "Palavras",
+    "filter": "Filtrar palavras",
+    "added_on": "Adicionada",
+    "spellingOnly": "só grafia"
+  },
+  "snippets": {
+    "title": "Trechos",
+    "lead": "Diga uma palavra-chave curta e o Sayglyph insere o texto completo – endereços, links, despedidas ou modelos.",
+    "addTitle": "Novo trecho",
+    "editTitle": "Editar trecho",
+    "example": "“meu endereço” → endereço completo",
+    "cue": "Palavra-chave (o que você diz)",
+    "cuePlaceholder": "ex.: meu endereço",
+    "cueHint": "Diga a palavra-chave sozinha, como um ditado. Uma palavra-chave que já existe é substituída.",
+    "replaces": "Já existe um trecho com esta palavra-chave – salvar substitui o texto dele.",
+    "text": "Texto a inserir",
+    "textPlaceholder": "O texto que o Sayglyph insere, incluindo quebras de linha",
+    "add": "Adicionar trecho",
+    "replace": "Substituir trecho",
+    "saveChanges": "Salvar alterações",
+    "saved": "“{cue}” salvo.",
+    "removed": "“{cue}” removido.",
+    "editAria": "Editar {cue}",
+    "removeAria": "Remover {cue}",
+    "imported": {
+      "one": "{count} trecho importado.",
+      "many": "{count} trechos importados.",
+      "other": "{count} trechos importados."
+    },
+    "exported": {
+      "one": "{count} trecho exportado.",
+      "many": "{count} trechos exportados.",
+      "other": "{count} trechos exportados."
+    },
+    "emptyTitle": "Nenhum trecho ainda",
+    "emptyText": "Adicione textos que você digita repetidamente e depois é só dizer a palavra-chave.",
+    "listTitle": "Trechos",
+    "uses": {
+      "one": "usado {count} vez",
+      "many": "usado {count} vezes",
+      "other": "usado {count} vezes"
+    },
+    "totalUses": {
+      "one": "{count} uso no total",
+      "many": "{count} usos no total",
+      "other": "{count} usos no total"
+    }
+  },
+  "category": {
+    "personal": "Mensagens pessoais",
+    "work": "Chat de trabalho",
+    "email": "E-mail",
+    "code": "Código e terminal",
+    "other": "Todo o resto",
+    "personalHint": "Mensagens, notas",
+    "workHint": "Slack, Teams, tickets",
+    "emailHint": "Mail, Outlook",
+    "codeHint": "Editores, terminais",
+    "otherHint": "Navegadores e outros apps"
+  },
+  "style": {
+    "formal": {
+      "name": "Formal",
+      "example": "Olá, Ana, obrigado pela atualização. Envio os números até sexta-feira."
+    },
+    "casual": {
+      "name": "Descontraído",
+      "example": "Oi, Ana, valeu pela atualização! Mando os números até sexta."
+    },
+    "very_casual": {
+      "name": "Bem informal",
+      "example": "oi ana valeu pela atualização números até sexta"
+    },
+    "excited": {
+      "name": "Animado",
+      "example": "Oi, Ana, muito obrigado pela atualização! Mando os números até sexta!"
+    },
+    "verbatim": {
+      "name": "Literal",
+      "example": "hã oi Ana então valeu pela atualização eu é mando os números até sexta"
+    }
+  },
+  "cleanup": {
+    "none": {
+      "name": "Nenhuma",
+      "text": "Exatamente o que o modelo de fala ouviu. O mais rápido; hesitações e recomeços ficam no texto."
+    },
+    "light": {
+      "name": "Leve",
+      "text": "Só regras: remove hesitações, corrige pontuação e maiúsculas, aplica dicionário e trechos. Sem modelo de linguagem."
+    },
+    "full": {
+      "name": "Completa",
+      "text": "Um modelo de linguagem local remove hesitações, aplica autocorreções e escreve no estilo do app."
+    }
+  },
+  "styles": {
+    "title": "Estilos",
+    "lead": "A forma como suas palavras são escritas depende de onde você dita: formal no e-mail, descontraída nos chats, exata no código.",
+    "byCategory": "Estilo por categoria",
+    "example": "Exemplo",
+    "cleanupTitle": "Revisão",
+    "usesModel": "Usa {model}",
+    "changeModel": "alterar modelo",
+    "tryTitle": "Experimente",
+    "tryLabel": "Área de teste",
+    "trySample": "Texto a revisar",
+    "tryPlaceholder": "Digite ou cole texto bruto, ex.: “então hã vamos nos ver às três não às quatro”",
+    "tryStyle": "Estilo",
+    "tryButton": "Revisar",
+    "cleaning": "Revisando …",
+    "perApp": "Apps e suas categorias",
+    "perAppLabel": "Apps abertos",
+    "perAppText": "O Sayglyph escolhe a categoria pelo app em que você dita. Altere-a para um app aqui.",
+    "noApps": "Nenhum app encontrado. Abra os apps em que você dita e atualize.",
+    "colApp": "App",
+    "colCategory": "Categoria",
+    "colStyle": "Estilo",
+    "categoryFor": "Categoria de {app}",
+    "reset": "Redefinir",
+    "custom": "Personalizado",
+    "refreshApps": "Atualizar lista de apps"
+  },
+  "models": {
+    "title": "Modelos",
+    "lead": "Tudo roda neste Mac. Os modelos são baixados uma vez de uma fonte fixada e verificados com SHA-256",
+    "onDisk": "{size} no disco",
+    "refresh": "Atualizar",
+    "kind": {
+      "speech": {
+        "title": "Reconhecimento de fala",
+        "text": "Transforma sua voz em texto (whisper.cpp com Metal).",
+        "short": "Fala"
+      },
+      "language": {
+        "title": "Revisão",
+        "text": "Um pequeno modelo de linguagem que remove hesitações, aplica correções e define o tom.",
+        "short": "Revisão"
+      },
+      "vad": {
+        "title": "Detecção de voz",
+        "text": "Encontra os trechos em que você fala, para que o silêncio nunca seja transcrito.",
+        "short": "Detecção de voz"
+      }
+    },
+    "recommended": "Recomendado",
+    "installed": "Instalado",
+    "inUse": "Em uso",
+    "inUseCannotRemove": "Escolha outro modelo primeiro",
+    "size": "Tamanho",
+    "licence": "Licença",
+    "source": "Origem",
+    "use": "Usar",
+    "download": "Baixar",
+    "downloading": "Baixando {name}",
+    "downloaded": "{name} está pronto.",
+    "downloadFailed": "Não foi possível baixar {name}: {error}",
+    "remove": "Remover",
+    "removeTitle": "Remover o modelo?",
+    "removeText": "{name} será apagado deste Mac, liberando {size}. Você pode baixá-lo de novo a qualquer momento.",
+    "removed": "{name} removido.",
+    "notAllowed": "Não permitido pela sua organização",
+    "provider": {
+      "title": "Onde a revisão roda",
+      "builtin": "Integrado",
+      "local": "Servidor local (Ollama, LM Studio)",
+      "builtinText": "O próprio Sayglyph roda o modelo de revisão. Não é preciso instalar mais nada.",
+      "localText": "Use um modelo que você já roda neste Mac. Só são permitidos endereços deste Mac (localhost, 127.0.0.1, ::1).",
+      "url": "Endereço do servidor",
+      "model": "Nome do modelo"
+    },
+    "serverSaved": "A revisão agora usa seu servidor local.",
+    "footer": "As fontes são repositórios do Hugging Face em uma revisão fixa. Um download cujo SHA-256 não confere é descartado.",
+    "notInstalled": "Não instalado"
+  },
+  "overlayPos": {
+    "bottom": "Embaixo",
+    "top": "Em cima",
+    "hidden": "Oculto"
+  },
+  "insert": {
+    "paste": "Colar",
+    "type": "Digitar"
+  },
+  "permission": {
+    "microphone": {
+      "name": "Microfone",
+      "why": "Para ouvir você enquanto mantém a tecla pressionada. O áudio fica na memória e é descartado após a transcrição."
+    },
+    "input_monitoring": {
+      "name": "Monitoração de Entrada",
+      "why": "Para perceber quando você segura {key}. O Sayglyph observa só o próprio atalho e não guarda nada do que você digita."
+    },
+    "accessibility": {
+      "name": "Acessibilidade",
+      "why": "Para inserir o texto no app em foco e, no modo de comando, ler o texto selecionado."
+    }
+  },
+  "permissionState": {
+    "granted": "Permitido",
+    "denied": "Não permitido",
+    "undetermined": "Ainda não solicitado"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "lead": "As alterações são salvas na hora",
+    "managedBy": "Gerenciado por {org}",
+    "sections": "Seções",
+    "dictation": {
+      "title": "Ditado",
+      "trigger": "Atalho",
+      "triggerText": "Segure para ditar e solte para inserir. Teclas modificadoras sozinhas, como fn ou ⌥ direita, deixam todas as outras teclas livres para digitar.",
+      "doubleTap": "Toque duplo para mãos livres",
+      "doubleTapText": "Toque duas vezes na tecla para continuar ditando sem segurá-la; toque de novo para parar.",
+      "command": "Modo de comando",
+      "commandText": "Segure o atalho com {command} para alterar o texto selecionado por voz.",
+      "minPress": "Pressão mínima",
+      "minPressText": "Pressões mais curtas são ignoradas, para que um toque rápido não inicie um ditado.",
+      "minPressRange": "Use um valor entre 50 e 2000 ms.",
+      "maxLength": "Duração máxima",
+      "maxLengthText": "Um ditado para sozinho depois desse tempo.",
+      "minutes": {
+        "one": "{count} minuto",
+        "many": "{count} minutos",
+        "other": "{count} minutos"
+      },
+      "sounds": "Sons",
+      "soundsText": "Um som suave quando a gravação começa e termina.",
+      "overlay": "Indicador de gravação",
+      "overlayText": "A pequena pílula que mostra o nível enquanto você fala.",
+      "insert": "Como o texto é inserido",
+      "insertText": {
+        "paste": "Colar é instantâneo e funciona em quase todo lugar.",
+        "type": "Digitar envia toques de tecla – mais lento, mas não mexe na área de transferência."
+      },
+      "restore": "Restaurar a área de transferência",
+      "restoreText": "Devolve o que você tinha copiado depois de colar o ditado.",
+      "login": "Abrir ao iniciar sessão",
+      "loginText": "Inicia o Sayglyph na barra de menus quando você inicia a sessão."
+    },
+    "microphone": {
+      "title": "Microfone",
+      "device": "Dispositivo de entrada",
+      "deviceText": "O padrão do sistema segue os ajustes de som do macOS.",
+      "systemDefault": "Padrão do sistema",
+      "systemDefaultNamed": "Padrão do sistema · {name}",
+      "missing": "{name} (não conectado)",
+      "level": "Nível de entrada",
+      "levelHint": "Mostra o último nível. Segure {key} e fale para vê-lo se mover.",
+      "levelLive": "Ao vivo enquanto você dita."
+    },
+    "language": {
+      "title": "Idioma",
+      "recognition": "Idioma de reconhecimento",
+      "recognitionText": "Automático detecta o idioma de cada ditado. Fixe um se você sempre fala o mesmo idioma.",
+      "auto": "Automático",
+      "ui": "Idioma do app",
+      "uiText": "O idioma desta janela e do menu.",
+      "system": "Sistema"
+    },
+    "privacy": {
+      "title": "Privacidade",
+      "statementTitle": "Tudo fica neste Mac",
+      "statement": "O áudio é processado na memória e descartado logo após a transcrição. Texto, histórico e ajustes ficam guardados só aqui, criptografados. Sem conta, sem telemetria, sem nuvem.",
+      "network": "Único acesso à rede: download de modelos do huggingface.co, revisões fixadas, verificação SHA-256.",
+      "history": "Manter um histórico",
+      "historyText": "Guarda os ditados neste Mac para buscá-los e reutilizá-los.",
+      "retention": "Manter ditados por",
+      "retentionText": "Ditados mais antigos são apagados automaticamente.",
+      "days": {
+        "one": "{count} dia",
+        "many": "{count} dias",
+        "other": "{count} dias"
+      },
+      "forever": "Até eu apagar",
+      "selection": "Ler texto selecionado no modo de comando",
+      "selectionText": "O modo de comando lê o texto selecionado para reescrevê-lo. Ele nunca é guardado.",
+      "audit": "Registro de auditoria",
+      "auditText": "Um registro local de eventos, como downloads de modelos e alterações de ajustes – nunca texto ditado.",
+      "auditForced": "Exigido pela sua organização. Registra eventos, nunca texto ditado.",
+      "auditOpen": "Ver registro",
+      "auditTitle": "Registro de auditoria",
+      "auditLead": "Mais recentes primeiro. Só eventos – nenhum texto ditado é gravado neste registro.",
+      "auditEmpty": "Nenhum evento registrado ainda.",
+      "folder": "Pasta de dados",
+      "openFolder": "Abrir pasta de dados",
+      "reset": "Redefinir o Sayglyph",
+      "resetText": "Apaga histórico, dicionário, trechos, ajustes e a chave de criptografia. Os modelos ficam.",
+      "resetButton": "Redefinir tudo",
+      "resetTitle": "Redefinir o Sayglyph?",
+      "resetConfirmText": "Seu histórico, dicionário, trechos e ajustes serão apagados deste Mac. Não é possível desfazer.",
+      "resetType": "Digite {word} para confirmar",
+      "resetWord": "REDEFINIR"
+    },
+    "permissions": {
+      "title": "Permissões",
+      "lead": "O macOS pede cada uma só uma vez. Você pode alterá-las a qualquer momento em Ajustes do Sistema → Privacidade e Segurança.",
+      "grant": "Permitir",
+      "openSettings": "Abrir Ajustes do Sistema"
+    },
+    "about": {
+      "title": "Sobre",
+      "version": "Versão",
+      "organisation": "Organização",
+      "none": "Não gerenciado",
+      "lockedCount": {
+        "one": "{count} ajuste bloqueado",
+        "many": "{count} ajustes bloqueados",
+        "other": "{count} ajustes bloqueados"
+      },
+      "licence": "Licença",
+      "engine": "Motores",
+      "thirdParty": "Licenças de terceiros",
+      "weights": "pesos"
+    }
+  },
+  "help": {
+    "title": "Ajuda",
+    "lead": "Um guia rápido para ditar com o Sayglyph.",
+    "rerunOnboarding": "Mostrar a configuração de novo",
+    "shortcuts": "Atalhos",
+    "holdIt": "manter",
+    "k": {
+      "dictate": "Ditar: mantenha pressionada, fale, solte. O texto vai para onde está o cursor.",
+      "handsFree": "Mãos livres: dite sem segurar. Pressione {key} mais uma vez para parar.",
+      "command": "Modo de comando: selecione um texto, mantenha pressionada e diga o que fazer (“deixe mais curto”, “traduza para o alemão”).",
+      "cancel": "Cancela o ditado atual; nada é inserido.",
+      "screens": "Alterna entre as telas desta janela.",
+      "search": "Busca no histórico.",
+      "sidebar": "Recolhe ou expande a barra lateral."
+    },
+    "otherKey": "Prefere outro atalho? Escolha uma sugestão ou grave o seu em Ajustes → Ditado.",
+    "topics": {
+      "styles": {
+        "title": "Estilos",
+        "text": "Cada app pertence a uma categoria – pessoal, trabalho, e-mail, código ou outro – e cada categoria tem um estilo. O e-mail fica formal, os chats descontraídos e o código exatamente como falado.",
+        "tip": "Altere a categoria de um app em Estilos → Apps e suas categorias."
+      },
+      "dictionary": {
+        "title": "Dicionário",
+        "text": "Adicione nomes e termos que o Sayglyph deve conhecer. Se uma palavra é sempre ouvida errado, adicione como ela foi ouvida, e ela será substituída automaticamente.",
+        "tip": "No histórico, você pode adicionar uma palavra direto de um ditado."
+      },
+      "snippets": {
+        "title": "Trechos",
+        "text": "Diga sozinha uma palavra-chave curta, como “meu endereço”, e o Sayglyph insere o texto completo que você salvou para ela.",
+        "tip": "Salvar um trecho com uma palavra-chave existente substitui o texto dele."
+      },
+      "command": {
+        "title": "Modo de comando",
+        "text": "Selecione um texto em qualquer app, segure {key} e {command} e diga como alterá-lo. O modelo local reescreve o texto selecionado no lugar.",
+        "tip": "O modo de comando precisa do modelo de revisão completa e da permissão de Acessibilidade."
+      }
+    },
+    "privacyTitle": "Privacidade",
+    "privacyText": "O Sayglyph foi feito para funcionar sem internet.",
+    "privacy1": "O reconhecimento de fala e a revisão rodam neste Mac. O áudio nunca é guardado.",
+    "privacy2": "O único acesso à rede é o download de modelos do huggingface.co, em revisões fixadas, com verificação SHA-256.",
+    "privacy3": "Histórico, dicionário e trechos ficam guardados criptografados na sua pasta de dados. Desative ou apague o histórico a qualquer momento.",
+    "privacy4": "O Sayglyph nunca digita em campos de senha.",
+    "mcpTitle": "Use o Sayglyph com agentes de IA",
+    "mcpText": "O Sayglyph inclui um servidor MCP, para que agentes como o Claude Code possam iniciar um ditado, ler seu histórico ou revisar texto – localmente, pelo app em execução.",
+    "mcpClaude": "Adicione-o ao Claude Code:",
+    "mcpNote": "O servidor MCP só conversa com o app neste Mac pela entrada e saída padrão; ele não abre nenhuma porta de rede.",
+    "troubleTitle": "Solução de problemas",
+    "trouble": {
+      "noText": {
+        "q": "Nada acontece quando seguro {key}.",
+        "a": "Verifique se a Monitoração de Entrada está permitida. Com fn, verifique também se o macOS não usa a tecla para outra coisa (Teclado → “Pressionar a tecla 🌐 para” → Não fazer nada)."
+      },
+      "nothingHeard": {
+        "q": "A pílula diz “Nada foi ouvido”.",
+        "a": "Verifique o dispositivo de entrada e o nível em Ajustes → Microfone, e se o acesso ao microfone está permitido. Pressões muito curtas são ignoradas."
+      },
+      "wrongWords": {
+        "q": "Os nomes saem errados.",
+        "a": "Adicione-os ao dicionário, com a forma como foram ouvidos. Um modelo de fala maior também ajuda com nomes e sotaques."
+      },
+      "noPaste": {
+        "q": "O texto não é inserido.",
+        "a": "Permita a Acessibilidade. Se um app recusar colar, mude Ajustes → Como o texto é inserido para Digitar. O último ditado está sempre no menu: Colar último ditado."
+      },
+      "password": {
+        "q": "Por que nada aparece em um campo de senha?",
+        "a": "De propósito: o Sayglyph nunca digita em campos de senha ou campos seguros."
+      },
+      "emoji": {
+        "q": "O seletor de emojis abre quando pressiono fn.",
+        "a": "Em Ajustes do Sistema → Teclado, defina “Pressionar a tecla 🌐 para” como “Não fazer nada” ou escolha outra tecla de ativação."
+      }
+    },
+    "checkPermissions": "Verificar permissões",
+    "checkModels": "Verificar modelos"
+  },
+  "onboarding": {
+    "stepsLabel": "Etapas da configuração",
+    "steps": {
+      "welcome": "Boas-vindas",
+      "permissions": "Permissões",
+      "models": "Modelos",
+      "try": "Experimente",
+      "done": "Pronto"
+    },
+    "start": "Configurar o Sayglyph",
+    "next": "Continuar",
+    "later": "Mais tarde",
+    "welcome": {
+      "title": "Fale. Tudo fica aqui",
+      "lead": "Segure {key}, fale, solte – o Sayglyph escreve em qualquer app, revisado e no tom certo. A configuração leva cerca de dois minutos.",
+      "local": {
+        "title": "Neste Mac.",
+        "text": "Reconhecimento e revisão rodam localmente. Sem conta, sem nuvem, sem telemetria."
+      },
+      "fast": {
+        "title": "Rápido.",
+        "text": "O texto aparece cerca de dois segundos depois que você solta – na GPU do seu Mac, mesmo offline."
+      },
+      "yours": {
+        "title": "Seu.",
+        "text": "Seu dicionário, seus trechos, seus estilos – guardados criptografados neste Mac."
+      }
+    },
+    "permissions": {
+      "title": "Três permissões",
+      "lead": "O macOS pede cada uma só uma vez. O Sayglyph as usa apenas enquanto você dita.",
+      "hint": "Se o macOS abrir os Ajustes do Sistema, ative o Sayglyph lá e volte – esta página se atualiza sozinha.",
+      "allSet": "Tudo pronto.",
+      "waiting": "Aguardando o macOS …"
+    },
+    "models": {
+      "title": "Baixe os modelos",
+      "lead": "Os modelos recomendados de fala, revisão e detecção de voz. Baixados uma vez, depois tudo funciona offline.",
+      "skipCleanup": "Pular o modelo de revisão por enquanto (revisão só por regras, download menor)",
+      "downloadAll": "Baixar recomendados",
+      "downloading": "Baixando …",
+      "note": "Do huggingface.co, verificados com SHA-256."
+    },
+    "try": {
+      "title": "Experimente",
+      "lead": "Clique no campo, segure {key}, diga uma frase e solte.",
+      "field": "Campo de teste",
+      "placeholder": "Suas palavras vão aparecer aqui …",
+      "hold": "mantenha e fale",
+      "heard": "O Sayglyph escreveu",
+      "skip": "Pular"
+    },
+    "done": {
+      "title": "Tudo pronto",
+      "text": "O Sayglyph fica na barra de menus. Segure {key} onde quer que você digite.",
+      "open": "Começar a ditar"
+    }
+  },
+  "overlay": {
+    "listening": "Ouvindo",
+    "handsFree": "Ouvindo com as mãos livres",
+    "handsFreeShort": "mãos livres · {key}",
+    "command": "Modo de comando",
+    "commandShort": "comando",
+    "transcribing": "Transcrevendo …",
+    "editing": "Editando …",
+    "inserted": "Inserido",
+    "copied": "Copiado para a área de transferência",
+    "words": {
+      "one": "{count} palavra",
+      "many": "{count} palavras",
+      "other": "{count} palavras"
+    },
+    "sampleNotice": "Nada foi ouvido"
+  },
+  "keys": {
+    "right": "{key} direita"
+  },
+  "shortcut": {
+    "suggestions": "Sugestões",
+    "own": "Atalho próprio",
+    "record": "Gravar…",
+    "recording": "Pressione as teclas … (esc cancela)",
+    "recordAria": "Gravar um novo atalho",
+    "saved": "Atalho definido como {keys}.",
+    "notSaved": "{keys} não pode ser usado: {reason}",
+    "fnHint": "Nos ajustes de Teclado do macOS, defina “Pressionar a tecla 🌐 para” como “Não fazer nada”; caso contrário, fn também abre os emojis ou o ditado.",
+    "swallowHint": "Permita a Acessibilidade para que a tecla do atalho não chegue também ao app em que você digita.",
+    "noSpaceHint": "Com este atalho, toque nele duas vezes para mãos livres; a barra de espaço continua sendo uma tecla normal.",
+    "rules": "Permitido: até três teclas, com pelo menos uma entre fn, ⌃, ⌥ ou ⌘. Não permitido: atalhos que o macOS usa (como ⌘Espaço ou ⌃Espaço), ⌘ com uma letra, Esc, Return, Tab ou Caps Lock.",
+    "conflict": {
+      "needs_modifier": "é preciso pelo menos uma entre fn, ⌃, ⌥ ou ⌘.",
+      "too_many_keys": "use no máximo três teclas.",
+      "reserved_key": "{detail} não pode fazer parte de um atalho.",
+      "system": "o macOS já usa esse atalho ({detail}).",
+      "app_shortcut": "os apps usam ⌘ com uma tecla para os próprios comandos. Adicione ⌃ ou ⌥, ou use só teclas modificadoras.",
+      "typing_key": "você precisa dessa tecla para digitar. Adicione ⌃, ⌥ ou ⌘."
+    }
+  },
+  "tray": {
+    "status": "Carregando …",
+    "ready": "Pronto – segure {key} para ditar",
+    "listeningHandsFree": "Ouvindo (mãos livres) …",
+    "listeningCommand": "Aguardando um comando …",
+    "listening": "Ouvindo …",
+    "transcribing": "Transcrevendo …",
+    "needsSetup": "Requer configuração: {reason}",
+    "startHandsFree": "Ditar com as mãos livres",
+    "stop": "Parar ditado",
+    "pasteLast": "Colar último ditado",
+    "open": "Abrir o Sayglyph",
+    "history": "Histórico",
+    "settings": "Ajustes …",
+    "quit": "Encerrar o Sayglyph",
+    "loading": "Carregando {what} …"
+  }
+}

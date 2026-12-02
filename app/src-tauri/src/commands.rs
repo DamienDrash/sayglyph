@@ -11,8 +11,9 @@ use tauri::{AppHandle, Emitter, State};
 
 use sayglyph_core::engine::{Command, Mode};
 use sayglyph_core::settings::{Category, LlmProvider, Settings, Style};
+use sayglyph_core::shortcut::{self, Modifier, Shortcut};
 use sayglyph_core::store::{DictionaryEntry, HistoryEntry, SnippetEntry, Stats};
-use sayglyph_core::{audit, context, lang, llm::Llm, models, paths, pipeline, secrets};
+use sayglyph_core::{audit, context, hotkey, lang, llm::Llm, models, paths, pipeline, secrets};
 
 use crate::AppState;
 
@@ -28,7 +29,45 @@ fn eff_view(e: &sayglyph_core::policy::Effective) -> Value {
         "locked": e.locked,
         "organization": e.organization,
         "audit_forced": e.audit_forced,
+        "shortcut": shortcut_view(&e.settings.trigger),
     })
+}
+
+/// Everything the UI shows about a shortcut: key caps, the keys for command
+/// mode, whether Space switches to hands-free, and a conflict, if any.
+fn shortcut_view(s: &Shortcut) -> Value {
+    let mut command = s.caps();
+    command.push(s.command_modifier().symbol().to_string());
+    json!({
+        "shortcut": s,
+        "spec": s.spec(),
+        "caps": s.caps(),
+        "command_caps": command,
+        "space_hands_free": s.space_switches_to_hands_free(),
+        "uses_fn": s.modifiers.contains(&Modifier::Fn),
+        "swallows_key": s.key.is_some(),
+        "can_swallow": hotkey::can_swallow_keys(),
+        "conflict": s.check().err(),
+    })
+}
+
+#[tauri::command]
+pub fn shortcut_presets() -> Vec<Value> {
+    shortcut::presets().iter().map(shortcut_view).collect()
+}
+
+/// Waits up to 10 s for the user to press a key combination. Returns its
+/// view (with a conflict if it cannot be used), or null after Esc or timeout.
+/// Nothing is saved.
+#[tauri::command]
+pub async fn record_shortcut() -> R<Option<Value>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        hotkey::record_shortcut(std::time::Duration::from_secs(10))
+    })
+    .await
+    .map_err(err)?
+    .map(|o| o.as_ref().map(shortcut_view))
+    .map_err(err)
 }
 
 #[tauri::command]
@@ -56,6 +95,7 @@ pub fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings)
     crate::sync_autostart(&app, login);
     let view = eff_view(&eff);
     let _ = app.emit("settings-changed", &view);
+    crate::update_tray(&app); // language or shortcut may have changed
     Ok(view)
 }
 

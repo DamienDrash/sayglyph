@@ -6,13 +6,14 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use clap::{Parser, Subcommand};
 use serde_json::json;
 
 use sayglyph_core::engine::{self, Event, Phase};
 use sayglyph_core::policy::Policy;
 use sayglyph_core::settings::{Category, Settings, Style};
+use sayglyph_core::shortcut;
 use sayglyph_core::store::Store;
 use sayglyph_core::{audit, context, llm::Llm, models, paths, pipeline, secrets};
 
@@ -73,6 +74,14 @@ enum Cmd {
     Stats,
     /// Show the active settings and where they are stored.
     Settings,
+    /// Show, check or set the dictation shortcut, e.g. fn, right-opt, ctrl+shift+space.
+    Shortcut {
+        /// New shortcut; omit to show the current one and the ready-made choices.
+        spec: Option<String>,
+        /// Only check the shortcut, do not save it.
+        #[arg(long)]
+        check: bool,
+    },
     /// Show the organisation policy (managed preferences) in effect.
     Policy,
     /// Show the last entries of the audit log.
@@ -319,6 +328,42 @@ fn main() -> Result<()> {
             for a in &st.apps {
                 println!("  {:<24} {}", a.name, a.words);
             }
+            Ok(())
+        }
+        Cmd::Shortcut { spec, check } => {
+            let Some(spec) = spec else {
+                let current = Settings::load().unwrap_or_default().trigger;
+                if json_out {
+                    return print_json(&serde_json::json!({
+                        "current": current.spec(),
+                        "presets": shortcut::presets().iter().map(|p| p.spec()).collect::<Vec<_>>(),
+                    }));
+                }
+                println!("current: {current}   ({})", current.spec());
+                println!(
+                    "command mode: {current} + {}",
+                    current.command_modifier().symbol()
+                );
+                println!(
+                    "ready-made: {}",
+                    shortcut::presets()
+                        .iter()
+                        .map(|p| p.spec())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+                return Ok(());
+            };
+            let sc: shortcut::Shortcut = spec.parse().map_err(|e: String| anyhow!(e))?;
+            sc.check().map_err(|c| anyhow!("{sc}: {c}"))?;
+            if check {
+                println!("{sc}: can be used");
+                return Ok(());
+            }
+            let mut s = Settings::load().unwrap_or_default();
+            s.trigger = sc.clone();
+            s.save()?;
+            println!("Shortcut set to {sc}. A running Sayglyph app picks it up after a restart.");
             Ok(())
         }
         Cmd::Settings => {

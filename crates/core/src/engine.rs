@@ -224,7 +224,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
         Settings::default()
     });
     let effective = policy.apply(settings);
-    crate::hotkey::set_trigger(effective.settings.trigger);
+    crate::hotkey::set_shortcut(effective.settings.trigger.clone());
     let store = match Store::open_default() {
         Ok(s) => Some(s),
         Err(e) => {
@@ -415,7 +415,7 @@ impl Worker {
     fn handle(&mut self, cmd: Command) {
         let s = self.settings();
         match cmd {
-            Command::Key(KeyEvent::TriggerDown { control }) => {
+            Command::Key(KeyEvent::TriggerDown { command }) => {
                 if let Some(rec) = &mut self.rec {
                     if rec.tap_released.take().is_some() {
                         // Second tap: hands-free until the next tap.
@@ -430,7 +430,7 @@ impl Worker {
                     }
                     return;
                 }
-                let mode = if control && s.command_mode {
+                let mode = if command && s.command_mode {
                     Mode::Command
                 } else {
                     Mode::Dictate
@@ -462,6 +462,13 @@ impl Worker {
                         mode,
                         hands_free: true,
                     });
+                }
+            }
+            Command::Key(KeyEvent::Interrupted) => {
+                // The shortcut key was used for a system shortcut (fn+↑ …):
+                // drop the recording quietly.
+                if self.rec.as_ref().is_some_and(|r| !r.hands_free) {
+                    self.cancel(false);
                 }
             }
             Command::Key(KeyEvent::Escape) | Command::Cancel => {
@@ -501,7 +508,7 @@ impl Worker {
                 }
             }
             Command::ReloadSettings | Command::ReloadModels => {
-                crate::hotkey::set_trigger(s.trigger);
+                crate::hotkey::set_shortcut(s.trigger.clone());
                 if self.rec.is_none() {
                     self.load_models();
                 }

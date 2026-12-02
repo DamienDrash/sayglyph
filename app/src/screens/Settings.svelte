@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
+  import Keys from "../components/Keys.svelte";
   import Locked from "../components/Locked.svelte";
   import Modal from "../components/Modal.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -7,19 +8,57 @@
   import { api, type AuditLine, type Language, type PermissionKind } from "../lib/api";
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtDateTime } from "../lib/format";
-  import { t } from "../lib/i18n.svelte";
-  import { FolderOpen, ScrollText, ShieldCheck } from "../lib/icons";
-  import type { InsertMethod, OverlayPosition, Settings, TriggerKey } from "../lib/types";
+  import { LOCALES, t } from "../lib/i18n.svelte";
+  import { FolderOpen, Keyboard, ScrollText, ShieldCheck } from "../lib/icons";
+  import { keysText } from "../lib/keys";
+  import type { Conflict, InsertMethod, OverlayPosition, Settings, ShortcutView } from "../lib/types";
 
   const s = $derived(app.settings!);
   const L = (k: keyof Settings) => app.isLocked(k);
 
-  const TRIGGERS: TriggerKey[] = ["fn", "right_option", "right_command", "right_control"];
   const OVERLAYS: OverlayPosition[] = ["bottom", "top", "hidden"];
   const INSERTS: InsertMethod[] = ["paste", "type"];
   const MAX_SECS = [60, 120, 300, 600, 1200];
   const RETENTION = [1, 7, 30, 90, 365, 0];
   const PERMS: PermissionKind[] = ["microphone", "input_monitoring", "accessibility"];
+
+  const sc = $derived(app.view?.shortcut);
+  let presets = $state<ShortcutView[]>([]);
+  let recording = $state(false);
+  let shortcutError = $state("");
+  const presetValue = $derived(presets.find((p) => p.spec === sc?.spec)?.spec ?? "custom");
+
+  function conflictText(c: Conflict): string {
+    return t(`shortcut.conflict.${c.kind}`, "detail" in c ? { detail: c.detail } : {});
+  }
+
+  function useShortcut(v: ShortcutView) {
+    shortcutError = "";
+    if (v.conflict) {
+      shortcutError = t("shortcut.notSaved", { keys: keysText(v.caps), reason: conflictText(v.conflict) });
+      return;
+    }
+    app.patch({ trigger: v.shortcut });
+    app.toast(t("shortcut.saved", { keys: keysText(v.caps) }));
+  }
+
+  function pickPreset(spec: string) {
+    const p = presets.find((x) => x.spec === spec);
+    if (p) useShortcut(p);
+  }
+
+  async function recordShortcut() {
+    recording = true;
+    shortcutError = "";
+    try {
+      const v = await api.recordShortcut();
+      if (v) useShortcut(v);
+    } catch (e) {
+      app.error(e);
+    } finally {
+      recording = false;
+    }
+  }
 
   let devices = $state<string[]>([]);
   let languages = $state<Language[]>([]);
@@ -32,6 +71,7 @@
 
   onMount(() => {
     api.listInputDevices().then((d) => (devices = d)).catch((e) => app.error(e));
+    api.shortcutPresets().then((p) => (presets = p)).catch((e) => app.error(e));
     api.listLanguages().then((l) => (languages = l)).catch((e) => app.error(e));
     // Permissions change outside the app (System Settings): poll while shown.
     app.refreshInfo();
@@ -106,13 +146,28 @@
 <section class="card" id="set-dictation" aria-labelledby="h-dictation">
   <h2 id="h-dictation">{t("settings.dictation.title")}</h2>
 
-  <div class="row">
-    <div class="rtext"><p class="rtitle" id="l-trigger">{t("settings.dictation.trigger")}</p><p class="rdesc">{t("settings.dictation.triggerText")}</p></div>
+  <div class="row shortcut">
+    <div class="rtext">
+      <p class="rtitle" id="l-trigger">{t("settings.dictation.trigger")}</p>
+      <p class="rdesc">{t("settings.dictation.triggerText")}</p>
+      {#if sc?.uses_fn}<p class="rdesc hint">{t("shortcut.fnHint")}</p>{/if}
+      {#if sc?.swallows_key && !sc.can_swallow}<p class="rdesc hint warn">{t("shortcut.swallowHint")}</p>{/if}
+      {#if sc && !sc.space_hands_free}<p class="rdesc hint">{t("shortcut.noSpaceHint")}</p>{/if}
+      {#if shortcutError}<p class="rdesc err" role="alert">{shortcutError}</p>{/if}
+      <p class="rdesc small muted">{t("shortcut.rules")}</p>
+    </div>
     <div class="rctl">
       {#if L("trigger")}<Locked />{/if}
-      <select aria-labelledby="l-trigger" value={s.trigger} disabled={L("trigger")} onchange={(e) => app.patch({ trigger: (e.currentTarget as HTMLSelectElement).value as TriggerKey })}>
-        {#each TRIGGERS as k (k)}<option value={k}>{t(`trigger.${k}`)}</option>{/each}
+      {#if sc}<Keys caps={sc.caps} />{/if}
+      <select aria-labelledby="l-trigger" value={presetValue} disabled={L("trigger") || recording} onchange={(e) => pickPreset((e.currentTarget as HTMLSelectElement).value)}>
+        <optgroup label={t("shortcut.suggestions")}>
+          {#each presets as p (p.spec)}<option value={p.spec}>{keysText(p.caps)}</option>{/each}
+        </optgroup>
+        {#if presetValue === "custom" && sc}<option value="custom">{t("shortcut.own")}: {keysText(sc.caps)}</option>{/if}
       </select>
+      <button type="button" disabled={L("trigger") || recording} aria-label={t("shortcut.recordAria")} onclick={recordShortcut}>
+        {#if recording}<span class="spin" aria-hidden="true"></span> {t("shortcut.recording")}{:else}<Keyboard size={16} aria-hidden="true" />{t("shortcut.record")}{/if}
+      </button>
     </div>
   </div>
 
@@ -233,11 +288,10 @@
     <div class="rtext"><p class="rtitle" id="l-ui">{t("settings.language.ui")}</p><p class="rdesc">{t("settings.language.uiText")}</p></div>
     <div class="rctl">
       {#if L("ui_language")}<Locked />{/if}
-      <div class="segmented" role="radiogroup" aria-labelledby="l-ui">
-        {#each [["system", t("settings.language.system")], ["en", "English"], ["de", "Deutsch"]] as [v, label] (v)}
-          <button type="button" role="radio" aria-checked={s.ui_language === v} disabled={L("ui_language")} onclick={() => app.patch({ ui_language: v })}>{label}</button>
-        {/each}
-      </div>
+      <select aria-labelledby="l-ui" value={s.ui_language} disabled={L("ui_language")} onchange={(e) => app.patch({ ui_language: (e.currentTarget as HTMLSelectElement).value })}>
+        <option value="system">{t("settings.language.system")}</option>
+        {#each LOCALES as l (l.code)}<option value={l.code} lang={l.code} dir={l.dir}>{l.name}</option>{/each}
+      </select>
     </div>
   </div>
 </section>
@@ -363,6 +417,17 @@
 </Modal>
 
 <style>
+  .shortcut .rdesc.err {
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .shortcut .rdesc.warn {
+    color: var(--danger);
+  }
+  .shortcut .rctl {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .jump {
     display: flex;
     flex-wrap: wrap;
@@ -395,7 +460,7 @@
   .row .rctl .unit-input input {
     min-width: 0;
     width: 100px;
-    text-align: right;
+    text-align: end;
   }
   .level {
     display: flex;
@@ -415,7 +480,7 @@
   }
   .lvl {
     min-width: 40px;
-    text-align: right;
+    text-align: end;
   }
   .statement {
     display: flex;

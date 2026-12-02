@@ -1,7 +1,39 @@
 // Types shared with the Rust backend (docs/APP-API.md). Keep in sync with
 // crates/core (serde names) and app/src-tauri/src/commands.rs.
 
-export type TriggerKey = "fn" | "right_option" | "right_command" | "right_control";
+export type Modifier =
+  | "fn"
+  | "left_control"
+  | "right_control"
+  | "left_option"
+  | "right_option"
+  | "left_shift"
+  | "right_shift"
+  | "left_command"
+  | "right_command";
+
+/** The dictation shortcut: modifiers alone (hold to talk) or modifiers + one key (macOS key code). */
+export interface Shortcut {
+  modifiers: Modifier[];
+  key: number | null;
+}
+
+/** Why a shortcut cannot be used (crates/core/src/shortcut.rs `Conflict`). */
+export type Conflict =
+  | { kind: "needs_modifier" | "too_many_keys" | "app_shortcut" | "typing_key" }
+  | { kind: "reserved_key" | "system"; detail: string };
+
+export interface ShortcutView {
+  shortcut: Shortcut;
+  spec: string; // "ctrl+shift+space"
+  caps: string[]; // key caps, e.g. ["⌃", "⇧", "space"]; "right ⌥" for one side
+  command_caps: string[]; // caps plus the command-mode modifier
+  space_hands_free: boolean;
+  uses_fn: boolean;
+  swallows_key: boolean;
+  can_swallow: boolean;
+  conflict: Conflict | null;
+}
 export type Style = "formal" | "casual" | "very_casual" | "excited" | "verbatim";
 export type Category = "personal" | "work" | "email" | "code" | "other";
 export type CleanupLevel = "none" | "light" | "full";
@@ -12,7 +44,7 @@ export type LlmProvider =
   | { kind: "local_endpoint"; url: string; model: string };
 
 export interface Settings {
-  trigger: TriggerKey;
+  trigger: Shortcut;
   hands_free_double_tap: boolean;
   command_mode: boolean;
   min_press_ms: number;
@@ -32,12 +64,13 @@ export interface Settings {
   history_retention_days: number;
   context_from_selection: boolean;
   launch_at_login: boolean;
-  ui_language: string; // "system" | "en" | "de"
+  ui_language: string; // "system" or a code from LOCALES (lib/i18n.svelte.ts)
   onboarding_done: boolean;
 }
 
 export interface SettingsView {
   settings: Settings;
+  shortcut: ShortcutView;
   /** Settings keys fixed by the organisation policy (MDM). */
   locked: string[];
   organization: string | null;

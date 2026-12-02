@@ -11,6 +11,7 @@ import type {
   RunningApp,
   Settings,
   SettingsView,
+  ShortcutView,
   SnippetEntry,
   Stats,
   Style,
@@ -36,6 +37,9 @@ export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   getSettings: () => invoke<SettingsView>("get_settings"),
   saveSettings: (settings: Settings) => invoke<SettingsView>("save_settings", { settings }),
+  shortcutPresets: () => invoke<ShortcutView[]>("shortcut_presets"),
+  /** Waits up to 10 s for a key combination; null after Esc or timeout. Saves nothing. */
+  recordShortcut: () => invoke<ShortcutView | null>("record_shortcut"),
 
   listModels: () => invoke<ModelView[]>("list_models"),
   downloadModel: (id: string) => invoke<null>("download_model", { id }),

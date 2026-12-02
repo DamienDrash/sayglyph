@@ -37,7 +37,7 @@
 
 ## What Sayglyph does
 
-1. **Push to talk, everywhere.** Hold <kbd>fn</kbd> (or right <kbd>⌥</kbd>, <kbd>⌘</kbd>, <kbd>⌃</kbd>) in any app and speak; release and the text appears at your cursor. Double-tap or <kbd>fn</kbd>+<kbd>space</kbd> for hands-free, <kbd>esc</kbd> to cancel.
+1. **Push to talk, everywhere.** Hold <kbd>fn</kbd> in any app and speak; release and the text appears at your cursor. Double-tap or <kbd>fn</kbd>+<kbd>space</kbd> for hands-free, <kbd>esc</kbd> to cancel. Prefer another key? Pick right <kbd>⌥</kbd>, <kbd>⌘</kbd> or <kbd>⌃</kbd>, or record your own shortcut such as <kbd>⌃</kbd>+<kbd>⇧</kbd>+<kbd>space</kbd>; shortcuts macOS uses itself are refused.
 2. **Recognition on your Mac.** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with Whisper large-v3-turbo on the GPU (Metal) and Silero voice activity detection – 99 languages, no network.
 3. **Clean-up like you wrote it.** A local language model (Qwen3 4B through [llama.cpp](https://github.com/ggml-org/llama.cpp)) removes "um" and "äh", fixes punctuation and keeps only your correction when you change your mind mid-sentence. Guards against rewording, translation and prompt injection fall back to rule-based clean-up.
 4. **The right tone per app.** Formal in Mail and Slack, casual in Messages, verbatim in Xcode and the terminal – five categories, five styles, your own app mapping.
@@ -56,7 +56,7 @@
 |---|---|
 | <img src="assets/screenshots/styles-dark.png" alt="Styles: a style per app category with an example sentence for each, from formal to verbatim."> | <img src="assets/screenshots/history-dark.png" alt="History: searchable table of dictations with app, style, words and time."> |
 | **Styles** – a tone per app category, with a live playground | **History** – search, copy, re-insert, add misheard words to the dictionary |
-| <img src="assets/screenshots/models-light.png" alt="Models: speech, voice activity and clean-up models with size, licence and download progress."> | <img src="assets/screenshots/settings-light.png" alt="Settings: trigger key, hands-free, command mode, minimum press, maximum length, sounds, indicator position; rows fixed by the organisation are marked managed."> |
+| <img src="assets/screenshots/models-light.png" alt="Models: speech, voice activity and clean-up models with size, licence and download progress."> | <img src="assets/screenshots/settings-light.png" alt="Settings: shortcut, hands-free, command mode, minimum press, maximum length, sounds, indicator position; rows fixed by the organisation are marked managed."> |
 | **Models** – pinned, hash-checked downloads, or your own local server | **Settings** – with rows your organisation manages |
 
 While you speak, a small pill shows your voice level and never takes the focus from the app you are in:
@@ -68,7 +68,7 @@ While you speak, a small pill shows your voice level and never takes the focus f
   <img src="assets/screenshots/overlay-done-dark.png" width="24%" alt="Pill after inserting, with the word count.">
 </p>
 
-Menu bar app, light and dark, English and German, full keyboard control (<kbd>⌘1</kbd>–<kbd>⌘8</kbd> screens, <kbd>⌘K</kbd> search), reduced motion and contrast settings respected, guided set-up for the three macOS permissions. *Screenshots use invented sample data.*
+Menu bar app, light and dark, in 12 languages (English, 中文, हिन्दी, Español, العربية with right-to-left layout, Français, বাংলা, Português, Русский, Bahasa Indonesia, Deutsch, Български), full keyboard control (<kbd>⌘1</kbd>–<kbd>⌘8</kbd> screens, <kbd>⌘K</kbd> search), reduced motion and contrast settings respected, guided set-up for the three macOS permissions. *Screenshots use invented sample data.*
 
 ## Command line
 
@@ -105,9 +105,9 @@ It **cannot** start the microphone, type into other apps, change settings or del
 | Send audio or text to a server | Recognition and clean-up run on your Mac. The only network access is a model download you start, pinned and hash-checked |
 | Collect telemetry, crash reports or usage | There is no server to send it to – and none is planned |
 | Require an account or a subscription | Nothing to sign in to; no licence check |
-| Record when you are not holding the key | The microphone is opened only while the trigger key is held (or hands-free is on) |
+| Record when you are not holding the key | The microphone is opened only while the shortcut is held (or hands-free is on) |
 | Store audio | Samples stay in memory for one dictation and are dropped |
-| Log your keystrokes | The key listener evaluates the trigger key, <kbd>esc</kbd> and <kbd>space</kbd> only, and is listen-only |
+| Log your keystrokes | The key listener looks only for your shortcut, <kbd>esc</kbd> and <kbd>space</kbd>, and keeps nothing; it holds back only the shortcut's own key so it does not also type into your app |
 | Type into password fields | Insertion is refused for secure text fields and the lock screen; the text is only copied |
 | Let an AI assistant listen in | The MCP server has no microphone or insertion tools |
 

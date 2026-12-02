@@ -6,13 +6,15 @@ Sayglyph turns speech into clean text in any app on your Mac. Recognition and cl
 
 1. [First start](#first-start)
 2. [Dictating](#dictating)
-3. [Styles per app](#styles-per-app)
-4. [Dictionary and snippets](#dictionary-and-snippets)
-5. [Command mode](#command-mode)
-6. [History and stats](#history-and-stats)
-7. [Models](#models)
-8. [Settings reference](#settings-reference)
-9. [Troubleshooting](#troubleshooting)
+3. [Choosing a shortcut](#choosing-a-shortcut)
+4. [Styles per app](#styles-per-app)
+5. [Dictionary and snippets](#dictionary-and-snippets)
+6. [Command mode](#command-mode)
+7. [History and stats](#history-and-stats)
+8. [Models](#models)
+9. [Settings reference](#settings-reference)
+10. [App language](#app-language)
+11. [Troubleshooting](#troubleshooting)
 
 ## First start
 
@@ -20,8 +22,8 @@ Open Sayglyph. A short set-up walks you through three permissions and the models
 
 | Permission | Why Sayglyph needs it | Where in System Settings |
 |---|---|---|
-| **Microphone** | to hear you while you hold the trigger key; never otherwise | Privacy & Security → Microphone |
-| **Input Monitoring** | to notice the trigger key (Fn by default) in every app. Sayglyph only listens for that key, Esc and Space; it never records what you type | Privacy & Security → Input Monitoring |
+| **Microphone** | to hear you while you hold the shortcut; never otherwise | Privacy & Security → Microphone |
+| **Input Monitoring** | to notice the shortcut (Fn by default) in every app. Sayglyph only looks for the shortcut, Esc and Space; it never records what you type | Privacy & Security → Input Monitoring |
 | **Accessibility** | to insert text into the app you are in, read selected text for command mode, and detect password fields | Privacy & Security → Accessibility |
 
 Then the set-up downloads two models (about 3.1 GB together) from their publishers on Hugging Face. Each download is pinned to a fixed revision and checked against a SHA-256 hash before it is used. After that, Sayglyph works without a network connection.
@@ -29,7 +31,7 @@ Then the set-up downloads two models (about 3.1 GB together) from their publishe
 Sayglyph lives in the menu bar. The window can be closed; dictation keeps working.
 
 > [!TIP]
-> If the Fn key opens the emoji picker or starts Apple's dictation, set System Settings → Keyboard → "Press 🌐 key to" → **Do Nothing**, or choose another trigger key in Settings.
+> If the Fn key opens the emoji picker or starts Apple's dictation, set System Settings → Keyboard → "Press 🌐 key to" → **Do Nothing**, or choose another shortcut in Settings.
 
 ## Dictating
 
@@ -39,8 +41,11 @@ Sayglyph lives in the menu bar. The window can be closed; dictation keeps workin
 | Tap **Fn** twice quickly | hands-free: records until you tap Fn once more |
 | Press **Space** while holding Fn | switches to hands-free; you can let go |
 | Press **Esc** while recording | cancels; nothing is inserted |
+| Hold Fn and press another key (such as Fn+F5) | the recording is cancelled; the key does what it always does |
 | Tap Fn shorter than 0.3 s | nothing – accidental presses are ignored |
 | Menu bar → **Paste last** | inserts the last dictation again |
+
+Fn is the default. Everything here works the same with the shortcut you choose (next section).
 
 While you speak, a small bar at the bottom of the screen shows your voice level. It never takes the focus from the app you are in.
 
@@ -49,6 +54,21 @@ Say **"new line"** / **"neue Zeile"** or **"new paragraph"** / **"neuer Absatz"*
 **Password fields:** when the focused field is a password field, or the screen is locked, Sayglyph inserts nothing and only copies the text to the clipboard.
 
 **Clipboard:** Sayglyph inserts by pasting. Your clipboard is saved before and restored afterwards, and clipboard managers are told to ignore the temporary entry ([nspasteboard.org](http://nspasteboard.org) markers). If you prefer, Settings → Insertion → **Type** types the text instead (slower, no clipboard involved).
+
+## Choosing a shortcut
+
+Settings → Dictation → **Shortcut** offers suggestions (Fn, right Option, right Command, right Control, Control+Option, Control+Shift+Space) and **Record…** for your own: press the keys, Esc cancels. In the terminal: `sayglyph shortcut ctrl+shift+space` (add `--check` to test without saving).
+
+What macOS allows, and what Sayglyph therefore accepts:
+
+| Allowed | Refused, and why |
+|---|---|
+| Modifier keys alone, such as Fn, right ⌥ or ⌃+⌥: hold to talk, every other key stays free for typing | Shift alone or left ⌘ alone: needed for typing and app shortcuts |
+| Up to three keys with at least one of Fn, ⌃, ⌥ or ⌘, such as ⌃+⇧+Space or ⌥+F5 | Shortcuts macOS uses: ⌘Space (Spotlight), ⌃Space and ⌃⌥Space (input sources), ⌘Tab, ⌘⇧3/4/5 (screenshots), ⌃⌘Q (lock screen), ⌃⌘F, ⌘⌥D, ⌘⌥Esc, Fn+E/F/A/C/N/Q/D/H/M |
+| ⌥ or ⌥⇧ with a key – Sayglyph listens with an event tap, which macOS 15 still allows (registered hotkeys with only ⌥ are refused by macOS 15) | ⌘ with a letter or ⇧⌘ with a letter: apps use these for their own commands |
+| | Esc, Return, Tab, Delete, Caps Lock and arrow keys, and Shift with a key |
+
+With modifier keys alone, Space while holding switches to hands-free. With a shortcut that includes a key, double-tap the shortcut for hands-free instead; Space stays a normal key. Sayglyph holds back the shortcut's own key so it does not also type into your app; this needs **Accessibility**. Command mode adds the first of ⌃, ⌥, ⇧ (or ⌘) that your shortcut does not use; Settings and Help show the exact keys.
 
 ## Styles per app
 
@@ -76,7 +96,7 @@ Both can be imported and exported as JSON (app or `sayglyph dict import|export`,
 
 ## Command mode
 
-Select text in any app, hold **Fn + Control** and say what to do: "make this more formal", "translate into English", "turn this into bullet points". Sayglyph replaces the selection with the result. Command mode uses the local language model and can be switched off in Settings (or by your organisation).
+Select text in any app, hold **Fn + Control** (your shortcut plus the key shown in Help) and say what to do: "make this more formal", "translate into English", "turn this into bullet points". Sayglyph replaces the selection with the result. Command mode uses the local language model and can be switched off in Settings (or by your organisation).
 
 ## History and stats
 
@@ -103,9 +123,9 @@ Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/sett
 
 | Setting | Default | |
 |---|---|---|
-| Trigger key | Fn | Fn, right Option, right Command or right Control |
+| Shortcut | Fn | a suggestion or your own, see [Choosing a shortcut](#choosing-a-shortcut) |
 | Double tap for hands-free | on | |
-| Command mode | on | Fn + Control |
+| Command mode | on | shortcut plus the first of ⌃, ⌥, ⇧ it does not use (Fn + Control by default) |
 | Minimum press | 300 ms | shorter presses are ignored |
 | Maximum recording | 10 min | |
 | Microphone | system default | |
@@ -118,6 +138,10 @@ Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/sett
 | History | on, 30 days | off or 1–3650 days |
 | Command mode reads the selection | on | off: command mode only writes new text from your instruction |
 | Launch at login | off | |
+
+## App language
+
+Settings → Language → **App language** follows the Mac by default. Sayglyph's windows and menu bar menu are available in English, Chinese (Simplified), Hindi, Spanish, Arabic (right to left), French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. This is separate from the dictation language: Whisper recognises 99 languages whatever the app language is.
 
 ## Troubleshooting
 

@@ -247,7 +247,7 @@
     color: var(--ink);
   }
   .example .label {
-    margin-right: 6px;
+    margin-inline-end: 6px;
   }
   .grid-two {
     display: grid;
@@ -262,7 +262,7 @@
       grid-template-columns: 1fr;
     }
     .example {
-      margin-left: 0;
+      margin-inline-start: 0;
     }
   }
   .cdesc {
@@ -294,6 +294,6 @@
     min-width: 160px;
   }
   .act {
-    text-align: right;
+    text-align: end;
   }
 </style>

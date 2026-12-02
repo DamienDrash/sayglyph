@@ -25,7 +25,7 @@
 <style>
   .toasts {
     position: fixed;
-    right: 20px;
+    inset-inline-end: 20px;
     bottom: 20px;
     display: flex;
     flex-direction: column;

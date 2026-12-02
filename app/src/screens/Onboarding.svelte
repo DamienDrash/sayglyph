@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
   import { listen } from "@tauri-apps/api/event";
+  import Keys from "../components/Keys.svelte";
   import Success from "../components/Success.svelte";
   import { api, type PermissionKind } from "../lib/api";
   import { app, attempt } from "../lib/app.svelte";
   import { fmtBytes, fmtMs } from "../lib/format";
-  import { t } from "../lib/i18n.svelte";
+  import { LOCALES, t } from "../lib/i18n.svelte";
   import { Check, Download, Mic } from "../lib/icons";
   import type { Done, ModelKind, ModelView } from "../lib/types";
 
@@ -21,6 +22,7 @@
   let sheet: HTMLElement | undefined = $state();
 
   const idx = $derived(STEPS.indexOf(step));
+  const sc = $derived(app.view?.shortcut);
   const perms = $derived(app.info?.permissions);
   const allGranted = $derived(!!perms && PERMS.every((k) => perms[k] === "granted"));
 
@@ -138,11 +140,10 @@
           </ul>
           <div class="langrow">
             <span class="label" id="ob-lang">{t("settings.language.ui")}</span>
-            <div class="segmented" role="radiogroup" aria-labelledby="ob-lang">
-              {#each [["system", t("settings.language.system")], ["en", "English"], ["de", "Deutsch"]] as [v, label] (v)}
-                <button type="button" role="radio" aria-checked={app.settings?.ui_language === v} onclick={() => app.patch({ ui_language: v })}>{label}</button>
-              {/each}
-            </div>
+            <select aria-labelledby="ob-lang" value={app.settings?.ui_language ?? "system"} onchange={(e) => app.patch({ ui_language: (e.currentTarget as HTMLSelectElement).value })}>
+              <option value="system">{t("settings.language.system")}</option>
+              {#each LOCALES as l (l.code)}<option value={l.code} lang={l.code} dir={l.dir}>{l.name}</option>{/each}
+            </select>
           </div>
           <div class="actions spaced">
             <button class="primary" type="button" onclick={() => go("permissions")}>{t("onboarding.start")} <kbd>⏎</kbd></button>
@@ -221,7 +222,7 @@
           <label class="sr-only" for="ob-try">{t("onboarding.try.field")}</label>
           <textarea id="ob-try" rows="4" placeholder={t("onboarding.try.placeholder")}></textarea>
           <div class="tryhint">
-            <span><kbd class="key">fn</kbd> <span class="small">{t("onboarding.try.hold")}</span></span>
+            <span>{#if sc}<Keys caps={sc.caps} />{/if} <span class="small">{t("onboarding.try.hold")}</span></span>
             <span class="small">{t("home.or")}</span>
             <button type="button" onclick={() => attempt(() => api.toggleDictation("dictate"))}>
               <Mic size={16} aria-hidden="true" />{app.phase.phase === "recording" ? t("home.stop") : t("home.handsFree")}
@@ -242,9 +243,11 @@
           <h1 tabindex="-1" class="sr-only">{t("onboarding.done.title")}</h1>
           <Success title={t("onboarding.done.title")} text={t("onboarding.done.text")} />
           <ul class="summary">
-            <li><kbd class="key">fn</kbd> <span>{t("home.howDictate")}</span></li>
-            <li><kbd class="key">fn</kbd><kbd class="key">fn</kbd> <span>{t("home.howHandsFree")}</span></li>
-            <li><kbd class="key">fn</kbd>+<kbd class="key">⌃</kbd> <span>{t("home.howCommand")}</span></li>
+            {#if sc}
+              <li><Keys caps={sc.caps} /> <span>{t("home.howDictate")}</span></li>
+              <li><Keys caps={sc.caps} twice /> <span>{t("home.howHandsFree")}</span></li>
+              <li><Keys caps={sc.command_caps} /> <span>{t("home.howCommand")}</span></li>
+            {/if}
           </ul>
           <div class="actions spaced center">
             <button class="primary wide" type="button" onclick={finish} disabled={finishing}>{t("onboarding.done.open")}</button>
@@ -324,12 +327,12 @@
     content: "";
     position: absolute;
     pointer-events: none;
-    transition: left var(--t-slow) var(--ease-out);
+    transition: inset-inline-start var(--t-slow) var(--ease-out);
   }
   .steps::before {
     top: 0;
     bottom: 0;
-    left: calc(4px + var(--active) * (100% - 8px) / 5);
+    inset-inline-start: calc(4px + var(--active) * (100% - 8px) / 5);
     width: calc((100% - 8px) / 5);
     background: linear-gradient(180deg, rgba(156, 252, 222, 0.3), transparent 75%);
   }
@@ -337,7 +340,7 @@
     top: -1px;
     height: 3px;
     width: calc((100% - 8px) / 5 * 0.56);
-    left: calc(4px + var(--active) * (100% - 8px) / 5 + (100% - 8px) / 5 * 0.22);
+    inset-inline-start: calc(4px + var(--active) * (100% - 8px) / 5 + (100% - 8px) / 5 * 0.22);
     border-radius: 0 0 3px 3px;
     background: var(--glow);
     box-shadow: 0 0 12px var(--glow);
@@ -390,7 +393,7 @@
   }
   .promise {
     margin: 0 0 22px;
-    padding-left: 20px;
+    padding-inline-start: 20px;
   }
   .promise li {
     margin-bottom: 8px;
@@ -480,7 +483,7 @@
     margin-top: 12px;
     flex-wrap: wrap;
   }
-  .on-glass kbd.key {
+  .on-glass :global(kbd.key) {
     background: rgba(255, 255, 255, 0.1);
     color: var(--glass-text);
     border-color: var(--glass-rim);
@@ -510,7 +513,7 @@
     border-bottom: 1px dotted var(--glass-rim);
   }
   .summary li span {
-    margin-left: 10px;
+    margin-inline-start: 10px;
   }
   .center {
     justify-content: center;

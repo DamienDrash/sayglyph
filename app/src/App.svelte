@@ -137,7 +137,7 @@
   }
   .skip {
     position: absolute;
-    left: -9999px;
+    inset-inline-start: -9999px;
     top: 8px;
     z-index: 100;
     background: var(--btn);
@@ -146,6 +146,6 @@
     border-radius: 999px;
   }
   .skip:focus {
-    left: 8px;
+    inset-inline-start: 8px;
   }
 </style>

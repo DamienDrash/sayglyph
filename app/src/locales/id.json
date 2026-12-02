@@ -1,0 +1,776 @@
+{
+  "app": {
+    "starting": "Memulai Sayglyph",
+    "startFailed": "Sayglyph tidak dapat dimulai",
+    "skipToContent": "Langsung ke konten"
+  },
+  "common": {
+    "actions": "Tindakan",
+    "cancel": "Batal",
+    "close": "Tutup",
+    "copied": "Disalin",
+    "copy": "Salin",
+    "delete": "Hapus",
+    "done": "Selesai",
+    "edit": "Edit",
+    "export": "Ekspor",
+    "import": "Impor",
+    "loading": "Memuat …",
+    "managed": "Dikelola oleh organisasi Anda",
+    "no": "Tidak",
+    "optional": "opsional",
+    "save": "Simpan",
+    "showTable": "Tampilkan sebagai tabel",
+    "working": "Sebentar …",
+    "yes": "Ya"
+  },
+  "toast": {
+    "dismiss": "Tutup",
+    "error": "Kesalahan:",
+    "warning": "Catatan:"
+  },
+  "time": {
+    "today": "Hari ini",
+    "yesterday": "Kemarin",
+    "minutes": "{m} mnt",
+    "hours": "{h} j",
+    "hoursMinutes": "{h} j {m} mnt"
+  },
+  "nav": {
+    "home": "Beranda",
+    "history": "Riwayat",
+    "dictionary": "Kamus",
+    "snippets": "Cuplikan",
+    "styles": "Gaya",
+    "models": "Model",
+    "settings": "Pengaturan",
+    "help": "Bantuan",
+    "label": "Navigasi utama",
+    "railLabel": "Tindakan untuk layar ini",
+    "collapse": "Ciutkan bar samping",
+    "expand": "Bentangkan bar samping",
+    "search": "Cari riwayat",
+    "searchPlaceholder": "Cari dikte",
+    "needsYou": "Perlu tindakan Anda",
+    "today": "Hari ini",
+    "todayWords": {
+      "other": "{count} kata"
+    },
+    "todayAria": {
+      "other": "Hari ini: {count} kata"
+    },
+    "ofAverage": "dari rata-rata",
+    "pasteLast": "Tempel dikte terakhir",
+    "localOnly": "Semuanya tetap di Mac ini. Tanpa akun, tanpa cloud."
+  },
+  "phase": {
+    "ready": "Siap",
+    "listening": "Mendengarkan",
+    "handsFree": "Mendengarkan · lepas tangan",
+    "command": "Mode perintah",
+    "transcribing": "Mentranskripsi",
+    "loading": "Memuat",
+    "unavailable": "Tidak tersedia"
+  },
+  "mode": {
+    "dictate": "Dikte",
+    "command": "Perintah"
+  },
+  "needs": {
+    "microphone": {
+      "short": "Perlu mikrofon",
+      "title": "Akses mikrofon",
+      "text": "Sayglyph belum dapat mendengar Anda.",
+      "action": "Izinkan mikrofon"
+    },
+    "input_monitoring": {
+      "short": "Perlu pengawasan input",
+      "title": "Pengawasan Input",
+      "text": "Diperlukan untuk mengetahui saat Anda menahan {key}.",
+      "action": "Izinkan pengawasan input"
+    },
+    "accessibility": {
+      "short": "Perlu aksesibilitas",
+      "title": "Aksesibilitas",
+      "text": "Diperlukan untuk memasukkan teks ke app tempat Anda mengetik.",
+      "action": "Izinkan aksesibilitas"
+    },
+    "speech": {
+      "short": "Perlu model ucapan",
+      "title": "Model ucapan belum ada",
+      "text": "Unduh model ucapan untuk mulai mendikte.",
+      "action": "Dapatkan model ucapan"
+    },
+    "cleanup": {
+      "short": "Perlu model perapian",
+      "title": "Model perapian belum ada",
+      "text": "Perapian penuh aktif, tetapi modelnya belum ada di Mac ini.",
+      "action": "Dapatkan model perapian"
+    }
+  },
+  "home": {
+    "title": "Suara Anda, di Mac ini",
+    "subToday": {
+      "other": "{words} kata hari ini · {dictations} dikte"
+    },
+    "subStreak": {
+      "other": "Beruntun {count} hari"
+    },
+    "handsFree": "Dikte lepas tangan",
+    "stop": "Hentikan dan masukkan",
+    "commandNow": "Edit teks terpilih dengan suara",
+    "unavailable": "Dikte tidak tersedia.",
+    "needsTitle": "Perlu tindakan Anda sebelum bisa mendikte",
+    "wordsToday": "Kata hari ini",
+    "vsAverage": "Dibandingkan rata-rata Anda, {avg} kata per hari selama empat minggu terakhir.",
+    "kpi": {
+      "week": "Kata minggu ini",
+      "total": "Total kata",
+      "wpm": "Kata per menit",
+      "saved": "Waktu yang dihemat dibanding mengetik",
+      "streak": "Hari beruntun saat ini",
+      "latency": "Median waktu hingga teks"
+    },
+    "days": {
+      "other": "{count} hari"
+    },
+    "best": {
+      "other": "terbaik {count}"
+    },
+    "howTitle": "Cara mendikte",
+    "howLabel": "Di mana pun Anda mengetik",
+    "hold": "tahan",
+    "or": "atau",
+    "howDictate": "Tahan, bicara, lepaskan – teks muncul di posisi kursor Anda.",
+    "howHandsFree": "Lepas tangan: dikte tanpa menahan; tekan {key} lagi untuk berhenti.",
+    "howCommand": "Mode perintah: pilih teks, lalu ucapkan cara mengubahnya.",
+    "howCancel": "Batalkan dikte saat ini.",
+    "howTip": "Ucapkan “paragraf baru”, koreksi diri di tengah kalimat (“jam tiga, eh, jam empat”) – perapian akan menanganinya.",
+    "off": "nonaktif di Pengaturan",
+    "lineEyebrow": "12 minggu terakhir",
+    "lineTitle": "Kata per hari",
+    "lineDesc": "Batang adalah hari, garis bercahaya adalah rata-rata 7 hari, garis putus-putus adalah rata-rata keseluruhan.",
+    "wordsCount": {
+      "other": "{count} kata"
+    },
+    "dictationsCount": {
+      "other": "{count} dikte"
+    },
+    "stat": {
+      "total": "Kata dalam 12 minggu",
+      "totalSub": {
+        "other": "dalam {count} hari aktif"
+      },
+      "best": "Hari terbaik",
+      "perActive": "Per hari aktif",
+      "perActiveSub": "kata rata-rata"
+    },
+    "heatEyebrow": "Ritme",
+    "heatTitle": "Kapan Anda mendikte",
+    "heatDesc": "Satu kotak per hari; makin besar dan terang berarti makin banyak kata.",
+    "less": "sedikit",
+    "more": "banyak",
+    "colDay": "Hari",
+    "colWords": "Kata",
+    "appsTitle": "App teratas",
+    "appsLabel": "Sepanjang waktu",
+    "appsEmpty": "App yang paling sering Anda gunakan untuk dikte muncul di sini.",
+    "recentTitle": "Dikte terbaru",
+    "allHistory": "Semua riwayat",
+    "recentEmpty": "Belum ada dikte. Tahan {key} di bidang teks mana pun lalu bicara.",
+    "historyOff": "Riwayat nonaktif, jadi dikte terbaru tidak disimpan.",
+    "how": {
+      "dictate": {
+        "title": "Dikte",
+        "text": "Tahan, bicara, lepaskan – teks muncul di kursor Anda."
+      },
+      "handsFree": {
+        "title": "Lepas tangan",
+        "text": "Dikte tanpa menahan; {key} lagi untuk berhenti."
+      },
+      "command": {
+        "title": "Mode perintah",
+        "text": "Pilih teks, lalu ucapkan cara mengubahnya."
+      },
+      "cancel": {
+        "title": "Batal",
+        "text": "Hentikan dikte saat ini, tanpa memasukkan apa pun."
+      }
+    },
+    "rolling": "Rata-rata 7 hari {avg}"
+  },
+  "history": {
+    "title": "Riwayat",
+    "count": {
+      "other": "{count} dikte"
+    },
+    "kept": {
+      "other": "disimpan {count} hari"
+    },
+    "keptForever": "disimpan sampai Anda menghapusnya",
+    "change": "ubah di Pengaturan",
+    "offShort": "riwayat nonaktif",
+    "export": "Ekspor JSON",
+    "exported": {
+      "other": "{count} dikte diekspor."
+    },
+    "clear": "Hapus semua",
+    "clearTitle": "Hapus seluruh riwayat?",
+    "clearText": {
+      "other": "Tindakan ini menghapus {count} dikte dari Mac ini dan tidak dapat dibatalkan."
+    },
+    "clearConfirm": "Hapus riwayat",
+    "cleared": {
+      "other": "{count} dikte dihapus."
+    },
+    "search": "Cari di riwayat",
+    "searchPlaceholder": "Cari teks atau app",
+    "colTime": "Waktu",
+    "colApp": "App",
+    "colMode": "Mode",
+    "colWords": "Kata",
+    "colText": "Teks",
+    "unknownApp": "App tidak dikenal",
+    "openEntry": "Buka dikte dari {time}",
+    "loadMore": {
+      "other": "Tampilkan {count} lagi"
+    },
+    "emptyTitle": "Belum ada dikte",
+    "emptyText": "Tahan {key} di bidang teks mana pun lalu bicara. Dikte Anda akan tercantum di sini.",
+    "noMatchTitle": "Tidak ditemukan",
+    "noMatchText": "Tidak ada dikte yang berisi “{query}”.",
+    "offTitle": "Riwayat nonaktif",
+    "offText": "Dikte tidak disimpan. Aktifkan riwayat untuk mencari, menyalin, dan menggunakan kembali apa yang Anda ucapkan.",
+    "turnOn": "Aktifkan riwayat",
+    "detailTitle": "Dikte",
+    "textVersion": "Versi teks",
+    "final": "Teks akhir",
+    "showOriginal": "Tampilkan asli",
+    "styleUsed": "Kategori dan gaya",
+    "language": "Bahasa",
+    "audio": "Durasi audio",
+    "stt": "Ucapan ke teks",
+    "llm": "Perapian",
+    "noLlm": "tidak digunakan",
+    "inserted": "Dimasukkan",
+    "deleted": "Dikte dihapus.",
+    "addWordTitle": "Tambahkan kata ke kamus",
+    "addWordHint": "Pilih kata di teks di atas untuk mengisinya, atau ketik. “Terdengar sebagai” adalah cara kata itu salah dikenali."
+  },
+  "dictionary": {
+    "title": "Kamus",
+    "lead": "Nama, istilah, dan ejaan yang perlu diketahui Sayglyph. Ini membantu pengenalan, dan “terdengar sebagai” memperbaiki kata yang terus salah dikenali.",
+    "addTitle": "Tambahkan kata",
+    "example": "sei glif → Sayglyph",
+    "term": "Kata atau nama",
+    "termPlaceholder": "mis. Kubernetes",
+    "heardAs": "Terdengar sebagai",
+    "heardAsPlaceholder": "mis. kuber netis",
+    "add": "Tambahkan kata",
+    "how": "Kata-kata diberikan ke model ucapan sebagai petunjuk dan diganti setelah pengenalan. Tidak ada yang keluar dari Mac ini.",
+    "added": "“{term}” ditambahkan.",
+    "removed": "“{term}” dihapus.",
+    "removeAria": "Hapus {term}",
+    "imported": {
+      "other": "{count} kata diimpor."
+    },
+    "exported": {
+      "other": "{count} kata diekspor."
+    },
+    "emptyTitle": "Kamus Anda kosong",
+    "emptyText": "Tambahkan nama orang, produk, atau istilah teknis yang mudah salah didengar.",
+    "listTitle": "Kata",
+    "filter": "Filter kata",
+    "added_on": "Ditambahkan",
+    "spellingOnly": "ejaan saja"
+  },
+  "snippets": {
+    "title": "Cuplikan",
+    "lead": "Ucapkan isyarat singkat dan Sayglyph memasukkan teks lengkapnya – alamat, tautan, salam penutup, atau templat.",
+    "addTitle": "Cuplikan baru",
+    "editTitle": "Edit cuplikan",
+    "example": "“alamat saya” → alamat lengkap",
+    "cue": "Isyarat (yang Anda ucapkan)",
+    "cuePlaceholder": "mis. alamat saya",
+    "cueHint": "Ucapkan isyarat sendiri sebagai satu dikte. Isyarat yang sudah ada akan diganti.",
+    "replaces": "Cuplikan dengan isyarat ini sudah ada – menyimpan akan mengganti teksnya.",
+    "text": "Teks yang dimasukkan",
+    "textPlaceholder": "Teks yang dimasukkan Sayglyph, termasuk baris baru",
+    "add": "Tambahkan cuplikan",
+    "replace": "Ganti cuplikan",
+    "saveChanges": "Simpan perubahan",
+    "saved": "“{cue}” disimpan.",
+    "removed": "“{cue}” dihapus.",
+    "editAria": "Edit {cue}",
+    "removeAria": "Hapus {cue}",
+    "imported": {
+      "other": "{count} cuplikan diimpor."
+    },
+    "exported": {
+      "other": "{count} cuplikan diekspor."
+    },
+    "emptyTitle": "Belum ada cuplikan",
+    "emptyText": "Tambahkan teks yang sering Anda ketik berulang kali, lalu cukup ucapkan isyaratnya.",
+    "listTitle": "Cuplikan",
+    "uses": {
+      "other": "digunakan {count} kali"
+    },
+    "totalUses": {
+      "other": "total {count} kali digunakan"
+    }
+  },
+  "category": {
+    "personal": "Pesan pribadi",
+    "work": "Obrolan kerja",
+    "email": "Email",
+    "code": "Kode dan terminal",
+    "other": "Lainnya",
+    "personalHint": "Pesan, catatan",
+    "workHint": "Slack, Teams, tiket",
+    "emailHint": "Mail, Outlook",
+    "codeHint": "Editor, terminal",
+    "otherHint": "Browser dan app lain"
+  },
+  "style": {
+    "formal": {
+      "name": "Formal",
+      "example": "Halo Anna, terima kasih atas informasinya. Saya akan mengirimkan angkanya paling lambat hari Jumat."
+    },
+    "casual": {
+      "name": "Santai",
+      "example": "Hai Anna, makasih infonya! Angkanya aku kirim paling lambat Jumat."
+    },
+    "very_casual": {
+      "name": "Sangat santai",
+      "example": "hai anna makasih infonya angkanya jumat ya"
+    },
+    "excited": {
+      "name": "Antusias",
+      "example": "Hai Anna, makasih banyak infonya! Angkanya aku kirim paling lambat Jumat!"
+    },
+    "verbatim": {
+      "name": "Apa adanya",
+      "example": "eh hai Anna jadi makasih infonya aku em kirim angkanya paling lambat Jumat"
+    }
+  },
+  "cleanup": {
+    "none": {
+      "name": "Tidak ada",
+      "text": "Persis apa yang didengar model ucapan. Paling cepat; kata pengisi dan awal yang salah tetap ada."
+    },
+    "light": {
+      "name": "Ringan",
+      "text": "Hanya aturan: kata pengisi dihapus, tanda baca dan huruf kapital diperbaiki, kamus dan cuplikan diterapkan. Tanpa model bahasa."
+    },
+    "full": {
+      "name": "Penuh",
+      "text": "Model bahasa lokal menghapus kata pengisi, menerapkan koreksi diri, dan menulis sesuai gaya app."
+    }
+  },
+  "styles": {
+    "title": "Gaya",
+    "lead": "Cara kata-kata Anda ditulis bergantung pada tempat Anda mendikte: formal di email, santai di obrolan, persis di kode.",
+    "byCategory": "Gaya per kategori",
+    "example": "Contoh",
+    "cleanupTitle": "Perapian",
+    "usesModel": "Menggunakan {model}",
+    "changeModel": "ganti model",
+    "tryTitle": "Coba",
+    "tryLabel": "Area uji",
+    "trySample": "Teks untuk dirapikan",
+    "tryPlaceholder": "Ketik atau tempel teks mentah, mis. “jadi em ketemu jam tiga eh jam empat”",
+    "tryStyle": "Gaya",
+    "tryButton": "Rapikan",
+    "cleaning": "Merapikan …",
+    "perApp": "App dan kategorinya",
+    "perAppLabel": "App yang berjalan",
+    "perAppText": "Sayglyph memilih kategori berdasarkan app tempat Anda mendikte. Ubah untuk app tertentu di sini.",
+    "noApps": "Tidak ada app yang ditemukan. Buka app tempat Anda mendikte lalu segarkan.",
+    "colApp": "App",
+    "colCategory": "Kategori",
+    "colStyle": "Gaya",
+    "categoryFor": "Kategori untuk {app}",
+    "reset": "Atur ulang",
+    "custom": "Khusus",
+    "refreshApps": "Segarkan daftar app"
+  },
+  "models": {
+    "title": "Model",
+    "lead": "Semuanya berjalan di Mac ini. Model diunduh sekali dari sumber yang dipatok dan diperiksa dengan SHA-256",
+    "onDisk": "{size} di disk",
+    "refresh": "Segarkan",
+    "kind": {
+      "speech": {
+        "title": "Pengenalan ucapan",
+        "text": "Mengubah suara Anda menjadi teks (whisper.cpp dengan Metal).",
+        "short": "Ucapan"
+      },
+      "language": {
+        "title": "Perapian",
+        "text": "Model bahasa kecil yang menghapus kata pengisi, menerapkan koreksi, dan mengatur nada.",
+        "short": "Perapian"
+      },
+      "vad": {
+        "title": "Deteksi suara",
+        "text": "Menemukan bagian saat Anda berbicara, sehingga keheningan tidak pernah ditranskripsi.",
+        "short": "Deteksi suara"
+      }
+    },
+    "recommended": "Disarankan",
+    "installed": "Terinstal",
+    "inUse": "Digunakan",
+    "inUseCannotRemove": "Pilih model lain terlebih dahulu",
+    "size": "Ukuran",
+    "licence": "Lisensi",
+    "source": "Sumber",
+    "use": "Gunakan",
+    "download": "Unduh",
+    "downloading": "Mengunduh {name}",
+    "downloaded": "{name} siap.",
+    "downloadFailed": "{name} tidak dapat diunduh: {error}",
+    "remove": "Hapus",
+    "removeTitle": "Hapus model?",
+    "removeText": "{name} dihapus dari Mac ini dan mengosongkan {size}. Anda dapat mengunduhnya lagi kapan saja.",
+    "removed": "{name} dihapus.",
+    "notAllowed": "Tidak diizinkan oleh organisasi Anda",
+    "provider": {
+      "title": "Tempat perapian berjalan",
+      "builtin": "Bawaan",
+      "local": "Server lokal (Ollama, LM Studio)",
+      "builtinText": "Sayglyph menjalankan model perapian sendiri. Tidak ada lagi yang perlu diinstal.",
+      "localText": "Gunakan model yang sudah Anda jalankan di Mac ini. Hanya alamat di Mac ini (localhost, 127.0.0.1, ::1) yang diizinkan.",
+      "url": "Alamat server",
+      "model": "Nama model"
+    },
+    "serverSaved": "Perapian kini menggunakan server lokal Anda.",
+    "footer": "Sumbernya adalah repositori Hugging Face pada revisi tetap. Unduhan yang SHA-256-nya tidak cocok akan dibuang.",
+    "notInstalled": "Tidak terinstal"
+  },
+  "overlayPos": {
+    "bottom": "Bawah",
+    "top": "Atas",
+    "hidden": "Tersembunyi"
+  },
+  "insert": {
+    "paste": "Tempel",
+    "type": "Ketik"
+  },
+  "permission": {
+    "microphone": {
+      "name": "Mikrofon",
+      "why": "Untuk mendengar Anda saat menahan tombol. Audio tetap di memori dan dibuang setelah transkripsi."
+    },
+    "input_monitoring": {
+      "name": "Pengawasan Input",
+      "why": "Untuk mengetahui saat Anda menahan {key}. Sayglyph hanya memantau pintasannya dan tidak menyimpan apa pun yang Anda ketik."
+    },
+    "accessibility": {
+      "name": "Aksesibilitas",
+      "why": "Untuk memasukkan teks ke app yang aktif dan, dalam mode perintah, membaca teks yang dipilih."
+    }
+  },
+  "permissionState": {
+    "granted": "Diizinkan",
+    "denied": "Tidak diizinkan",
+    "undetermined": "Belum diminta"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "lead": "Perubahan langsung disimpan",
+    "managedBy": "Dikelola oleh {org}",
+    "sections": "Bagian",
+    "dictation": {
+      "title": "Dikte",
+      "trigger": "Pintasan",
+      "triggerText": "Tahan untuk mendikte, lepaskan untuk memasukkan teks. Tombol pengubah saja, seperti fn atau ⌥ kanan, membuat semua tombol lain tetap bebas untuk mengetik.",
+      "doubleTap": "Ketuk dua kali untuk lepas tangan",
+      "doubleTapText": "Ketuk tombol dua kali untuk terus mendikte tanpa menahannya; ketuk lagi untuk berhenti.",
+      "command": "Mode perintah",
+      "commandText": "Tahan pintasan bersama {command} untuk mengubah teks terpilih dengan suara.",
+      "minPress": "Tekanan minimum",
+      "minPressText": "Tekanan yang lebih singkat diabaikan, jadi ketukan cepat tidak memulai dikte.",
+      "minPressRange": "Gunakan nilai antara 50 dan 2000 ms.",
+      "maxLength": "Durasi maksimum",
+      "maxLengthText": "Satu dikte berhenti sendiri setelah waktu ini.",
+      "minutes": {
+        "other": "{count} menit"
+      },
+      "sounds": "Suara",
+      "soundsText": "Bunyi lembut saat perekaman dimulai dan berhenti.",
+      "overlay": "Indikator perekaman",
+      "overlayText": "Pil kecil yang menampilkan level saat Anda berbicara.",
+      "insert": "Cara teks dimasukkan",
+      "insertText": {
+        "paste": "Tempel berlangsung instan dan berfungsi hampir di mana saja.",
+        "type": "Ketik mengirim penekanan tombol – lebih lambat, tetapi tidak mengubah papan klip."
+      },
+      "restore": "Pulihkan papan klip",
+      "restoreText": "Mengembalikan isi yang Anda salin setelah dikte ditempel.",
+      "login": "Buka saat masuk",
+      "loginText": "Mulai Sayglyph di bar menu saat Anda masuk."
+    },
+    "microphone": {
+      "title": "Mikrofon",
+      "device": "Perangkat input",
+      "deviceText": "Default sistem mengikuti pengaturan suara macOS Anda.",
+      "systemDefault": "Default sistem",
+      "systemDefaultNamed": "Default sistem · {name}",
+      "missing": "{name} (tidak tersambung)",
+      "level": "Level input",
+      "levelHint": "Menampilkan level terakhir. Tahan {key} dan bicara untuk melihatnya bergerak.",
+      "levelLive": "Langsung saat Anda mendikte."
+    },
+    "language": {
+      "title": "Bahasa",
+      "recognition": "Bahasa pengenalan",
+      "recognitionText": "Otomatis mendeteksi bahasa setiap dikte. Tetapkan satu bahasa jika Anda selalu berbicara dalam bahasa yang sama.",
+      "auto": "Otomatis",
+      "ui": "Bahasa app",
+      "uiText": "Bahasa jendela ini dan menu.",
+      "system": "Sistem"
+    },
+    "privacy": {
+      "title": "Privasi",
+      "statementTitle": "Semuanya tetap di Mac ini",
+      "statement": "Audio diproses di memori dan dibuang tepat setelah transkripsi. Teks, riwayat, dan pengaturan hanya disimpan di sini, terenkripsi. Tanpa akun, tanpa telemetri, tanpa cloud.",
+      "network": "Satu-satunya akses jaringan: unduhan model dari huggingface.co, revisi yang dipatok, diperiksa dengan SHA-256.",
+      "history": "Simpan riwayat",
+      "historyText": "Simpan dikte di Mac ini untuk dicari dan digunakan kembali.",
+      "retention": "Simpan dikte selama",
+      "retentionText": "Dikte yang lebih lama dihapus secara otomatis.",
+      "days": {
+        "other": "{count} hari"
+      },
+      "forever": "Sampai saya menghapusnya",
+      "selection": "Baca teks terpilih untuk mode perintah",
+      "selectionText": "Mode perintah membaca teks yang Anda pilih untuk menulisnya ulang. Teks itu tidak pernah disimpan.",
+      "audit": "Log audit",
+      "auditText": "Catatan lokal peristiwa seperti unduhan model dan perubahan pengaturan – tidak pernah berisi teks yang didikte.",
+      "auditForced": "Diwajibkan oleh organisasi Anda. Mencatat peristiwa, tidak pernah teks yang didikte.",
+      "auditOpen": "Lihat log",
+      "auditTitle": "Log audit",
+      "auditLead": "Terbaru di atas. Hanya peristiwa – tidak ada teks dikte yang pernah ditulis ke log ini.",
+      "auditEmpty": "Belum ada peristiwa yang tercatat.",
+      "folder": "Folder data",
+      "openFolder": "Buka folder data",
+      "reset": "Atur ulang Sayglyph",
+      "resetText": "Menghapus riwayat, kamus, cuplikan, pengaturan, dan kunci enkripsi. Model tetap ada.",
+      "resetButton": "Atur ulang semua",
+      "resetTitle": "Atur ulang Sayglyph?",
+      "resetConfirmText": "Riwayat, kamus, cuplikan, dan pengaturan Anda akan dihapus dari Mac ini. Tindakan ini tidak dapat dibatalkan.",
+      "resetType": "Ketik {word} untuk mengonfirmasi",
+      "resetWord": "HAPUS"
+    },
+    "permissions": {
+      "title": "Izin",
+      "lead": "macOS meminta setiap izin sekali. Anda dapat mengubahnya kapan saja di Pengaturan Sistem → Privasi & Keamanan.",
+      "grant": "Izinkan",
+      "openSettings": "Buka Pengaturan Sistem"
+    },
+    "about": {
+      "title": "Tentang",
+      "version": "Versi",
+      "organisation": "Organisasi",
+      "none": "Tidak dikelola",
+      "lockedCount": {
+        "other": "{count} pengaturan dikunci"
+      },
+      "licence": "Lisensi",
+      "engine": "Mesin",
+      "thirdParty": "Lisensi pihak ketiga",
+      "weights": "bobot"
+    }
+  },
+  "help": {
+    "title": "Bantuan",
+    "lead": "Panduan singkat untuk mendikte dengan Sayglyph.",
+    "rerunOnboarding": "Tampilkan penyiapan lagi",
+    "shortcuts": "Pintasan",
+    "holdIt": "tahan",
+    "k": {
+      "dictate": "Dikte: tahan, bicara, lepaskan. Teks masuk ke posisi kursor Anda.",
+      "handsFree": "Lepas tangan: dikte tanpa menahan. Tekan {key} sekali lagi untuk berhenti.",
+      "command": "Mode perintah: pilih teks, tahan, lalu ucapkan apa yang harus dilakukan (“buat lebih singkat”, “terjemahkan ke bahasa Jerman”).",
+      "cancel": "Batalkan dikte saat ini; tidak ada yang dimasukkan.",
+      "screens": "Beralih antar layar di jendela ini.",
+      "search": "Cari di riwayat.",
+      "sidebar": "Ciutkan atau bentangkan bar samping."
+    },
+    "otherKey": "Lebih suka pintasan lain? Pilih saran atau rekam pintasan Anda sendiri di Pengaturan → Dikte.",
+    "topics": {
+      "styles": {
+        "title": "Gaya",
+        "text": "Setiap app termasuk dalam satu kategori – pribadi, kerja, email, kode, atau lainnya – dan setiap kategori punya gaya. Email jadi formal, obrolan santai, kode persis seperti diucapkan.",
+        "tip": "Ubah kategori app di Gaya → App dan kategorinya."
+      },
+      "dictionary": {
+        "title": "Kamus",
+        "text": "Tambahkan nama dan istilah yang perlu diketahui Sayglyph. Jika sebuah kata selalu salah didengar, tambahkan cara kata itu terdengar, dan kata tersebut akan diganti secara otomatis.",
+        "tip": "Dari riwayat, Anda bisa menambahkan kata langsung dari sebuah dikte."
+      },
+      "snippets": {
+        "title": "Cuplikan",
+        "text": "Ucapkan isyarat singkat seperti “alamat saya” secara tersendiri, dan Sayglyph memasukkan teks lengkap yang Anda simpan untuknya.",
+        "tip": "Menyimpan cuplikan dengan isyarat yang sudah ada akan mengganti teksnya."
+      },
+      "command": {
+        "title": "Mode perintah",
+        "text": "Pilih teks di app mana pun, tahan {key} dan {command}, lalu ucapkan cara mengubahnya. Model lokal menulis ulang teks terpilih di tempatnya.",
+        "tip": "Mode perintah memerlukan model perapian penuh dan izin Aksesibilitas."
+      }
+    },
+    "privacyTitle": "Privasi",
+    "privacyText": "Sayglyph dibuat untuk berfungsi tanpa internet.",
+    "privacy1": "Pengenalan ucapan dan perapian berjalan di Mac ini. Audio tidak pernah disimpan.",
+    "privacy2": "Satu-satunya akses jaringan adalah mengunduh model dari huggingface.co, pada revisi yang dipatok dengan pemeriksaan SHA-256.",
+    "privacy3": "Riwayat, kamus, dan cuplikan disimpan terenkripsi di folder data Anda. Nonaktifkan atau hapus riwayat kapan saja.",
+    "privacy4": "Sayglyph tidak pernah mengetik ke bidang kata sandi.",
+    "mcpTitle": "Gunakan Sayglyph dari agen AI",
+    "mcpText": "Sayglyph menyertakan server MCP, sehingga agen seperti Claude Code dapat memulai dikte, membaca riwayat Anda, atau merapikan teks – secara lokal, melalui app yang sedang berjalan.",
+    "mcpClaude": "Tambahkan ke Claude Code:",
+    "mcpNote": "Server MCP hanya berkomunikasi dengan app di Mac ini melalui input dan output standar; server ini tidak membuka port jaringan.",
+    "troubleTitle": "Pemecahan masalah",
+    "trouble": {
+      "noText": {
+        "q": "Tidak terjadi apa-apa saat saya menahan {key}.",
+        "a": "Pastikan Pengawasan Input diizinkan. Jika menggunakan fn, pastikan juga macOS tidak menggunakan tombol itu sendiri (Papan Ketik → “Tekan tombol 🌐 untuk” → Tidak Lakukan Apa-apa)."
+      },
+      "nothingHeard": {
+        "q": "Pil menampilkan “Tidak ada yang terdengar”.",
+        "a": "Periksa perangkat input dan level di Pengaturan → Mikrofon, serta pastikan akses mikrofon diizinkan. Tekanan yang sangat singkat diabaikan."
+      },
+      "wrongWords": {
+        "q": "Nama-nama salah ditulis.",
+        "a": "Tambahkan ke kamus, beserta cara nama itu terdengar. Model ucapan yang lebih besar juga membantu untuk nama dan aksen."
+      },
+      "noPaste": {
+        "q": "Teks tidak dimasukkan.",
+        "a": "Izinkan Aksesibilitas. Jika app menolak tempel, ubah Pengaturan → Cara teks dimasukkan ke Ketik. Dikte terakhir selalu ada di menu: Tempel dikte terakhir."
+      },
+      "password": {
+        "q": "Mengapa tidak ada yang muncul di bidang kata sandi?",
+        "a": "Disengaja: Sayglyph tidak pernah mengetik ke bidang kata sandi atau bidang aman."
+      },
+      "emoji": {
+        "q": "Pemilih emoji terbuka saat saya menekan fn.",
+        "a": "Di Pengaturan Sistem → Papan Ketik, atur “Tekan tombol 🌐 untuk” ke “Tidak Lakukan Apa-apa”, atau pilih tombol pemicu lain."
+      }
+    },
+    "checkPermissions": "Periksa izin",
+    "checkModels": "Periksa model"
+  },
+  "onboarding": {
+    "stepsLabel": "Langkah penyiapan",
+    "steps": {
+      "welcome": "Selamat datang",
+      "permissions": "Izin",
+      "models": "Model",
+      "try": "Coba",
+      "done": "Selesai"
+    },
+    "start": "Siapkan Sayglyph",
+    "next": "Lanjutkan",
+    "later": "Nanti",
+    "welcome": {
+      "title": "Bicara. Tetap di sini",
+      "lead": "Tahan {key}, bicara, lepaskan – Sayglyph menuliskannya di app mana pun, sudah dirapikan dan dengan nada yang tepat. Penyiapan memakan waktu sekitar dua menit.",
+      "local": {
+        "title": "Di Mac ini.",
+        "text": "Pengenalan dan perapian berjalan secara lokal. Tanpa akun, tanpa cloud, tanpa telemetri."
+      },
+      "fast": {
+        "title": "Cepat.",
+        "text": "Teks muncul sekitar dua detik setelah Anda melepaskan tombol – di GPU Mac Anda, bahkan saat offline."
+      },
+      "yours": {
+        "title": "Milik Anda.",
+        "text": "Kamus, cuplikan, dan gaya Anda – disimpan terenkripsi di Mac ini."
+      }
+    },
+    "permissions": {
+      "title": "Tiga izin",
+      "lead": "macOS meminta setiap izin sekali. Sayglyph hanya menggunakannya saat Anda mendikte.",
+      "hint": "Jika macOS membuka Pengaturan Sistem, aktifkan Sayglyph di sana lalu kembali – halaman ini diperbarui sendiri.",
+      "allSet": "Semua siap.",
+      "waiting": "Menunggu macOS …"
+    },
+    "models": {
+      "title": "Unduh model",
+      "lead": "Model yang disarankan untuk ucapan, perapian, dan deteksi suara. Diunduh sekali, setelah itu semuanya berfungsi offline.",
+      "skipCleanup": "Lewati model perapian untuk saat ini (perapian hanya dengan aturan, unduhan lebih kecil)",
+      "downloadAll": "Unduh yang disarankan",
+      "downloading": "Mengunduh …",
+      "note": "Dari huggingface.co, diperiksa dengan SHA-256."
+    },
+    "try": {
+      "title": "Coba",
+      "lead": "Klik bidang ini, tahan {key}, ucapkan satu kalimat, lalu lepaskan.",
+      "field": "Bidang latihan",
+      "placeholder": "Kata-kata Anda akan muncul di sini …",
+      "hold": "tahan dan bicara",
+      "heard": "Sayglyph menulis",
+      "skip": "Lewati"
+    },
+    "done": {
+      "title": "Anda siap",
+      "text": "Sayglyph ada di bar menu. Tahan {key} di mana pun Anda mengetik.",
+      "open": "Mulai mendikte"
+    }
+  },
+  "overlay": {
+    "listening": "Mendengarkan",
+    "handsFree": "Mendengarkan lepas tangan",
+    "handsFreeShort": "lepas tangan · {key}",
+    "command": "Mode perintah",
+    "commandShort": "perintah",
+    "transcribing": "Mentranskripsi …",
+    "editing": "Mengedit …",
+    "inserted": "Dimasukkan",
+    "copied": "Disalin ke papan klip",
+    "words": {
+      "other": "{count} kata"
+    },
+    "sampleNotice": "Tidak ada yang terdengar"
+  },
+  "keys": {
+    "right": "{key} kanan"
+  },
+  "shortcut": {
+    "suggestions": "Saran",
+    "own": "Pintasan sendiri",
+    "record": "Rekam…",
+    "recording": "Tekan tombolnya … (esc untuk batal)",
+    "recordAria": "Rekam pintasan baru",
+    "saved": "Pintasan diatur ke {keys}.",
+    "notSaved": "{keys} tidak dapat digunakan: {reason}",
+    "fnHint": "Di pengaturan Papan Ketik macOS, atur “Tekan tombol 🌐 untuk” ke “Tidak Lakukan Apa-apa”; jika tidak, fn juga membuka emoji atau dikte.",
+    "swallowHint": "Izinkan Aksesibilitas agar tombol pintasan tidak ikut masuk ke app tempat Anda mengetik.",
+    "noSpaceHint": "Dengan pintasan ini, ketuk dua kali untuk lepas tangan; Spasi tetap menjadi tombol biasa.",
+    "rules": "Diizinkan: hingga tiga tombol dengan setidaknya salah satu dari fn, ⌃, ⌥, atau ⌘. Tidak diizinkan: pintasan yang digunakan macOS (seperti ⌘Spasi atau ⌃Spasi), ⌘ dengan huruf, Esc, Return, Tab, atau Caps Lock.",
+    "conflict": {
+      "needs_modifier": "perlu setidaknya salah satu dari fn, ⌃, ⌥, atau ⌘.",
+      "too_many_keys": "gunakan paling banyak tiga tombol.",
+      "reserved_key": "{detail} tidak dapat menjadi bagian dari pintasan.",
+      "system": "macOS sudah menggunakannya ({detail}).",
+      "app_shortcut": "app menggunakan ⌘ dengan tombol untuk perintahnya sendiri. Tambahkan ⌃ atau ⌥, atau gunakan tombol pengubah saja.",
+      "typing_key": "tombol ini Anda perlukan untuk mengetik. Tambahkan ⌃, ⌥, atau ⌘."
+    }
+  },
+  "tray": {
+    "status": "Memuat …",
+    "ready": "Siap – tahan {key} untuk mendikte",
+    "listeningHandsFree": "Mendengarkan (lepas tangan) …",
+    "listeningCommand": "Menunggu perintah …",
+    "listening": "Mendengarkan …",
+    "transcribing": "Mentranskripsi …",
+    "needsSetup": "Perlu penyiapan: {reason}",
+    "startHandsFree": "Mulai dikte lepas tangan",
+    "stop": "Hentikan dikte",
+    "pasteLast": "Tempel dikte terakhir",
+    "open": "Buka Sayglyph",
+    "history": "Riwayat",
+    "settings": "Pengaturan …",
+    "quit": "Keluar dari Sayglyph",
+    "loading": "Memuat {what} …"
+  }
+}

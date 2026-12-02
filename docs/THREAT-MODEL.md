@@ -6,7 +6,7 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 
 | Asset | Why it matters |
 |---|---|
-| **A1 Live audio** | everything the user says while the trigger key is held, potentially confidential (patients, clients, code under NDA) |
+| **A1 Live audio** | everything the user says while the shortcut is held, potentially confidential (patients, clients, code under NDA) |
 | **A2 Dictated text** | transcripts and final text, in memory and optionally in the history |
 | **A3 Personal vocabulary** | dictionary and snippets: names, addresses, links, sometimes account numbers |
 | **A4 Keystrokes of other apps** | the key listener could in principle see every key |
@@ -19,7 +19,7 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 ```text
  user's voice ──► [microphone]──► Sayglyph.app ──(stdio JSON lines)──► sayglyph-llm (model host)
                                        │  ▲
-          key events (listen-only) ────┘  │ Accessibility / pasteboard ──► frontmost app
+          key events (event tap) ──────┘  │ Accessibility / pasteboard ──► frontmost app
                                        │
       webview UI ◄─ Tauri IPC (explicit per-command permissions) ─► Rust commands
                                        │
@@ -42,7 +42,7 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 | R1 | Organisation cannot show that dictation stayed local | – | audit log with metadata per dictation, never text | `crates/core/src/audit.rs` |
 | I1 | Audio leaks to disk | microphone → memory | samples are held in memory only, never written; dropped after each dictation | `crates/core/src/audio.rs`, `engine.rs` |
 | I2 | History read from a stolen disk or backup | disk | SQLCipher with a random 256-bit key in the login keychain; `secure_delete` and `cipher_memory_security`; folder 0700, files 0600 (umask 077) | `crates/core/src/store.rs`, `paths.rs` |
-| I3 | Keystrokes of other apps are recorded | key events | listen-only event tap; only the trigger key, Esc and Space while recording are evaluated; no key is stored or logged | `crates/core/src/hotkey.rs` |
+| I3 | Keystrokes of other apps are recorded | key events | the event tap evaluates only the shortcut, Esc and Space while recording; no key is stored or logged. With Accessibility it may hold back events, and does so only for the shortcut's own key (and its repeats); without it, it falls back to listen-only. A tap macOS disables after a timeout is re-enabled | `crates/core/src/hotkey.rs` |
 | I4 | Clipboard managers keep the dictated text | pasteboard | the temporary entry carries the transient/concealed/auto-generated markers; the previous clipboard is restored only if nothing else changed it | `crates/core/src/insert.rs` |
 | I5 | An AI assistant listens or reads too much via MCP | stdio | no microphone or insertion tools; `--read-only`, `--no-history`; history search only when the history is on; paths for transcription must be absolute | `crates/cli/src/mcp.rs` |
 | I6 | Logs contain dictated text | logs | log lines and the audit log carry counts and timings only | `engine.rs`, `audit.rs` |

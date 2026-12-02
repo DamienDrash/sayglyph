@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use sayglyph_core::engine::{self, Event, Phase};
-use sayglyph_core::hotkey::post_trigger;
-use sayglyph_core::settings::{Settings, TriggerKey};
+use sayglyph_core::hotkey::post_shortcut;
+use sayglyph_core::settings::{Settings, Shortcut};
 
 fn wait_for<T>(
     rx: &mpsc::Receiver<Event>,
@@ -87,10 +87,21 @@ impl Drop for TextEdit {
     }
 }
 
-fn press(key: TriggerKey, hold: Duration) {
-    post_trigger(key, true).unwrap();
+/// Presses the shortcut. When the test pastes into its TextEdit document,
+/// stops first if another app is in front (someone is using the Mac), so
+/// nothing is ever pasted elsewhere.
+fn press(key: &Shortcut, hold: Duration) {
+    if !sayglyph_core::context::screen_locked() {
+        let front = sayglyph_core::context::frontmost_app().bundle_id;
+        assert_eq!(
+            front.as_deref(),
+            Some("com.apple.TextEdit"),
+            "TextEdit is not in front; stopping so nothing is pasted into another app"
+        );
+    }
+    post_shortcut(key, true).unwrap();
     std::thread::sleep(hold);
-    post_trigger(key, false).unwrap();
+    post_shortcut(key, false).unwrap();
 }
 
 #[test]
@@ -102,12 +113,13 @@ fn dictation_end_to_end() {
         !textedit_running(),
         "quit TextEdit before running the live test"
     );
-    let trigger = match std::env::var("SAYGLYPH_E2E_TRIGGER").as_deref() {
-        Ok("right_option") => TriggerKey::RightOption,
-        _ => TriggerKey::Fn,
-    };
+    // Any shortcut spec, e.g. "fn", "right-opt", "ctrl+opt+space".
+    let trigger: Shortcut = std::env::var("SAYGLYPH_E2E_TRIGGER")
+        .unwrap_or_else(|_| "fn".into())
+        .parse()
+        .expect("SAYGLYPH_E2E_TRIGGER");
     Settings {
-        trigger,
+        trigger: trigger.clone(),
         onboarding_done: true,
         sounds: false,
         ..Settings::default()
@@ -149,7 +161,7 @@ fn dictation_end_to_end() {
     sayglyph_core::insert::copy_to_clipboard("CLIPBOARD-BEFORE");
 
     // 1. Hold to talk.
-    press(trigger, Duration::from_millis(1200));
+    press(&trigger, Duration::from_millis(1200));
     let done = wait_for(&rx, Duration::from_secs(60), |e| match e {
         Event::Done(d) => Some(d.clone()),
         Event::Notice { message, .. } => {
@@ -218,14 +230,14 @@ fn dictation_end_to_end() {
 
     // 3. A short tap does nothing.
     let before = doc_text(&doc);
-    press(trigger, Duration::from_millis(80));
+    press(&trigger, Duration::from_millis(80));
     std::thread::sleep(Duration::from_millis(900));
     assert_eq!(doc_text(&doc), before, "an accidental tap must not insert");
 
     // 4. Double tap: hands-free until the next tap.
-    press(trigger, Duration::from_millis(80));
+    press(&trigger, Duration::from_millis(80));
     std::thread::sleep(Duration::from_millis(120));
-    press(trigger, Duration::from_millis(80));
+    press(&trigger, Duration::from_millis(80));
     let hands_free = wait_for(&rx, Duration::from_secs(3), |e| match e {
         Event::Phase(Phase::Recording {
             hands_free: true, ..
@@ -237,7 +249,7 @@ fn dictation_end_to_end() {
         "double tap should start hands-free mode"
     );
     std::thread::sleep(Duration::from_millis(1500));
-    press(trigger, Duration::from_millis(80));
+    press(&trigger, Duration::from_millis(80));
     let second = wait_for(&rx, Duration::from_secs(60), |e| match e {
         Event::Done(d) => Some(d.clone()),
         _ => None,

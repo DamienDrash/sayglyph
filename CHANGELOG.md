@@ -4,6 +4,15 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Choose your own dictation shortcut in Settings → Dictation: suggestions (fn, right ⌥, right ⌘, right ⌃, ⌃⌥, ⌃⇧space) or record any combination of up to three keys. Shortcuts that macOS uses itself (Spotlight, input sources, screenshots, lock screen and others), ⌘ with a letter, and typing keys such as Esc, Return or Caps Lock are refused with the reason. fn stays the default; `sayglyph shortcut` does the same in the terminal.
+- The app is available in 12 languages: English, Chinese (Simplified), Hindi, Spanish, Arabic with right-to-left layout, French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. The menu bar menu follows the app language.
+
+### Changed
+- Every text, key cap and hint names the shortcut you chose instead of fn. Command mode adds the first of ⌃, ⌥, ⇧ that your shortcut does not use.
+- Pressing another key while holding the shortcut (for example fn+F5) cancels the recording, so key combinations with fn no longer insert text.
+- The app language is chosen from a list; unknown values in settings.json are refused.
+
 ## Sayglyph v0.1.0 — 2026-12-02
 
 Stage: alpha. First complete version, not yet published.

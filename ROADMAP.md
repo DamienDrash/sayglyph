@@ -1,6 +1,6 @@
 # ROADMAP · Sayglyph
 
-**Stand:** 2026-12-02 · **Fortschritt: 84,0 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
+**Stand:** 2026-12-02 · **Fortschritt: 84,8 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
 Sayglyph: lokale Diktier-App für macOS in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Mac). „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
@@ -10,7 +10,7 @@ Referenzdokumente: [README](README.md) · [Benutzerhandbuch](docs/USER-GUIDE.md)
 - [x] **M1.1 Rust-Workspace core, llm, cli, app** — `cargo clippy --workspace --all-targets -- -D warnings` ohne Befund, 2026-12-02
 - [x] **M1.2 Erkennung mit whisper.cpp (Metal) und Silero-VAD** — `crates/core/src/stt.rs`; Live-Test: 9 s deutsche Sprache in 1,4 s erkannt
 - [x] **M1.3 Modellkatalog mit fester Revision und SHA-256** — `crates/core/src/models.rs`, 7 Modelle; `sayglyph models verify` grün
-- [x] **M1.4 Trigger-Taste per Event Tap (Fn, rechte ⌥/⌘/⌃), Freihändig, Esc, Mindestdruckdauer** — `hotkey.rs`, `engine.rs`; Live-Test: kurzer Tipp verworfen, Doppeltipp freihändig
+- [x] **M1.4 Trigger-Taste per Event Tap (Fn, rechte ⌥/⌘/⌃; seit M2.7 frei wählbar), Freihändig, Esc, Mindestdruckdauer** — `hotkey.rs`, `engine.rs`; Live-Test: kurzer Tipp verworfen, Doppeltipp freihändig
 - [x] **M1.5 Einfügen per ⌘V mit Rücksicherung der Zwischenablage** — `insert.rs`; Live-Test: Text in TextEdit, Zwischenablage wiederhergestellt
 - [x] **M1.6 Kein Einfügen in Passwortfelder und Sperrbildschirm** — `context.rs::secure_input_active`; Live-Test bei gesperrtem Bildschirm: Einfügen verweigert
 - [x] **M1.7 Lokale LLM-Bereinigung (Qwen3 4B, eigener Prozess)** — `crates/llm`; Selbstkorrektur „Dienstag – nein, Mittwoch“ → „Mittwoch“, 0,9–1,3 s
@@ -20,12 +20,14 @@ Referenzdokumente: [README](README.md) · [Benutzerhandbuch](docs/USER-GUIDE.md)
 - [x] **M1.11 Befehlsmodus (Fn+⌃) für markierten Text** — `engine.rs` Mode::Command
 - [x] **M1.12 Sauberes Beenden (GPU-Ressourcen vor Prozessende frei)** — `Handle::shutdown`, SIGTERM-Pfad; Live-Test ohne GGML-Assert
 
-## M2 · Desktop-App · Gewicht 20 · erfüllt: 16,7
+## M2 · Desktop-App · Gewicht 20 · erfüllt: 17,5
 - [x] **M2.1 Tauri-Shell: Menüleiste, Overlay ohne Fokus, Einzelinstanz, Autostart** — `app/src-tauri/src/lib.rs`
 - [x] **M2.2 Oberfläche im 404ME-Stil (8 Bildschirme, hell/dunkel, DE/EN)** — `app/src`, `npm run build` mit svelte-check 0 Warnungen, 57 Screenshots
 - [x] **M2.3 Einrichtung in 5 Schritten mit den drei macOS-Rechten** — `Onboarding.svelte`, `permissions.rs`
 - [x] **M2.4 Strikte Rechte je Befehl, Overlay nur Ereignisse, CSP** — `capabilities/`, `tauri.conf.json`
 - [x] **M2.5 Live-Test der gebündelten App bis in TextEdit** — `scripts/e2e-app.sh` PASS 2026-12-02 05:16 (2,5 s vom Loslassen bis Text)
+- [x] **M2.7 Tastenkürzel frei wählbar, Fn bleibt Standard** — `crates/core/src/shortcut.rs` (Regeln nach Apple: von macOS belegte Kürzel, ⌘+Buchstabe, Tipptasten abgelehnt; höchstens 3 Tasten), Aufnahme in Einstellungen, `sayglyph shortcut`; 51 Core-Tests; Live-Test 2026-12-02 mit fn, rechter ⌥ und ⌃⇧Leertaste je PASS, Leertaste kommt nicht in der App an
+- [x] **M2.8 Oberfläche in 12 Sprachen (Top 10 + Deutsch + Bulgarisch), Arabisch von rechts nach links, Menüleiste mitübersetzt** — `app/src/locales/*.json` (552 Schlüssel je Sprache, `npm run check:i18n` grün), `tray_text.rs` mit Test; Screenshots ar/ru/zh/bg/hi geprüft
 - [ ] **M2.6 Handtest mit echtem Mikrofon und echter Fn-Taste** 👤 — Mikrofonrecht kann nur Damien erteilen; Schritte in PO-STATUS
 
 ## M3 · Unternehmen · Gewicht 15 · erfüllt: 15

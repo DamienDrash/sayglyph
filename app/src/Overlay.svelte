@@ -7,7 +7,8 @@
   import { listen } from "@tauri-apps/api/event";
   import { api } from "./lib/api";
   import { fmtTimer } from "./lib/format";
-  import { i18n, t } from "./lib/i18n.svelte";
+  import { t } from "./lib/i18n.svelte";
+  import { useView } from "./lib/keys";
   import { Check, Mic, WandSparkles } from "./lib/icons";
   import type { Done, Notice, Phase, SettingsView } from "./lib/types";
 
@@ -35,7 +36,7 @@
   }
 
   onMount(() => {
-    api.getSettings().then((v) => i18n.use(v.settings.ui_language)).catch(() => {});
+    api.getSettings().then(useView).catch(() => {});
     const subs = [
       listen<Phase>("phase", (e) => setPhase(e.payload)),
       listen<{ level: number; seconds: number }>("level", (e) => pushLevel(e.payload.level, e.payload.seconds)),
@@ -49,7 +50,7 @@
         clearTimeout(noticeTimer);
         noticeTimer = setTimeout(() => (notice = null), 2600);
       }),
-      listen<SettingsView>("settings-changed", (e) => i18n.use(e.payload.settings.ui_language)),
+      listen<SettingsView>("settings-changed", (e) => useView(e.payload)),
     ];
 
     // Preview states for screenshots: overlay.html?state=recording|handsfree|command|processing|done|notice
@@ -268,7 +269,7 @@
     text-transform: none;
   }
   .esc {
-    margin-left: auto;
+    margin-inline-start: auto;
     flex: none;
   }
   .dots {
@@ -328,7 +329,7 @@
     }
   }
   .words {
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: 11px;
     color: var(--glass-muted);
   }

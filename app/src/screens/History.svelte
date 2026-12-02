@@ -295,7 +295,7 @@
     font-weight: 500;
   }
   .num-col {
-    text-align: right;
+    text-align: end;
   }
   .badge.cmd::before {
     background: var(--ph-refound);
@@ -329,7 +329,7 @@
     border: none;
     box-shadow: none;
     border-radius: 4px;
-    text-align: left;
+    text-align: start;
     font-weight: 400;
     font-size: 14px;
     overflow: hidden;
@@ -352,7 +352,7 @@
     margin-bottom: 14px;
   }
   .dtime {
-    margin-left: auto;
+    margin-inline-start: auto;
     color: var(--muted);
   }
   .dhead {

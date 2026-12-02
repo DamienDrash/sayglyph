@@ -48,6 +48,8 @@
     "allow-get-audit",
     "allow-open-data-folder",
     "allow-reset-all",
-    "allow-show-main"
+    "allow-show-main",
+    "allow-shortcut-presets",
+    "allow-record-shortcut"
   ]
 }

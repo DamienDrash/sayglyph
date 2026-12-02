@@ -20,6 +20,7 @@ pub mod policy;
 pub mod prompt;
 pub mod secrets;
 pub mod settings;
+pub mod shortcut;
 pub mod sounds;
 pub mod store;
 pub mod stt;

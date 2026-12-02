@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Keys from "../components/Keys.svelte";
   import PageHeader from "../components/PageHeader.svelte";
   import EnginePill from "../components/EnginePill.svelte";
   import Heatmap from "../components/Heatmap.svelte";
@@ -21,6 +22,7 @@
     } else recent = [];
   });
 
+  const sc = $derived(app.view?.shortcut);
   const stats = $derived(app.stats);
   const avg = $derived(app.dailyAverage);
   const delta = $derived(avg > 0 && stats ? Math.round(((stats.words_today - avg) / avg) * 100) : null);
@@ -132,15 +134,15 @@
     <ul class="keys">
       <li>
         <span class="ktext"><strong>{t("home.how.dictate.title")}</strong><span class="small muted">{t("home.how.dictate.text")}</span></span>
-        <span class="combo"><span class="hold">{t("home.hold")}</span><kbd class="key">fn</kbd></span>
+        <span class="combo"><span class="hold">{t("home.hold")}</span>{#if sc}<Keys caps={sc.caps} />{/if}</span>
       </li>
       <li>
         <span class="ktext"><strong>{t("home.how.handsFree.title")}</strong><span class="small muted">{t("home.how.handsFree.text")}</span></span>
-        <span class="combo"><kbd class="key">fn</kbd><kbd class="key">fn</kbd><span class="or">{t("home.or")}</span><kbd class="key">fn</kbd>+<kbd class="key">space</kbd></span>
+        <span class="combo">{#if sc}<Keys caps={sc.caps} twice />{#if sc.space_hands_free}<span class="or">{t("home.or")}</span><Keys caps={[...sc.caps, "space"]} />{/if}{/if}</span>
       </li>
       <li class:off={!app.settings?.command_mode}>
         <span class="ktext"><strong>{t("home.how.command.title")}</strong><span class="small muted">{t("home.how.command.text")}{#if !app.settings?.command_mode} · {t("home.off")}{/if}</span></span>
-        <span class="combo"><kbd class="key">fn</kbd>+<kbd class="key">⌃</kbd></span>
+        <span class="combo">{#if sc}<Keys caps={sc.command_caps} />{/if}</span>
       </li>
       <li>
         <span class="ktext"><strong>{t("home.how.cancel.title")}</strong><span class="small muted">{t("home.how.cancel.text")}</span></span>
@@ -377,7 +379,7 @@
     grid-area: val;
     font-size: 13px;
     min-width: 64px;
-    text-align: right;
+    text-align: end;
   }
   .recent {
     list-style: none;

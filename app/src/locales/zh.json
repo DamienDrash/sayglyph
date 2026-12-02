@@ -1,0 +1,776 @@
+{
+  "app": {
+    "starting": "正在启动 Sayglyph",
+    "startFailed": "Sayglyph 无法启动",
+    "skipToContent": "跳到内容"
+  },
+  "common": {
+    "actions": "操作",
+    "cancel": "取消",
+    "close": "关闭",
+    "copied": "已拷贝",
+    "copy": "拷贝",
+    "delete": "删除",
+    "done": "完成",
+    "edit": "编辑",
+    "export": "导出",
+    "import": "导入",
+    "loading": "正在载入……",
+    "managed": "由你的组织管理",
+    "no": "否",
+    "optional": "可选",
+    "save": "存储",
+    "showTable": "以表格显示",
+    "working": "正在处理……",
+    "yes": "是"
+  },
+  "toast": {
+    "dismiss": "忽略",
+    "error": "错误：",
+    "warning": "注意："
+  },
+  "time": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "minutes": "{m} 分钟",
+    "hours": "{h} 小时",
+    "hoursMinutes": "{h} 小时 {m} 分钟"
+  },
+  "nav": {
+    "home": "主页",
+    "history": "历史记录",
+    "dictionary": "词典",
+    "snippets": "文本片段",
+    "styles": "风格",
+    "models": "模型",
+    "settings": "设置",
+    "help": "帮助",
+    "label": "主导航",
+    "railLabel": "此页面的操作",
+    "collapse": "收起边栏",
+    "expand": "展开边栏",
+    "search": "搜索历史记录",
+    "searchPlaceholder": "搜索听写",
+    "needsYou": "需要你处理",
+    "today": "今天",
+    "todayWords": {
+      "other": "{count} 个字词"
+    },
+    "todayAria": {
+      "other": "今天：{count} 个字词"
+    },
+    "ofAverage": "占平均值",
+    "pasteLast": "粘贴上次听写",
+    "localOnly": "一切都留在这台 Mac 上。无需账户，不用云端。"
+  },
+  "phase": {
+    "ready": "就绪",
+    "listening": "正在聆听",
+    "handsFree": "正在聆听 · 免按住",
+    "command": "命令模式",
+    "transcribing": "正在转写",
+    "loading": "正在载入",
+    "unavailable": "不可用"
+  },
+  "mode": {
+    "dictate": "听写",
+    "command": "命令"
+  },
+  "needs": {
+    "microphone": {
+      "short": "需要麦克风",
+      "title": "麦克风访问权限",
+      "text": "Sayglyph 还听不到你的声音。",
+      "action": "允许使用麦克风"
+    },
+    "input_monitoring": {
+      "short": "需要输入监控",
+      "title": "输入监控",
+      "text": "用于识别你何时按住 {key}。",
+      "action": "允许输入监控"
+    },
+    "accessibility": {
+      "short": "需要辅助功能",
+      "title": "辅助功能",
+      "text": "用于把文本输入到你正在打字的 App 中。",
+      "action": "允许辅助功能"
+    },
+    "speech": {
+      "short": "需要语音模型",
+      "title": "缺少语音模型",
+      "text": "下载一个语音模型即可开始听写。",
+      "action": "获取语音模型"
+    },
+    "cleanup": {
+      "short": "需要润色模型",
+      "title": "缺少润色模型",
+      "text": "已开启完整润色，但这台 Mac 上还没有它的模型。",
+      "action": "获取润色模型"
+    }
+  },
+  "home": {
+    "title": "你的声音，留在这台 Mac 上",
+    "subToday": {
+      "other": "今天 {words} 个字词 · {dictations} 次听写"
+    },
+    "subStreak": {
+      "other": "连续 {count} 天"
+    },
+    "handsFree": "免按住听写",
+    "stop": "停止并插入",
+    "commandNow": "用语音编辑所选文本",
+    "unavailable": "听写不可用。",
+    "needsTitle": "开始听写前需要你处理",
+    "wordsToday": "今日字词",
+    "vsAverage": "与你过去四周平均每天 {avg} 个字词相比。",
+    "kpi": {
+      "week": "本周字词",
+      "total": "字词总数",
+      "wpm": "每分钟字词",
+      "saved": "比打字节省的时间",
+      "streak": "当前连续天数",
+      "latency": "出字时间中位数"
+    },
+    "days": {
+      "other": "{count} 天"
+    },
+    "best": {
+      "other": "最佳 {count}"
+    },
+    "howTitle": "如何听写",
+    "howLabel": "任何可打字的地方",
+    "hold": "按住",
+    "or": "或",
+    "howDictate": "按住、说话、松开——文本会出现在光标所在位置。",
+    "howHandsFree": "免按住：无需按住即可听写；再按一次 {key} 停止。",
+    "howCommand": "命令模式：选中文本，然后说出要怎么修改。",
+    "howCancel": "取消当前听写。",
+    "howTip": "说“另起一段”，或在句中改口（“三点，不对，四点”）——润色会帮你处理好。",
+    "off": "已在设置中关闭",
+    "lineEyebrow": "过去 12 周",
+    "lineTitle": "每日字词",
+    "lineDesc": "柱形为单日数据，发光线为 7 日平均值，虚线为总平均值。",
+    "wordsCount": {
+      "other": "{count} 个字词"
+    },
+    "dictationsCount": {
+      "other": "{count} 次听写"
+    },
+    "stat": {
+      "total": "12 周字词",
+      "totalSub": {
+        "other": "共 {count} 个活跃日"
+      },
+      "best": "最佳一天",
+      "perActive": "每个活跃日",
+      "perActiveSub": "平均字词"
+    },
+    "heatEyebrow": "节奏",
+    "heatTitle": "你何时听写",
+    "heatDesc": "每格代表一天；格子越大越亮，字词越多。",
+    "less": "少",
+    "more": "多",
+    "colDay": "日期",
+    "colWords": "字词",
+    "appsTitle": "常用 App",
+    "appsLabel": "全部时间",
+    "appsEmpty": "你听写最多的 App 会显示在这里。",
+    "recentTitle": "最近听写",
+    "allHistory": "全部历史记录",
+    "recentEmpty": "还没有听写内容。在任意文本框中按住 {key} 并说话。",
+    "historyOff": "历史记录已关闭，因此不会保留最近的听写。",
+    "how": {
+      "dictate": {
+        "title": "听写",
+        "text": "按住、说话、松开——文本出现在光标处。"
+      },
+      "handsFree": {
+        "title": "免按住",
+        "text": "无需按住即可听写；再按 {key} 停止。"
+      },
+      "command": {
+        "title": "命令模式",
+        "text": "选中文本，然后说出要怎么修改。"
+      },
+      "cancel": {
+        "title": "取消",
+        "text": "停止当前听写，不插入任何内容。"
+      }
+    },
+    "rolling": "7 日平均 {avg}"
+  },
+  "history": {
+    "title": "历史记录",
+    "count": {
+      "other": "{count} 次听写"
+    },
+    "kept": {
+      "other": "保留 {count} 天"
+    },
+    "keptForever": "保留至你删除为止",
+    "change": "在设置中更改",
+    "offShort": "历史记录已关闭",
+    "export": "导出 JSON",
+    "exported": {
+      "other": "已导出 {count} 次听写。"
+    },
+    "clear": "全部清除",
+    "clearTitle": "要清除全部历史记录吗？",
+    "clearText": {
+      "other": "这会从这台 Mac 上删除全部 {count} 次听写。此操作无法撤销。"
+    },
+    "clearConfirm": "清除历史记录",
+    "cleared": {
+      "other": "已删除 {count} 次听写。"
+    },
+    "search": "搜索历史记录",
+    "searchPlaceholder": "搜索文本或 App",
+    "colTime": "时间",
+    "colApp": "App",
+    "colMode": "模式",
+    "colWords": "字词",
+    "colText": "文本",
+    "unknownApp": "未知 App",
+    "openEntry": "打开 {time} 的听写",
+    "loadMore": {
+      "other": "再显示 {count} 条"
+    },
+    "emptyTitle": "还没有听写",
+    "emptyText": "在任意文本框中按住 {key} 并说话。你的听写会列在这里。",
+    "noMatchTitle": "未找到结果",
+    "noMatchText": "没有包含“{query}”的听写。",
+    "offTitle": "历史记录已关闭",
+    "offText": "听写不会被存储。打开历史记录即可搜索、拷贝和重复使用你说过的内容。",
+    "turnOn": "打开历史记录",
+    "detailTitle": "听写",
+    "textVersion": "文本版本",
+    "final": "最终文本",
+    "showOriginal": "显示原文",
+    "styleUsed": "类别和风格",
+    "language": "语言",
+    "audio": "音频时长",
+    "stt": "语音转文本",
+    "llm": "润色",
+    "noLlm": "未使用",
+    "inserted": "已插入",
+    "deleted": "听写已删除。",
+    "addWordTitle": "将字词添加到词典",
+    "addWordHint": "在上方文本中选中一个字词即可填入，或直接输入。“听成”是它被误识别成的样子。"
+  },
+  "dictionary": {
+    "title": "词典",
+    "lead": "Sayglyph 应该认识的名字、术语和写法。它们能提高识别准确度，“听成”可修正总是识别错的字词。",
+    "addTitle": "添加字词",
+    "example": "say glyph → Sayglyph",
+    "term": "字词或名字",
+    "termPlaceholder": "例如 Kubernetes",
+    "heardAs": "听成",
+    "heardAsPlaceholder": "例如 酷伯奈题斯",
+    "add": "添加字词",
+    "how": "字词会作为提示传给语音模型，并在识别后进行替换。任何内容都不会离开这台 Mac。",
+    "added": "已添加“{term}”。",
+    "removed": "已移除“{term}”。",
+    "removeAria": "移除 {term}",
+    "imported": {
+      "other": "已导入 {count} 个字词。"
+    },
+    "exported": {
+      "other": "已导出 {count} 个字词。"
+    },
+    "emptyTitle": "你的词典是空的",
+    "emptyText": "添加容易听错的人名、产品名或专业术语。",
+    "listTitle": "字词",
+    "filter": "筛选字词",
+    "added_on": "添加日期",
+    "spellingOnly": "仅写法"
+  },
+  "snippets": {
+    "title": "文本片段",
+    "lead": "说出一个简短的提示词，Sayglyph 就会插入完整文本——地址、链接、落款或模板。",
+    "addTitle": "新建文本片段",
+    "editTitle": "编辑文本片段",
+    "example": "“我的地址” → 完整地址",
+    "cue": "提示词（你说的内容）",
+    "cuePlaceholder": "例如 我的地址",
+    "cueHint": "将提示词作为一次单独的听写说出。已存在的提示词会被替换。",
+    "replaces": "已有使用此提示词的文本片段——存储后会替换其文本。",
+    "text": "要插入的文本",
+    "textPlaceholder": "Sayglyph 插入的文本，包括换行",
+    "add": "添加文本片段",
+    "replace": "替换文本片段",
+    "saveChanges": "存储更改",
+    "saved": "已存储“{cue}”。",
+    "removed": "已移除“{cue}”。",
+    "editAria": "编辑 {cue}",
+    "removeAria": "移除 {cue}",
+    "imported": {
+      "other": "已导入 {count} 个文本片段。"
+    },
+    "exported": {
+      "other": "已导出 {count} 个文本片段。"
+    },
+    "emptyTitle": "还没有文本片段",
+    "emptyText": "添加你反复输入的文本，之后只需说出它的提示词。",
+    "listTitle": "文本片段",
+    "uses": {
+      "other": "已使用 {count} 次"
+    },
+    "totalUses": {
+      "other": "共使用 {count} 次"
+    }
+  },
+  "category": {
+    "personal": "私人消息",
+    "work": "工作聊天",
+    "email": "邮件",
+    "code": "代码和终端",
+    "other": "其他所有",
+    "personalHint": "信息、备忘录",
+    "workHint": "Slack、Teams、工单",
+    "emailHint": "Mail、Outlook",
+    "codeHint": "编辑器、终端",
+    "otherHint": "浏览器和其他 App"
+  },
+  "style": {
+    "formal": {
+      "name": "正式",
+      "example": "Anna 您好，感谢您的更新。我会在周五前发送相关数据。"
+    },
+    "casual": {
+      "name": "随意",
+      "example": "嗨 Anna，谢谢你的更新！我周五前把数据发给你。"
+    },
+    "very_casual": {
+      "name": "非常随意",
+      "example": "嗨anna 谢谢更新 数据周五前给你"
+    },
+    "excited": {
+      "name": "热情",
+      "example": "嗨 Anna，太感谢你的更新了！我周五前就把数据发给你！"
+    },
+    "verbatim": {
+      "name": "逐字",
+      "example": "嗯 嗨 Anna 那个谢谢你的更新 我呃周五前把数据发给你"
+    }
+  },
+  "cleanup": {
+    "none": {
+      "name": "无",
+      "text": "与语音模型听到的完全一致。速度最快；口头语和说错重来的部分都会保留。"
+    },
+    "light": {
+      "name": "轻度",
+      "text": "仅用规则：去除口头语，修正标点和大小写，应用词典和文本片段。不使用语言模型。"
+    },
+    "full": {
+      "name": "完整",
+      "text": "本地语言模型会去除口头语、采纳你的改口，并按 App 的风格书写。"
+    }
+  },
+  "styles": {
+    "title": "风格",
+    "lead": "文字的写法取决于你在哪里听写：邮件里正式，聊天里轻松，代码里精确。",
+    "byCategory": "按类别设置风格",
+    "example": "示例",
+    "cleanupTitle": "润色",
+    "usesModel": "使用 {model}",
+    "changeModel": "更改模型",
+    "tryTitle": "试一试",
+    "tryLabel": "试验区",
+    "trySample": "要润色的文本",
+    "tryPlaceholder": "输入或粘贴原始文本，例如“那个嗯我们三点见不对四点”",
+    "tryStyle": "风格",
+    "tryButton": "润色",
+    "cleaning": "正在润色……",
+    "perApp": "App 及其类别",
+    "perAppLabel": "正在运行的 App",
+    "perAppText": "Sayglyph 会根据你听写所在的 App 选择类别。可在此为某个 App 更改类别。",
+    "noApps": "未找到 App。打开你要听写的 App，然后刷新。",
+    "colApp": "App",
+    "colCategory": "类别",
+    "colStyle": "风格",
+    "categoryFor": "{app} 的类别",
+    "reset": "还原",
+    "custom": "自定",
+    "refreshApps": "刷新 App 列表"
+  },
+  "models": {
+    "title": "模型",
+    "lead": "一切都在这台 Mac 上运行。模型只从固定来源下载一次，并通过 SHA-256 校验",
+    "onDisk": "占用磁盘 {size}",
+    "refresh": "刷新",
+    "kind": {
+      "speech": {
+        "title": "语音识别",
+        "text": "将你的声音转为文本（whisper.cpp，使用 Metal）。",
+        "short": "语音"
+      },
+      "language": {
+        "title": "润色",
+        "text": "一个小型语言模型，用于去除口头语、采纳修正并调整语气。",
+        "short": "润色"
+      },
+      "vad": {
+        "title": "人声检测",
+        "text": "找出你说话的片段，静音永远不会被转写。",
+        "short": "人声检测"
+      }
+    },
+    "recommended": "推荐",
+    "installed": "已安装",
+    "inUse": "使用中",
+    "inUseCannotRemove": "请先选择其他模型",
+    "size": "大小",
+    "licence": "许可证",
+    "source": "来源",
+    "use": "使用",
+    "download": "下载",
+    "downloading": "正在下载 {name}",
+    "downloaded": "{name} 已就绪。",
+    "downloadFailed": "无法下载 {name}：{error}",
+    "remove": "移除",
+    "removeTitle": "要移除该模型吗？",
+    "removeText": "{name} 将从这台 Mac 上删除并释放 {size}。你可以随时重新下载。",
+    "removed": "已移除 {name}。",
+    "notAllowed": "你的组织不允许",
+    "provider": {
+      "title": "润色在哪里运行",
+      "builtin": "内置",
+      "local": "本地服务器（Ollama、LM Studio）",
+      "builtinText": "Sayglyph 自行运行润色模型，无需安装其他内容。",
+      "localText": "使用你已在这台 Mac 上运行的模型。只允许本机地址（localhost、127.0.0.1、::1）。",
+      "url": "服务器地址",
+      "model": "模型名称"
+    },
+    "serverSaved": "润色现在使用你的本地服务器。",
+    "footer": "来源为固定版本的 Hugging Face 仓库。SHA-256 不匹配的下载会被丢弃。",
+    "notInstalled": "未安装"
+  },
+  "overlayPos": {
+    "bottom": "底部",
+    "top": "顶部",
+    "hidden": "隐藏"
+  },
+  "insert": {
+    "paste": "粘贴",
+    "type": "键入"
+  },
+  "permission": {
+    "microphone": {
+      "name": "麦克风",
+      "why": "在你按住按键时听你说话。音频只保留在内存中，转写后即丢弃。"
+    },
+    "input_monitoring": {
+      "name": "输入监控",
+      "why": "用于识别你何时按住 {key}。Sayglyph 只留意它的快捷键，不会保留你输入的任何内容。"
+    },
+    "accessibility": {
+      "name": "辅助功能",
+      "why": "用于将文本插入当前 App，并在命令模式下读取所选文本。"
+    }
+  },
+  "permissionState": {
+    "granted": "已允许",
+    "denied": "未允许",
+    "undetermined": "尚未请求"
+  },
+  "settings": {
+    "title": "设置",
+    "lead": "更改会立即存储",
+    "managedBy": "由 {org} 管理",
+    "sections": "部分",
+    "dictation": {
+      "title": "听写",
+      "trigger": "快捷键",
+      "triggerText": "按住即可听写，松开即插入。只用修饰键（如 fn 或右侧 ⌥）时，其他所有按键都可照常打字。",
+      "doubleTap": "连按两次进入免按住模式",
+      "doubleTapText": "连按两次按键即可无需按住持续听写；再按一次停止。",
+      "command": "命令模式",
+      "commandText": "同时按住快捷键和 {command}，用语音修改所选文本。",
+      "minPress": "最短按压时间",
+      "minPressText": "更短的按压会被忽略，因此快速轻按不会开始听写。",
+      "minPressRange": "请使用 50 到 2000 毫秒之间的值。",
+      "maxLength": "最长时长",
+      "maxLengthText": "单次听写到达此时长后会自动停止。",
+      "minutes": {
+        "other": "{count} 分钟"
+      },
+      "sounds": "声音",
+      "soundsText": "录音开始和停止时播放轻柔的提示音。",
+      "overlay": "录音指示器",
+      "overlayText": "你说话时显示音量的小胶囊。",
+      "insert": "文本插入方式",
+      "insertText": {
+        "paste": "粘贴即时完成，几乎在任何地方都能用。",
+        "type": "键入会发送按键——较慢，但不会改动剪贴板。"
+      },
+      "restore": "恢复剪贴板",
+      "restoreText": "粘贴听写后，恢复你之前拷贝的内容。",
+      "login": "登录时打开",
+      "loginText": "登录时在菜单栏中启动 Sayglyph。"
+    },
+    "microphone": {
+      "title": "麦克风",
+      "device": "输入设备",
+      "deviceText": "系统默认设备跟随你的 macOS 声音设置。",
+      "systemDefault": "系统默认",
+      "systemDefaultNamed": "系统默认 · {name}",
+      "missing": "{name}（未连接）",
+      "level": "输入电平",
+      "levelHint": "显示上一次的电平。按住 {key} 并说话即可看到变化。",
+      "levelLive": "听写时实时显示。"
+    },
+    "language": {
+      "title": "语言",
+      "recognition": "识别语言",
+      "recognitionText": "“自动”会检测每次听写的语言。如果你总说同一种语言，可固定一种。",
+      "auto": "自动",
+      "ui": "App 语言",
+      "uiText": "此窗口和菜单使用的语言。",
+      "system": "跟随系统"
+    },
+    "privacy": {
+      "title": "隐私",
+      "statementTitle": "一切都留在这台 Mac 上",
+      "statement": "音频在内存中处理，转写后立即丢弃。文本、历史记录和设置只加密存储在这里。无需账户，无遥测，不用云端。",
+      "network": "唯一的网络访问：从 huggingface.co 下载模型，版本固定，经 SHA-256 校验。",
+      "history": "保留历史记录",
+      "historyText": "将听写存储在这台 Mac 上，以便搜索和重复使用。",
+      "retention": "听写保留时长",
+      "retentionText": "更早的听写会被自动删除。",
+      "days": {
+        "other": "{count} 天"
+      },
+      "forever": "直到我删除",
+      "selection": "在命令模式下读取所选文本",
+      "selectionText": "命令模式会读取你选中的文本以进行改写。这些文本绝不会被存储。",
+      "audit": "审计日志",
+      "auditText": "本地记录模型下载、设置更改等事件——绝不包含任何听写文本。",
+      "auditForced": "你的组织要求开启。它只记录事件，绝不包含任何听写文本。",
+      "auditOpen": "查看日志",
+      "auditTitle": "审计日志",
+      "auditLead": "最新的在前。仅记录事件——绝不会将任何听写文本写入此日志。",
+      "auditEmpty": "尚未记录任何事件。",
+      "folder": "数据文件夹",
+      "openFolder": "打开数据文件夹",
+      "reset": "重置 Sayglyph",
+      "resetText": "删除历史记录、词典、文本片段、设置和加密密钥。模型会保留。",
+      "resetButton": "全部重置",
+      "resetTitle": "要重置 Sayglyph 吗？",
+      "resetConfirmText": "你的历史记录、词典、文本片段和设置将从这台 Mac 上删除。此操作无法撤销。",
+      "resetType": "输入 {word} 以确认",
+      "resetWord": "重置"
+    },
+    "permissions": {
+      "title": "权限",
+      "lead": "macOS 会为每项权限询问一次。你可以随时在“系统设置”→“隐私与安全性”中更改。",
+      "grant": "允许",
+      "openSettings": "打开系统设置"
+    },
+    "about": {
+      "title": "关于",
+      "version": "版本",
+      "organisation": "组织",
+      "none": "未受管理",
+      "lockedCount": {
+        "other": "{count} 项设置已锁定"
+      },
+      "licence": "许可证",
+      "engine": "引擎",
+      "thirdParty": "第三方许可证",
+      "weights": "权重"
+    }
+  },
+  "help": {
+    "title": "帮助",
+    "lead": "使用 Sayglyph 听写的简明指南。",
+    "rerunOnboarding": "再次显示设置向导",
+    "shortcuts": "快捷键",
+    "holdIt": "按住",
+    "k": {
+      "dictate": "听写：按住、说话、松开。文本会出现在光标所在位置。",
+      "handsFree": "免按住：无需按住即可听写。再按一次 {key} 停止。",
+      "command": "命令模式：选中文本，按住按键，然后说出要做什么（“写短一点”“翻译成英文”）。",
+      "cancel": "取消当前听写；不插入任何内容。",
+      "screens": "在此窗口的各个页面之间切换。",
+      "search": "搜索历史记录。",
+      "sidebar": "收起或展开边栏。"
+    },
+    "otherKey": "想用其他快捷键？在“设置”→“听写”中选择一个建议，或录制你自己的快捷键。",
+    "topics": {
+      "styles": {
+        "title": "风格",
+        "text": "每个 App 都属于一个类别——私人、工作、邮件、代码或其他——每个类别都有一种风格。邮件会写得正式，聊天轻松，代码则与你说的完全一致。",
+        "tip": "在“风格”→“App 及其类别”中更改 App 的类别。"
+      },
+      "dictionary": {
+        "title": "词典",
+        "text": "添加 Sayglyph 应该认识的名字和术语。如果某个字词总被听错，添加它被听成的样子，之后就会自动替换。",
+        "tip": "你可以在历史记录中直接从某次听写添加字词。"
+      },
+      "snippets": {
+        "title": "文本片段",
+        "text": "单独说出一个简短的提示词，例如“我的地址”，Sayglyph 就会插入你为它存储的完整文本。",
+        "tip": "用已有的提示词存储文本片段，会替换其文本。"
+      },
+      "command": {
+        "title": "命令模式",
+        "text": "在任意 App 中选中文本，按住 {key} 和 {command}，然后说出要怎么修改。本地模型会直接在原处改写所选文本。",
+        "tip": "命令模式需要完整润色模型和辅助功能权限。"
+      }
+    },
+    "privacyTitle": "隐私",
+    "privacyText": "Sayglyph 专为无需联网即可工作而打造。",
+    "privacy1": "语音识别和润色都在这台 Mac 上运行。音频绝不会被存储。",
+    "privacy2": "唯一的网络访问是从 huggingface.co 下载模型，版本固定并经过 SHA-256 校验。",
+    "privacy3": "历史记录、词典和文本片段加密存储在你的数据文件夹中。你可以随时关闭或删除历史记录。",
+    "privacy4": "Sayglyph 绝不会在密码栏中输入。",
+    "mcpTitle": "从 AI 智能体使用 Sayglyph",
+    "mcpText": "Sayglyph 内置 MCP 服务器，Claude Code 等智能体可以开始听写、读取你的历史记录或润色文本——在本地通过正在运行的 App 完成。",
+    "mcpClaude": "添加到 Claude Code：",
+    "mcpNote": "MCP 服务器只通过标准输入和输出与这台 Mac 上的 App 通信；它不打开任何网络端口。",
+    "troubleTitle": "疑难解答",
+    "trouble": {
+      "noText": {
+        "q": "按住 {key} 时没有反应。",
+        "a": "请检查是否已允许输入监控。使用 fn 时，还要确认 macOS 自身没有占用该键（“键盘”→“按下 🌐 键时”→“不执行任何操作”）。"
+      },
+      "nothingHeard": {
+        "q": "胶囊显示“没有听到声音”。",
+        "a": "请在“设置”→“麦克风”中检查输入设备和电平，并确认已允许麦克风访问。过短的按压会被忽略。"
+      },
+      "wrongWords": {
+        "q": "名字总是识别错。",
+        "a": "将它们连同被听成的样子添加到词典。更大的语音模型也有助于识别名字和口音。"
+      },
+      "noPaste": {
+        "q": "文本没有插入。",
+        "a": "请允许辅助功能。如果某个 App 拒绝粘贴，请将“设置”→“文本插入方式”切换为“键入”。上次听写始终在菜单中：粘贴上次听写。"
+      },
+      "password": {
+        "q": "为什么在密码栏中什么都没有出现？",
+        "a": "这是有意为之：Sayglyph 绝不会在密码栏或安全输入栏中输入。"
+      },
+      "emoji": {
+        "q": "按 fn 时打开了表情符号选择器。",
+        "a": "在“系统设置”→“键盘”中，将“按下 🌐 键时”设为“不执行任何操作”，或选择其他触发键。"
+      }
+    },
+    "checkPermissions": "检查权限",
+    "checkModels": "检查模型"
+  },
+  "onboarding": {
+    "stepsLabel": "设置步骤",
+    "steps": {
+      "welcome": "欢迎",
+      "permissions": "权限",
+      "models": "模型",
+      "try": "试一试",
+      "done": "完成"
+    },
+    "start": "设置 Sayglyph",
+    "next": "继续",
+    "later": "稍后",
+    "welcome": {
+      "title": "说出来，留在这里",
+      "lead": "按住 {key}、说话、松开——Sayglyph 会在任意 App 中写下你说的话，经过润色，语气得当。设置大约需要两分钟。",
+      "local": {
+        "title": "在这台 Mac 上。",
+        "text": "识别和润色都在本地运行。无需账户，不用云端，无遥测。"
+      },
+      "fast": {
+        "title": "快速。",
+        "text": "松开后约两秒文本就会出现——在你 Mac 的 GPU 上运行，离线也可以。"
+      },
+      "yours": {
+        "title": "属于你。",
+        "text": "你的词典、你的文本片段、你的风格——加密存储在这台 Mac 上。"
+      }
+    },
+    "permissions": {
+      "title": "三项权限",
+      "lead": "macOS 会为每项权限询问你一次。Sayglyph 只在你听写时使用它们。",
+      "hint": "如果 macOS 打开了“系统设置”，请在那里打开 Sayglyph 然后返回——此页面会自动更新。",
+      "allSet": "全部就绪。",
+      "waiting": "正在等待 macOS……"
+    },
+    "models": {
+      "title": "下载模型",
+      "lead": "语音、润色和人声检测的推荐模型。只需下载一次，之后一切都可离线使用。",
+      "skipCleanup": "暂时跳过润色模型（仅规则润色，下载更小）",
+      "downloadAll": "下载推荐模型",
+      "downloading": "正在下载……",
+      "note": "来自 huggingface.co，经 SHA-256 校验。"
+    },
+    "try": {
+      "title": "试一试",
+      "lead": "点按文本框，按住 {key}，说一句话，然后松开。",
+      "field": "练习区",
+      "placeholder": "你说的话会出现在这里……",
+      "hold": "按住并说话",
+      "heard": "Sayglyph 写下了",
+      "skip": "跳过"
+    },
+    "done": {
+      "title": "准备就绪",
+      "text": "Sayglyph 位于菜单栏中。在任何可打字的地方按住 {key} 即可。",
+      "open": "开始听写"
+    }
+  },
+  "overlay": {
+    "listening": "正在聆听",
+    "handsFree": "免按住聆听中",
+    "handsFreeShort": "免按住 · {key}",
+    "command": "命令模式",
+    "commandShort": "命令",
+    "transcribing": "正在转写……",
+    "editing": "正在编辑……",
+    "inserted": "已插入",
+    "copied": "已拷贝到剪贴板",
+    "words": {
+      "other": "{count} 个字词"
+    },
+    "sampleNotice": "没有听到声音"
+  },
+  "keys": {
+    "right": "右侧 {key}"
+  },
+  "shortcut": {
+    "suggestions": "建议",
+    "own": "自定快捷键",
+    "record": "录制…",
+    "recording": "请按下按键……（esc 取消）",
+    "recordAria": "录制新的快捷键",
+    "saved": "快捷键已设为 {keys}。",
+    "notSaved": "无法使用 {keys}：{reason}",
+    "fnHint": "请在 macOS 的“键盘”设置中将“按下 🌐 键时”设为“不执行任何操作”，否则 fn 还会打开表情符号或听写。",
+    "swallowHint": "请允许辅助功能，这样快捷键的按键就不会同时传到你正在打字的 App。",
+    "noSpaceHint": "使用此快捷键时，连按两次即可免按住听写；空格键仍是普通按键。",
+    "rules": "允许：最多三个键，且至少包含 fn、⌃、⌥ 或 ⌘ 之一。不允许：macOS 已使用的快捷键（如 ⌘空格 或 ⌃空格）、⌘ 加字母、Esc、Return、Tab 或大写锁定。",
+    "conflict": {
+      "needs_modifier": "至少需要 fn、⌃、⌥ 或 ⌘ 之一。",
+      "too_many_keys": "最多使用三个键。",
+      "reserved_key": "{detail} 不能作为快捷键的一部分。",
+      "system": "macOS 已在使用它（{detail}）。",
+      "app_shortcut": "App 会用 ⌘ 加一个键作为自己的命令。请加上 ⌃ 或 ⌥，或只使用修饰键。",
+      "typing_key": "打字时需要用到它。请加上 ⌃、⌥ 或 ⌘。"
+    }
+  },
+  "tray": {
+    "status": "正在载入……",
+    "ready": "就绪——按住 {key} 听写",
+    "listeningHandsFree": "正在聆听（免按住）……",
+    "listeningCommand": "正在聆听命令……",
+    "listening": "正在聆听……",
+    "transcribing": "正在转写……",
+    "needsSetup": "需要设置：{reason}",
+    "startHandsFree": "开始免按住听写",
+    "stop": "停止听写",
+    "pasteLast": "粘贴上次听写",
+    "open": "打开 Sayglyph",
+    "history": "历史记录",
+    "settings": "设置……",
+    "quit": "退出 Sayglyph",
+    "loading": "正在载入{what}……"
+  }
+}
