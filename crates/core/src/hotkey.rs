@@ -257,6 +257,15 @@ pub(crate) fn shortcut_generation() -> u64 {
     SHORTCUT_GEN.load(Ordering::Acquire)
 }
 
+/// Whether the shortcut's key is held back from the focused app on X11.
+/// A shortcut without a key has nothing to hold back; with a key, every one
+/// of the grabs (one per Caps Lock / Num Lock state) must have succeeded,
+/// and there must have been grabs at all.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn grab_swallows(has_key: bool, grabs: &[bool]) -> bool {
+    !has_key || (!grabs.is_empty() && grabs.iter().all(|ok| *ok))
+}
+
 /// True once the key listener runs.
 pub fn listening() -> bool {
     LISTENING.load(Ordering::Acquire)
@@ -463,6 +472,19 @@ pub fn post_shortcut(s: &Shortcut, down: bool) -> Result<()> {
 mod tests {
     use super::*;
     use crate::shortcut::Kind;
+
+    #[test]
+    fn x11_grab_result_is_combined() {
+        assert!(grab_swallows(true, &[true, true, true, true]));
+        // One failed XGrabKey (another app holds that state): not swallowed.
+        assert!(!grab_swallows(true, &[true, false, true, true]));
+        assert!(!grab_swallows(true, &[false, true, true, true]));
+        assert!(!grab_swallows(true, &[true, true, true, false]));
+        // A key that could not be grabbed at all.
+        assert!(!grab_swallows(true, &[]));
+        // Modifier-only shortcut: nothing to hold back.
+        assert!(grab_swallows(false, &[]));
+    }
 
     fn flags(ms: &[Modifier]) -> u64 {
         ms.iter()
