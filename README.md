@@ -13,12 +13,12 @@
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/v/release/DamienDrash/sayglyph?include_prereleases&label=release&color=ee7f2d" alt="Latest release"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/downloads/DamienDrash/sayglyph/total?label=downloads&color=ee7f2d" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/stage-alpha-yellow" alt="Stage: alpha">
+  <img src="https://img.shields.io/badge/macOS-beta-ee7f2d" alt="macOS: beta">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License: MIT OR Apache-2.0"></a>
   <a href="https://github.com/sponsors/DamienDrash"><img src="https://img.shields.io/github/sponsors/DamienDrash?label=Sponsor&logo=GitHub" alt="Sponsor"></a>
   <br>
   <a href="#installation"><img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Apple%20silicon-0b1020?logo=apple" alt="macOS 13+ on Apple silicon"></a>
-  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-beta-0b1020" alt="Windows and Linux: beta"></a>
+  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-alpha-0b1020" alt="Windows and Linux: alpha"></a>
   <a href="#package-managers"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
   <a href="#package-managers"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
   <br>
@@ -61,7 +61,7 @@
 > [!TIP]
 > **Sayglyph is free and stays free – no subscription, no account, no tracking.** The leading cloud dictation apps cost $120–144 a year ([comparison](docs/COMPARISON.md)) and send your voice to their servers. If Sayglyph replaces one for you, consider [sponsoring the project](https://github.com/sponsors/DamienDrash).
 
-> Status: **alpha** · version 0.2.0. Everything below works end to end on macOS and is covered by a live test that drives the bundled app into TextEdit. Signed and notarized downloads follow with the first public release. **Windows and Linux are new and in beta**: the same app builds and its tests run on both systems in CI, but it has not yet been tried by hand on real Windows and Linux desktops – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)).
+> Status: **beta on macOS** · version 0.2.0. Everything below works end to end on macOS, was tested by hand with a real microphone and is covered by a live test that drives the bundled app into TextEdit; the download is signed and notarized. **Windows and Linux are new and in alpha**: the same app builds and its tests run on both systems in CI, but it has not yet been tried by hand on real Windows and Linux desktops – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)).
 
 ---
 
@@ -116,7 +116,7 @@ Select text, hold <kbd>fn</kbd>+<kbd>⌃</kbd> and say "make this more formal", 
 | AI clean-up | local model | cloud | local (English) or cloud | cloud | local or cloud | spelling and punctuation (English, M3 or later) |
 | Rewrite selected text | yes | yes | not documented | yes | yes | in Voice Control |
 | Central policy for IT | MDM, audit log | MDM, SSO, SOC 2 | MDM, SSO, SOC 2 | SSO, SOC 2 | none found | one restriction key |
-| Platforms | macOS; Windows, Linux (beta) | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS (+ iOS) | Apple devices |
+| Platforms | macOS; Windows, Linux (alpha) | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS (+ iOS) | Apple devices |
 
 Paid tiers, prices and features as the vendors published them on 2 December 2026. Sayglyph has no mobile apps, no text that streams while you speak, no meeting notes and no screen context. The full table with Willow, MacWhisper, Windows voice typing, Dragon, Talon, Handy, OpenWhispr and nerd-dictation, every claim with its source: **[docs/COMPARISON.md](docs/COMPARISON.md)**.
 
@@ -153,10 +153,10 @@ A menu bar app with guided set-up for the three macOS permissions (microphone, i
 
 | Platform | Status | Download (with the first public release on [Releases](https://github.com/DamienDrash/sayglyph/releases)) | Dictate | Command mode |
 |---|---|---|---|---|
-| **macOS** 13 or later, Apple silicon | alpha | `.dmg`, signed and notarized; or build from source (below) | hold <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
-| **Windows** 10 and 11, x64 | beta, new | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** X11 | beta, new | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** Wayland | beta, new | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
+| **macOS** 13 or later, Apple silicon | beta | `.dmg`, signed and notarized; or build from source (below) | hold <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
+| **Windows** 10 and 11, x64 | alpha, new | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** X11 | alpha, new | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** Wayland | alpha, new | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
 
 > [!NOTE]
 > **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech and clean-up run on the processor on Windows and Linux (GPU builds from source). Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
