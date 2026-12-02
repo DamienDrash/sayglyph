@@ -32,8 +32,15 @@ pub fn audit_file() -> Result<PathBuf> {
     Ok(home()?.join("audit.jsonl"))
 }
 
-/// Creates the base folder with owner-only permissions.
+/// Creates the base folder with owner-only permissions. Also sets the
+/// process umask to 077, so every file Sayglyph creates afterwards (the
+/// database with its WAL and SHM files, settings, audit log, exports) is
+/// readable by the owner only.
 pub fn ensure_home() -> Result<PathBuf> {
+    #[cfg(unix)]
+    unsafe {
+        libc::umask(0o077);
+    }
     let h = home()?;
     std::fs::create_dir_all(&h)?;
     #[cfg(unix)]

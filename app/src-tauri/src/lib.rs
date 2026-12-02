@@ -42,6 +42,10 @@ pub fn run() {
             None,
         ))
         .setup(|app| {
+            // SIGTERM (logout, shutdown, kill) and SIGINT take the normal exit
+            // path, so the engine frees its GPU resources before exit.
+            let quit = app.handle().clone();
+            let _ = ctrlc::set_handler(move || quit.exit(0));
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             create_main(app.handle())?;

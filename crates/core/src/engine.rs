@@ -614,6 +614,8 @@ impl Worker {
             }
         };
         let audio_ms = (samples.len() as f32 / crate::audio::TARGET_RATE as f32 * 1000.0) as u32;
+        // Latency is measured from the end of the recording to the text being ready.
+        let released = Instant::now();
         let t0 = Instant::now();
         let transcript = transcriber.transcribe(
             samples,
@@ -673,7 +675,7 @@ impl Worker {
                 )
             }
         };
-        let total_ms = rec.started.elapsed().as_millis() as u32;
+        let total_ms = released.elapsed().as_millis() as u32;
         let inserted = match insert::insert(&final_text, s.insert, s.restore_clipboard) {
             Ok(()) => true,
             Err(e) => {

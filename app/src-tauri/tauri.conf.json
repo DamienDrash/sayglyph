@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Sayglyph",
-  "mainBinaryName": "Sayglyph",
   "identifier": "dev.sayglyph.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -52,10 +51,10 @@
       "dmg"
     ],
     "category": "Productivity",
-    "copyright": "\u00a9 2026 Damien Frigewski and the Sayglyph contributors",
+    "copyright": "© 2026 Damien Frigewski and the Sayglyph contributors",
     "license": "MIT OR Apache-2.0",
     "shortDescription": "Local dictation for macOS",
-    "longDescription": "Sayglyph \u2013 hold Fn, speak, release. Your words are transcribed and cleaned up on your Mac and typed into any app. No cloud, no account, no telemetry.",
+    "longDescription": "Sayglyph – hold Fn, speak, release. Your words are transcribed and cleaned up on your Mac and typed into any app. No cloud, no account, no telemetry.",
     "homepage": "https://github.com/DamienDrash/sayglyph",
     "publisher": "Sayglyph contributors",
     "icon": [

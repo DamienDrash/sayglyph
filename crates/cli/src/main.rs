@@ -98,25 +98,43 @@ enum Cmd {
 
 #[derive(Subcommand)]
 enum ModelsCmd {
+    /// Show the catalogue with size, licence and what is installed.
     List,
-    Download { id: String },
+    /// Download a model from its publisher, pinned and hash-checked.
+    Download {
+        /// Model id from `models list`, e.g. qwen3-4b.
+        id: String,
+    },
+    /// Check the SHA-256 of every installed model.
     Verify,
-    Remove { id: String },
+    /// Delete an installed model.
+    Remove {
+        /// Model id from `models list`.
+        id: String,
+    },
 }
 
 #[derive(Subcommand)]
 enum HistoryCmd {
+    /// Show the latest dictations, newest first.
     List {
+        /// How many entries to show.
         #[arg(long, default_value_t = 20)]
         limit: u32,
+        /// Only entries containing this text.
         #[arg(long)]
         search: Option<String>,
     },
+    /// Print the whole history as JSON.
     Export,
+    /// Delete one entry.
     Delete {
+        /// Entry id from `history list`.
         id: i64,
     },
+    /// Delete the whole history.
     Clear {
+        /// Confirm the deletion.
         #[arg(long)]
         yes: bool,
     },
@@ -124,29 +142,46 @@ enum HistoryCmd {
 
 #[derive(Subcommand)]
 enum DictCmd {
+    /// Show all terms and replacements.
     List,
+    /// Add a term that recognition should spell correctly.
     Add {
+        /// The correct spelling, e.g. a name or product.
         term: String,
         /// Misrecognised spelling to replace.
         #[arg(long)]
         heard_as: Option<String>,
     },
+    /// Remove a term.
     Remove {
+        /// Term id from `dict list`.
         id: i64,
     },
     /// Import from a JSON file exported with `dict export`, or a text file with one term per line.
-    Import {
-        file: PathBuf,
-    },
+    Import { file: PathBuf },
+    /// Print the dictionary as JSON.
     Export,
 }
 
 #[derive(Subcommand)]
 enum SnippetCmd {
+    /// Show all snippets.
     List,
-    Add { cue: String, text: String },
-    Remove { id: i64 },
+    /// Add a snippet: saying the cue inserts the text.
+    Add {
+        /// What you say, e.g. "my address".
+        cue: String,
+        /// What is inserted.
+        text: String,
+    },
+    /// Remove a snippet.
+    Remove {
+        /// Snippet id from `snippets list`.
+        id: i64,
+    },
+    /// Import from a JSON file exported with `snippets export`.
     Import { file: PathBuf },
+    /// Print all snippets as JSON.
     Export,
 }
 

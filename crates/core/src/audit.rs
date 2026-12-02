@@ -17,6 +17,10 @@ pub fn log(event: &str, fields: Value) {
 }
 
 fn write(event: &str, fields: Value) -> anyhow::Result<()> {
+    // The audit log is on unless the organisation policy switches it off.
+    if crate::policy::Policy::load().is_ok_and(|p| p.audit_log == Some(false)) {
+        return Ok(());
+    }
     crate::paths::ensure_home()?;
     let path = crate::paths::audit_file()?;
     if path.metadata().is_ok_and(|m| m.len() > MAX_BYTES) {

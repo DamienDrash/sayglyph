@@ -32,9 +32,10 @@ pub struct Policy {
     /// Forces the recognition language ("auto" or ISO code).
     pub language: Option<String>,
     pub command_mode_enabled: Option<bool>,
-    /// false: selected text of other apps is never read.
+    /// false: command mode never reads the selected text of other apps.
     pub context_from_selection: Option<bool>,
-    /// true: the audit log is always written.
+    /// The audit log (metadata only) is on by default; false switches it
+    /// off, true marks it as required by the organisation.
     pub audit_log: Option<bool>,
     /// Organisation name shown in the app.
     pub organization: Option<String>,
