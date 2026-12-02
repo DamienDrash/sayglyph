@@ -171,6 +171,8 @@ impl Handle {
         let locked = self.shared.effective.read().unwrap().locked.clone();
         let current = Settings::load().unwrap_or_default();
         // Locked keys keep the user's own stored value; the policy decides.
+        let mut new = new;
+        new.keep_unknown_from(&current);
         let merged = merge_unlocked(current, new, &locked);
         merged.save()?;
         let eff = self.shared.policy.apply(merged);

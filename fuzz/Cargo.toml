@@ -1,0 +1,86 @@
+[package]
+name = "sayglyph-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# Not part of the workspace: needs a nightly toolchain and cargo-fuzz.
+#   cd fuzz && cargo +nightly fuzz run <target> -- -max_total_time=60
+[workspace]
+members = ["."]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1"
+sayglyph-core = { path = "../crates/core" }
+sayglyph-llm-protocol = { path = "../crates/protocol" }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "policy_json"
+path = "fuzz_targets/policy_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "policy_plist"
+path = "fuzz_targets/policy_plist.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "policy_registry"
+path = "fuzz_targets/policy_registry.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "llm_request"
+path = "fuzz_targets/llm_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "llm_response"
+path = "fuzz_targets/llm_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "llm_lines"
+path = "fuzz_targets/llm_lines.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settings_json"
+path = "fuzz_targets/settings_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "shortcut_parse"
+path = "fuzz_targets/shortcut_parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_pipeline"
+path = "fuzz_targets/text_pipeline.rs"
+test = false
+doc = false
+bench = false

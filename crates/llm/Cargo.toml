@@ -14,8 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
-serde.workspace = true
-serde_json.workspace = true
+sayglyph-llm-protocol = { path = "../protocol" }
 
 [features]
 # GPU back ends on Windows and Linux (macOS always uses Metal); CPU by default.

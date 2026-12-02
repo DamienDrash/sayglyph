@@ -1,5 +1,12 @@
-//! User settings, stored as JSON next to the database. Unknown or missing
-//! fields fall back to defaults, so old files keep working after upgrades.
+//! User settings, stored as JSON next to the database. Missing fields and
+//! fields with a value this version cannot read fall back to defaults, so old
+//! files keep working after upgrades. Keys this version does not know (from
+//! a newer version) are kept and written back unchanged, so going back to an
+//! older version and forward again loses nothing.
+//!
+//! Before anything changes a file that is unreadable, has unreadable values
+//! or comes from an older layout, a copy is kept next to it
+//! (`settings.json.bak-…`, owner-only).
 
 use std::collections::BTreeMap;
 
@@ -88,7 +95,10 @@ pub enum OverlayPosition {
 
 /// Version of the settings file layout. Files without a version are 0.
 /// 1: the recording indicator moved to the notch; a stored "bottom" (the old
-/// default) becomes "top" once.
+/// default) becomes "top" once. (Sayglyph 0.2.x writes 1.)
+///
+/// A new version adds a step to [`Settings::migrate`] and a fixture under
+/// `crates/core/tests/fixtures/`.
 pub const SETTINGS_VERSION: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -162,6 +172,9 @@ pub struct Settings {
     /// Desktop app: look for a signed update at most once a day. Checks on
     /// demand stay possible when this is off (unless the policy forbids them).
     pub update_check: bool,
+    /// Keys of a newer version, kept as they are (see the module docs).
+    #[serde(flatten)]
+    pub unknown: BTreeMap<String, serde_json::Value>,
 }
 
 impl Default for Settings {
@@ -204,27 +217,76 @@ impl Default for Settings {
             ui_language: "system".into(),
             onboarding_done: false,
             update_check: true,
+            unknown: BTreeMap::new(),
         }
     }
 }
 
 impl Settings {
+    /// Reads the settings file. A missing file gives the defaults. See
+    /// [`Settings::from_json`] for unreadable values; a file that is not a
+    /// JSON object at all is an error (after a backup copy).
     pub fn load() -> Result<Self> {
         let path = paths::settings_file()?;
-        match std::fs::read(&path) {
-            Ok(bytes) => {
-                let mut s: Self = serde_json::from_slice(&bytes)
-                    .with_context(|| format!("read {}", path.display()))?;
-                s.migrate();
-                Ok(s)
+        let bytes = match std::fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(e) => return Err(e.into()),
+        };
+        let (mut s, dropped) = match Self::from_json(&bytes) {
+            Ok(v) => v,
+            Err(e) => {
+                backup(&path, "unreadable");
+                return Err(e).with_context(|| format!("read {}", path.display()));
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(e) => Err(e.into()),
+        };
+        if !dropped.is_empty() {
+            log::warn!(
+                "settings: unreadable values replaced by defaults: {}",
+                dropped.join(", ")
+            );
+            backup(&path, "unreadable");
         }
+        if s.version < SETTINGS_VERSION {
+            backup(&path, &format!("v{}", s.version));
+        }
+        s.migrate();
+        Ok(s)
+    }
+
+    /// Parses a settings file leniently: every key whose value cannot be
+    /// read (a value of a newer version, a typo in a hand-edited file) keeps
+    /// its default, instead of the whole file falling back to defaults.
+    /// Returns the settings and the keys that were dropped. Does not migrate.
+    pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
+        let value: serde_json::Value =
+            serde_json::from_slice(bytes).context("settings are not valid JSON")?;
+        let serde_json::Value::Object(map) = value else {
+            anyhow::bail!("settings are not a JSON object");
+        };
+        if let Ok(s) = serde_json::from_value::<Self>(serde_json::Value::Object(map.clone())) {
+            return Ok((s, Vec::new()));
+        }
+        let mut good = serde_json::Map::new();
+        let mut dropped = Vec::new();
+        for (key, v) in map {
+            let mut one = serde_json::Map::new();
+            one.insert(key.clone(), v.clone());
+            if serde_json::from_value::<Self>(serde_json::Value::Object(one)).is_ok() {
+                good.insert(key, v);
+            } else {
+                dropped.push(key);
+            }
+        }
+        let s = serde_json::from_value(serde_json::Value::Object(good))
+            .context("settings cannot be read")?;
+        Ok((s, dropped))
     }
 
     /// Upgrades values stored by older versions, once: the version written
     /// by [`Settings::save`] keeps a later choice (such as "bottom") as it is.
+    /// A file of a newer version keeps its version number, so that its own
+    /// migrations do not run a second time when that version reads it again.
     pub fn migrate(&mut self) {
         if self.version < 1 && self.overlay == OverlayPosition::Bottom {
             self.overlay = OverlayPosition::Top;
@@ -233,18 +295,26 @@ impl Settings {
         if self.trigger.check() == Err(crate::shortcut::Conflict::NoFnKey) {
             self.trigger = Shortcut::default();
         }
-        self.version = SETTINGS_VERSION;
+        self.version = self.version.max(SETTINGS_VERSION);
     }
 
-    /// Atomic write (temp file + rename), owner-only permissions. Always
-    /// writes the current [`SETTINGS_VERSION`]: whatever is saved now was
+    /// Keeps keys of a newer version that `self` lost on the way through a
+    /// UI that does not know them.
+    pub fn keep_unknown_from(&mut self, stored: &Settings) {
+        for (k, v) in &stored.unknown {
+            self.unknown.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+    }
+
+    /// Atomic write (temp file + rename), owner-only permissions. Writes at
+    /// least the current [`SETTINGS_VERSION`]: whatever is saved now was
     /// chosen with this version, whoever built the value.
     pub fn save(&self) -> Result<()> {
         paths::ensure_home()?;
         let path = paths::settings_file()?;
         let tmp = path.with_extension("json.tmp");
         let current = Self {
-            version: SETTINGS_VERSION,
+            version: self.version.max(SETTINGS_VERSION),
             ..self.clone()
         };
         std::fs::write(&tmp, serde_json::to_vec_pretty(&current)?)?;
@@ -292,6 +362,20 @@ impl Settings {
             .check()
             .map_err(|c| anyhow::anyhow!("shortcut {}: {c}", self.trigger))?;
         Ok(())
+    }
+}
+
+/// Copies `path` to `<path>.bak-<tag>` (owner-only) unless that copy
+/// exists already: the first copy is the one worth keeping.
+fn backup(path: &std::path::Path, tag: &str) {
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".bak-{tag}"));
+    let target = std::path::PathBuf::from(name);
+    if target.exists() {
+        return;
+    }
+    if let Err(e) = paths::copy_private(path, &target) {
+        log::warn!("settings backup {}: {e}", target.display());
     }
 }
 

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "trigger": {
+    "modifiers": [
+      "left_control",
+      "left_shift"
+    ],
+    "key": 49
+  },
+  "hands_free_double_tap": true,
+  "command_mode": true,
+  "min_press_ms": 300,
+  "max_recording_secs": 600,
+  "input_device": null,
+  "sounds": false,
+  "speech_model": "whisper-large-v3-turbo-q5",
+  "language": "de",
+  "cleanup": "light",
+  "llm": {
+    "kind": "local_endpoint",
+    "url": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:4b"
+  },
+  "styles": {
+    "personal": "very_casual",
+    "work": "formal",
+    "email": "formal",
+    "code": "verbatim",
+    "other": "casual"
+  },
+  "app_categories": {
+    "com.example.chat": "personal"
+  },
+  "insert": "paste",
+  "restore_clipboard": true,
+  "overlay": "bottom",
+  "history": true,
+  "history_retention_days": 90,
+  "context_from_selection": true,
+  "launch_at_login": false,
+  "ui_language": "de",
+  "onboarding_done": true
+}

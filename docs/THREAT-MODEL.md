@@ -1,6 +1,6 @@
 # Threat model
 
-Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host, the command line and the MCP server. Method: assets, trust boundaries, STRIDE per boundary, residual risks. Reviewed 2026-12-02.
+Scope: Sayglyph 0.x on macOS (Apple silicon), Windows 10 and 11 (x64) and Linux (X11 and Wayland) – the desktop app, the model host, the command line and the MCP server. Method: assets, trust boundaries, STRIDE per boundary, residual risks. The first table covers macOS and what all systems share; [Windows](#windows), [Linux](#linux) and [All systems](#all-systems) add what differs. Reviewed 2026-12-02.
 
 ## Assets
 
@@ -9,11 +9,13 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 | **A1 Live audio** | everything the user says while the shortcut is held, potentially confidential (patients, clients, code under NDA) |
 | **A2 Dictated text** | transcripts and final text, in memory and optionally in the history |
 | **A3 Personal vocabulary** | dictionary and snippets: names, addresses, links, sometimes account numbers |
-| **A4 Keystrokes of other apps** | the key listener could in principle see every key |
-| **A5 Focused app and its content** | Accessibility reads the selection and the focused field: the character before the caret, the text before the caret (hints from the field, opt-in) and the field's text after inserting (learning dictionary) |
+| **A4 Keystrokes of other apps** | the key listener (event tap on macOS, low-level hook on Windows, XInput2 or evdev on Linux) could in principle see every key |
+| **A5 Focused app and its content** | Accessibility (macOS) and UI Automation (Windows) read the selection and the focused field: the character before the caret, the text before the caret (hints from the field, opt-in) and the field's text after inserting (learning dictionary); on Linux command mode reads the primary selection |
 | **A6 Integrity of inserted text** | text that lands in mail, chat or a terminal must be what the user said |
 | **A7 Models** | a tampered model could change the text or exploit the parser |
 | **A8 The installed app** | an update replaces the whole app, which holds all the permissions above; a malicious or outdated update compromises everything |
+| **A9 Organisation policy** | a policy the user can change or silently lose no longer protects what the organisation meant to protect |
+| **A10 Desktop grants** | on Wayland, the RemoteDesktop portal grant lets Sayglyph send keys; its restore token skips the desktop's dialog next time |
 
 ## Trust boundaries
 
@@ -30,6 +32,21 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
   github.com ──HTTPS (latest.json, then the update file after the user confirms;
                 minisign signature + signed version checked)──► updater ──► app bundle
   AI assistant ◄── stdio ── sayglyph mcp (no microphone, no insertion, no network)
+```
+
+The diagram shows macOS. On Windows and Linux the same process boundaries hold (app, model host on stdio, MCP server, webview behind Tauri IPC, models from Hugging Face); what differs is how keys come in, how text goes out and where the key and the policy live:
+
+```text
+ Windows   key codes (WH_KEYBOARD_LL hook) ──► app ──► UI Automation (IsPassword, selection, caret)
+           app ──► clipboard (history/cloud/monitor markers) + SendInput Ctrl+V ──► foreground app
+           SQLCipher DB ◄── key in Credential Manager      policy ◄── HKLM, then HKCU \Software\Policies\Sayglyph
+
+ Linux X11      raw key events (XInput2 on the root window) ──► app;  XGrabKey for the shortcut's key
+                app ──► clipboard (x-kde-passwordManagerHint) + XTest Ctrl+V ──► focused app
+ Linux Wayland  desktop ──(GlobalShortcuts portal: Activated/Deactivated only)──► app
+                app ──► wtype | ydotool | RemoteDesktop portal (keyboard only) ──► Ctrl+V into focused app
+ Linux (opt-in) /dev/input/event* (evdev, needs the "input" group) ──► app
+                SQLCipher DB ◄── key in Secret Service       policy ◄── /etc/sayglyph/policy.json (root-owned)
 ```
 
 ## STRIDE
@@ -65,6 +82,39 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 | E1 | The UI webview escalates to file-system access | webview | no fs or shell plugin; file dialogs only through the dialog plugin; `freezePrototype` | `tauri.conf.json` |
 | E2 | The model host is exploited by a crafted model | host | the host is a separate process without network use, started with an empty environment; ggml parses only models that passed the hash check | `crates/llm` |
 
+### Windows
+
+| # | Threat | Boundary | Mitigation | Where |
+|---|---|---|---|---|
+| S3 | A tampered installer or binary is run instead of the release | download → disk | the Windows builds are **not code-signed** (SmartScreen shows "Unknown publisher"); every release file is listed in `SHA256SUMS` and has a GitHub build-provenance attestation (`gh attestation verify <file> --repo DamienDrash/sayglyph`) | `.github/workflows/release.yml`, `docs/PLATFORMS.md` |
+| T13 | Text typed into a password field, the lock screen or a UAC prompt | app → foreground app | nothing is inserted when UI Automation reports the focused element as `IsPassword`, or when the input desktop is not the user's "Default" desktop (lock screen, sign-in, UAC prompt, Ctrl+Alt+Del) or cannot be opened | `crates/core/src/context_win.rs`, `insert.rs` |
+| T14 | The user overrides the organisation's policy in the registry | policy | values under `HKLM\Software\Policies\Sayglyph` win over `HKCU`, value by value. Under the Windows default ACL, standard users can read but not write `Software\Policies` in either hive; Sayglyph does not check the ACL itself. No file override in release builds | `crates/core/src/policy.rs` |
+| I9 | The keyboard hook records keystrokes of other apps | key events | the `WH_KEYBOARD_LL` hook sees virtual-key and scan codes, never characters, and passes them to the same tracker as on macOS; nothing is stored or logged. It ignores injected input (`LLKHF_INJECTED`, which includes Sayglyph's own Ctrl+V) and the left Ctrl Windows sends in front of AltGr. It swallows only the shortcut's own key (and its repeats), Space while a modifier-only shortcut is held, and the next key while you record a new shortcut | `crates/core/src/hotkey_win.rs`, `hotkey.rs` |
+| I10 | UI Automation reads more of the focused app than needed | app → foreground app | it reads only `IsPassword`, the character before the caret (spacing) and, in command mode with "Command mode reads the selection" on, the selected text; the selection of a password element is never read; connection and transaction timeouts of 250 ms | `crates/core/src/context_win.rs`, `engine.rs` |
+| I11 | Clipboard history (Win+V), the cloud clipboard or a clipboard tool keeps the dictated text | clipboard | the temporary entry carries `CanIncludeInClipboardHistory` = 0, `CanUploadToCloudClipboard` = 0 and `ExcludeClipboardContentFromMonitorProcessing`; the previous clipboard (every format held in global memory) is put back only if the clipboard sequence number shows nobody else changed it | `crates/core/src/insert_win.rs` |
+| I12 | The database key is read from a stolen disk | disk | the key is a Credential Manager entry for the user (through the `keyring` crate), not a file | `crates/core/src/secrets.rs` |
+
+### Linux
+
+| # | Threat | Boundary | Mitigation | Where |
+|---|---|---|---|---|
+| S4 | A tampered package or AppImage is run instead of the release | download → disk | the `.deb`, `.rpm` and `.AppImage` are not signed; they are listed in `SHA256SUMS` and carry a GitHub build-provenance attestation like the Windows files | `.github/workflows/release.yml` |
+| T15 | Text typed into a locked session | app → focused app | nothing is inserted while systemd-logind reports `LockedHint` for the session (`loginctl`). Password fields are **not** detected on Linux (see residual risks) | `crates/core/src/context_linux.rs`, `insert.rs` |
+| T16 | A user writes their own `/etc/sayglyph/policy.json` | policy | release builds read only this file; it and its folder must belong to root and must not be writable by group or others (`trusted_owner_and_mode`), otherwise it is refused | `crates/core/src/policy.rs` |
+| T17 | Another program uses Sayglyph's RemoteDesktop grant to send keys | desktop grants | the portal session asks for the keyboard only; the restore token is kept in `portal-remote-desktop.token` in Sayglyph's data folder (folder 0700; the file is created under umask 077, so owner-only) | `crates/core/src/insert_linux.rs`, `paths.rs` |
+| I13 | The key listener records keystrokes (X11) | key events | XInput2 raw key events on the root window go to the same tracker; nothing is stored or logged. Only a shortcut with a key is grabbed (`XGrabKey`) so that key does not reach the app; modifier keys are never grabbed | `crates/core/src/hotkey_linux.rs` |
+| I14 | The key listener records keystrokes (Wayland) | desktop → app | with the GlobalShortcuts portal Sayglyph receives no key events at all, only `Activated` and `Deactivated` for its two shortcuts ("dictate", "command"); the desktop asks the user and owns the key combination | `crates/core/src/hotkey_linux.rs` |
+| I15 | The evdev listener records keystrokes | `/dev/input` | off unless `SAYGLYPH_KEYS=evdev` is set; works only for members of the `input` group; Sayglyph never asks for root, never changes device permissions and cannot hold back any key in this mode; the events go to the same tracker and are not stored | `crates/core/src/hotkey_linux.rs` |
+| I16 | Clipboard managers keep the dictated text | clipboard | the temporary entry carries `x-kde-passwordManagerHint` = `secret` (arboard `exclude_from_history`), on X11 and with Wayland data-control; the previous clipboard (text or an image) is put back only if the clipboard still holds the dictated text | `crates/core/src/insert_linux.rs` |
+| I17 | The database key is lost to a file when no keyring runs | disk | the key is kept only in the Secret Service. Without one, no key is created and the encrypted store is not opened: history, dictionary and snippets are unavailable and the app says so; dictation still works. There is no fallback to a key file; `SAYGLYPH_DB_KEY` exists for headless use | `crates/core/src/secrets.rs`, `engine.rs` |
+
+### All systems
+
+| # | Threat | Boundary | Mitigation | Where |
+|---|---|---|---|---|
+| T18 | Crafted input to a parser (policy, model-host lines, settings, shortcuts) | files, stdio | model-host lines are bounded (4 MiB) and malformed lines get an error; fuzz targets in `fuzz/` (cargo-fuzz) for policy parsing, the model-host protocol, settings and shortcut parsing | `crates/protocol`, `fuzz/` |
+| R3 | A broken or refused policy goes unnoticed | policy | the app logs `policy: <reason>` at error level and `sayglyph doctor` marks "Organisation policy" as failed with the reason; the policy is **not** enforced then (see residual risks) | `crates/core/src/engine.rs`, `crates/cli/src/main.rs` |
+
 ## Residual risks
 
 - **Accessibility and Input Monitoring are powerful permissions.** macOS grants them per app, not per purpose. Sayglyph uses them only as described above; the code is open for review.
@@ -74,7 +124,35 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 - **The update signing key is a single point of trust.** Whoever holds the private minisign key and can publish a GitHub release can ship an update to every installation that checks. The key is password-protected, stored offline and in GitHub secrets only; rotation and leak handling are in [RELEASING.md](RELEASING.md). Organisations that do not accept this set `UpdatesEnabled = false`.
 - **Release notes are not signed.** They come from `latest.json` and are shown as plain text only (never as HTML), so a forged manifest can show misleading text but cannot run code or install anything unsigned.
 - **Whisper can hallucinate** on noise. Voice activity detection, a speech-ratio check and a list of known hallucination phrases reduce but do not remove this.
+- **Models are hash-checked when they are downloaded**, and again only on `sayglyph models verify` or `sayglyph doctor --verify`. Before loading, only the file size is compared, so a model replaced later by a process of the same user is not caught at load time.
+- **The audit log is a file of the user** (`audit.jsonl` in the data folder). It shows what happened in normal use; it is not tamper-proof against the user it belongs to.
+
+**Windows**
+
+- **Any normal process can install the same keyboard hook.** Sayglyph's hook adds no ability another program of the user does not already have.
+- **Elevated apps (UIPI).** Windows keeps keys typed into apps that run as administrator away from a hook of a normal process, and blocks synthetic input into them: in those windows the shortcut does nothing and Ctrl+V does not arrive. Running Sayglyph as administrator would lift this for every elevated window; it is not needed and not recommended.
+- **Password fields that UI Automation does not report** (custom-drawn controls without `IsPassword`) are treated as normal fields.
+- **Clipboard tools that ignore the Windows exclusion formats** still see the dictated text, and any process can read the clipboard while the paste is in progress.
+- **Credential Manager does not separate programs of the same user**: any process running as the user can read the database key.
+- **Registry policy rests on the Windows ACL.** A local administrator can change `HKLM` and `HKCU` policies. A value of the wrong type, or an unknown `CleanupLevel` (which is logged), is ignored for that value only, not for the whole policy.
+- **Unsigned binaries.** SmartScreen cannot vouch for the publisher. Integrity rests on `SHA256SUMS` and the build-provenance attestation; no SBOM is published. The per-user installer and Scoop install into the user's own folders, where any process of the user can replace the files; the MSI installs under `C:\Program Files`.
+- **The data folder** (`%APPDATA%\Sayglyph\Sayglyph\data`) relies on the user-profile ACL; Sayglyph sets no permissions of its own there.
+
+**Linux**
+
+- **X11 has no isolation between clients.** Any X client can read every key with XInput2 and send keys with XTest, and can read the clipboard Sayglyph serves. Sayglyph does not add this ability, but cannot protect against it; Wayland does.
+- **Password fields are not detected.** Only a locked session stops insertion; do not dictate into password fields.
+- **Secret Service.** An unlocked GNOME Keyring does not separate programs of the same user: any process running as the user can read the database key.
+- **RemoteDesktop restore token.** The grant lasts until it is revoked (`ExplicitlyRevoked`). The portal cannot reliably tell unsandboxed programs apart, so another process of the same user that reads the token file may be able to reuse the grant. Delete `portal-remote-desktop.token` to make the desktop ask again.
+- **wtype and ydotool** are external programs found on `PATH`. ydotool sends keys through its daemon, whose socket permissions are set up outside Sayglyph. With the insertion method **Type** on Wayland, the dictated text is passed to `wtype` as a command-line argument, so other local processes can see it in the process list while `wtype` runs; the default method, paste, does not do this.
+- **evdev.** Membership in the `input` group lets every process of the user read every keystroke of the machine. This is the user's choice; Sayglyph only uses it when `SAYGLYPH_KEYS=evdev` is set.
+- **Unsigned packages.** The `.deb`, `.rpm` and `.AppImage` carry no signature; integrity rests on `SHA256SUMS` and the build-provenance attestation. The AppImage (like the packages) runs without a sandbox, with the user's rights.
+
+**All systems**
+
+- **A broken policy fails open.** If the policy cannot be read or is refused (malformed JSON or plist, or on Linux a file not owned by root or writable by others), Sayglyph logs `policy: <reason>` at error level and runs as if no policy were installed: `BlockedApps`, `HistoryEnabled = false` and every other key are then not enforced, in the app, the command line and the MCP server. Check deployments with `sayglyph doctor` or `sayglyph policy`.
+- **`BlockedApps` trusts the app's own name.** The executable name on Windows and `WM_CLASS` on X11 are chosen by the app or whoever copies it; a renamed executable is a different app to Sayglyph. On Wayland no app can be identified, so a block list stops dictation there entirely.
 
 ## Out of scope
 
-A compromised macOS user account or kernel; physical attacks on an unlocked Mac; the security of a user-chosen local LLM server; the AI provider behind an MCP client.
+A compromised user account, administrator or root account, or kernel; physical attacks on an unlocked computer; the security of a user-chosen local LLM server; the AI provider behind an MCP client.

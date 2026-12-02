@@ -1,0 +1,68 @@
+{
+  "dictionary_entry": {
+    "created_at": "string",
+    "heard_as": "string",
+    "id": "int",
+    "term": "string"
+  },
+  "dictionary_suggestion": {
+    "created_at": "string",
+    "heard_as": "string",
+    "id": "int",
+    "term": "string"
+  },
+  "history_entry": {
+    "app_bundle": "string",
+    "app_name": "string",
+    "audio_ms": "int",
+    "category": "string",
+    "created_at": "string",
+    "final_text": "string",
+    "id": "int",
+    "inserted": "bool",
+    "language": "string",
+    "llm_ms": "int",
+    "mode": "string",
+    "raw_text": "string",
+    "stt_ms": "int",
+    "style": "string",
+    "words": "int"
+  },
+  "snippet": {
+    "created_at": "string",
+    "expansion": "string",
+    "id": "int",
+    "trigger": "string",
+    "uses": "int"
+  },
+  "stats": {
+    "apps": [
+      {
+        "name": "string",
+        "words": "int"
+      }
+    ],
+    "categories": [
+      {
+        "name": "string",
+        "words": "int"
+      }
+    ],
+    "current_streak": "int",
+    "days": [
+      {
+        "day": "string",
+        "dictations": "int",
+        "words": "int"
+      }
+    ],
+    "longest_streak": "int",
+    "median_latency_ms": "int",
+    "minutes_saved": "float",
+    "total_dictations": "int",
+    "total_words": "int",
+    "words_today": "int",
+    "words_week": "int",
+    "wpm": "float"
+  }
+}

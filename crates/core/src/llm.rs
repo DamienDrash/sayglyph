@@ -1,14 +1,14 @@
 //! Clients for the local language model: the bundled `sayglyph-llm` host
 //! process, or an OpenAI-compatible server on loopback (Ollama, LM Studio).
 
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow, bail};
-use serde::Deserialize;
+use sayglyph_llm_protocol::{self as protocol, Line, Message, Request, Response};
 use serde_json::json;
 
 use crate::settings::LlmProvider;
@@ -40,17 +40,10 @@ pub fn check_loopback(url: &str) -> Result<()> {
     }
 }
 
-#[derive(Deserialize)]
-struct HostResponse {
-    ok: bool,
-    text: Option<String>,
-    error: Option<String>,
-}
-
 struct Host {
     child: Child,
     stdin: ChildStdin,
-    lines: Receiver<String>,
+    lines: Receiver<Result<String, String>>,
     model_path: Option<PathBuf>,
     next_id: u64,
 }
@@ -82,7 +75,14 @@ impl Host {
         std::thread::Builder::new()
             .name("sayglyph-llm-reader".into())
             .spawn(move || {
-                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                let mut reader = BufReader::new(stdout);
+                loop {
+                    let line = match protocol::read_line(&mut reader, protocol::MAX_LINE) {
+                        Ok(Line::Text(l)) => Ok(l),
+                        Ok(Line::TooLong) => Err("answer of the model host too long".into()),
+                        Ok(Line::NotUtf8) => Err("answer of the model host not UTF-8".into()),
+                        Ok(Line::Eof) | Err(_) => break,
+                    };
                     if tx.send(line).is_err() {
                         break;
                     }
@@ -97,24 +97,33 @@ impl Host {
         })
     }
 
-    fn call(&mut self, mut req: serde_json::Value, timeout: Duration) -> Result<HostResponse> {
+    /// Sends one request and waits for the answer with the same id; a late
+    /// answer to an earlier request that timed out is skipped.
+    fn call(&mut self, req: impl FnOnce(u64) -> Request, timeout: Duration) -> Result<Response> {
         let id = self.next_id;
         self.next_id += 1;
-        req["id"] = json!(id);
-        writeln!(self.stdin, "{req}")?;
+        writeln!(self.stdin, "{}", protocol::encode(&req(id)))?;
         self.stdin.flush()?;
-        let line = self
-            .lines
-            .recv_timeout(timeout)
-            .map_err(|_| anyhow!("language model did not answer in time"))?;
-        let resp: HostResponse = serde_json::from_str(&line)?;
-        if !resp.ok {
-            bail!(
-                "{}",
-                resp.error.unwrap_or_else(|| "language model failed".into())
-            );
+        let deadline = Instant::now() + timeout;
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            let line = self
+                .lines
+                .recv_timeout(left)
+                .map_err(|_| anyhow!("language model did not answer in time"))?
+                .map_err(|e| anyhow!(e))?;
+            let resp = protocol::parse_response(&line).map_err(|e| anyhow!(e))?;
+            if resp.id != id && resp.id != 0 {
+                continue;
+            }
+            if !resp.ok {
+                bail!(
+                    "{}",
+                    resp.error.unwrap_or_else(|| "language model failed".into())
+                );
+            }
+            return Ok(resp);
         }
-        Ok(resp)
     }
 }
 
@@ -218,8 +227,13 @@ impl Llm {
             return Ok(());
         }
         let mut host = Host::spawn(&host_binary()?)?;
+        let model = path.to_string_lossy().into_owned();
         host.call(
-            json!({"op": "load", "model": path.to_string_lossy(), "ctx": 4096}),
+            |id| Request::Load {
+                id,
+                model,
+                ctx: Some(4096),
+            },
             LOAD_TIMEOUT,
         )?;
         host.model_path = Some(path);
@@ -234,13 +248,20 @@ impl Llm {
         max_tokens: u32,
     ) -> Result<String> {
         self.ensure_loaded(model)?;
-        let msgs: Vec<_> = messages
+        let messages: Vec<Message> = messages
             .iter()
-            .map(|(r, c)| json!({"role": r, "content": c}))
+            .map(|(role, content)| Message {
+                role: role.clone(),
+                content: content.clone(),
+            })
             .collect();
         let host = self.host.as_mut().expect("loaded");
         let result = host.call(
-            json!({"op": "generate", "messages": msgs, "max_tokens": max_tokens}),
+            |id| Request::Generate {
+                id,
+                messages,
+                max_tokens: Some(max_tokens),
+            },
             TIMEOUT,
         );
         match result {

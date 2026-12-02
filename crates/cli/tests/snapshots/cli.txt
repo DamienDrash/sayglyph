@@ -1,0 +1,35 @@
+sayglyph --json
+sayglyph doctor --verify
+sayglyph models
+sayglyph models list
+sayglyph models download <id>
+sayglyph models verify
+sayglyph models remove <id>
+sayglyph transcribe --raw <file>
+sayglyph clean --style=formal|casual|very-casual|excited|verbatim <text>
+sayglyph listen
+sayglyph history
+sayglyph history list --limit --search
+sayglyph history export
+sayglyph history raw <id>
+sayglyph history delete <id>
+sayglyph history clear --yes
+sayglyph dict
+sayglyph dict list
+sayglyph dict add --heard-as <term>
+sayglyph dict remove <id>
+sayglyph dict import <file>
+sayglyph dict export
+sayglyph snippets
+sayglyph snippets list
+sayglyph snippets add <cue> <text>
+sayglyph snippets remove <id>
+sayglyph snippets import <file>
+sayglyph snippets export
+sayglyph stats
+sayglyph settings
+sayglyph shortcut --check <spec>
+sayglyph policy
+sayglyph audit --tail
+sayglyph reset --yes
+sayglyph mcp --no-history --read-only

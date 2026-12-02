@@ -1,0 +1,432 @@
+{
+  "initialize": {
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "instructions": "Sayglyph is the person's local dictation app on this computer. These tools manage its dictionary (correct spellings of names and terms, and proposals learnt from corrections) and snippets (spoken cues that expand to stored text), clean up dictated text with the local model, transcribe audio files and read usage statistics. Everything runs on this computer. You cannot start the microphone or type into other apps.",
+    "protocolVersion": "2025-11-25",
+    "serverInfo": {
+      "name": "sayglyph",
+      "title": "Sayglyph",
+      "version": "<version>"
+    }
+  },
+  "tools/list": {
+    "tools": [
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Sayglyph status"
+        },
+        "description": "Report Sayglyph's version, which speech, voice-activity and language models are installed, and the settings that shape dictation (speech model, recognition language, clean-up level, whether the history is kept). Use it first to check that Sayglyph is set up before `transcribe_file` or `clean_text`. Read-only. Returns {version, models: [{id, kind, installed}], speech_model, language, cleanup, history}.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_status",
+        "title": "Sayglyph status"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Dictation statistics"
+        },
+        "description": "Return the person's dictation statistics: words today, this week and in total, number of dictations, words per minute, minutes saved against typing, current and longest streak in days, median time from release to text, words per day and the top apps and categories. Counts only, never text. Read-only. Returns {total_words, total_dictations, words_today, words_week, wpm, minutes_saved, current_streak, longest_streak, median_latency_ms, days: [{day, words, dictations}], apps: [{name, words}], categories: [{name, words}]}.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_stats",
+        "title": "Dictation statistics"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "List dictionary"
+        },
+        "description": "List the person's dictionary: terms Sayglyph always spells exactly (names, products, jargon), each optionally with a `heard_as` misrecognition it replaces. Use it before `add_dictionary_term` to avoid duplicates, or to find the id for `remove_dictionary_term`. Pending proposals are not included (see `list_dictionary_suggestions`). Read-only. Returns {entries: [{id, term, heard_as, created_at}]}, sorted by term.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_dictionary",
+        "title": "List dictionary"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "List dictionary suggestions"
+        },
+        "description": "List dictionary entries Sayglyph proposes because the person corrected a dictated word soon after it was inserted (learning dictionary). They are pending: none is in effect until accepted with `accept_dictionary_suggestion`; `dismiss_dictionary_suggestion` rejects one. Read-only. Returns {suggestions: [{id, term, heard_as, created_at}]}; empty when there is nothing to review.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_dictionary_suggestions",
+        "title": "List dictionary suggestions"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "List snippets"
+        },
+        "description": "List the person's snippets: spoken cues (`trigger`) that Sayglyph replaces with stored text (`expansion`) when they are dictated, e.g. \"my address\". Use it to find a snippet's id for `remove_snippet` or to check a cue before `add_snippet`. Read-only. Returns {snippets: [{id, trigger, expansion, created_at, uses}]}.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_snippets",
+        "title": "List snippets"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Clean up text"
+        },
+        "description": "Clean up text the way Sayglyph cleans a dictation before inserting it: removes fillers (\"um\", \"äh\"), keeps only the last version of a self-correction, adds punctuation, applies the dictionary and expands snippets, in the chosen style. Uses the local language model if the clean-up level is full and the model is installed, otherwise rules only (`used_model` is false then). Runs entirely on this computer; stores nothing and inserts nothing. Returns {text, used_model, words}. Errors if the text is empty or longer than 20,000 characters.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "default": "formal",
+              "description": "Tone of the result: formal (complete sentences), casual, very_casual (chat, no final full stop), excited, or verbatim (punctuation and fillers only, no rewording). Default: formal.",
+              "enum": [
+                "formal",
+                "casual",
+                "very_casual",
+                "excited",
+                "verbatim"
+              ],
+              "type": "string"
+            },
+            "text": {
+              "description": "Raw, spoken-style text to clean up.",
+              "examples": [
+                "um so the deploy is moving to friday uh I'll update the release notes"
+              ],
+              "maxLength": 20000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "name": "clean_text",
+        "title": "Clean up text"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Transcribe an audio file"
+        },
+        "description": "Transcribe an audio file on this computer with Sayglyph's local speech model (Whisper), optionally followed by the same clean-up as `clean_text`. Formats: wav, m4a, mp3, aiff, caf. Nothing is uploaded and nothing is stored in the history. Needs the speech model to be installed (see `get_status`); long files take a while. Read-only. Returns {text, raw, language}: the final text, the transcript before clean-up, and the detected language code.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "cleanup": {
+              "default": true,
+              "description": "true (default): clean up the transcript; false: return it as recognised.",
+              "type": "boolean"
+            },
+            "path": {
+              "description": "Absolute path of the audio file on this computer; relative paths are refused.",
+              "examples": [
+                "/Users/alex/Recordings/meeting.m4a"
+              ],
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "type": "object"
+        },
+        "name": "transcribe_file",
+        "title": "Transcribe an audio file"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Search dictation history"
+        },
+        "description": "Search the person's own recent dictations, newest first. Matches the query as a case-insensitive substring of the inserted text, the raw transcript and the app name; without a query returns the latest dictations. Only offered when the person keeps a history and the server was not started with --no-history. The returned text goes to your AI provider. Read-only. Returns {entries: [{id, at, app, mode, text, words}]} where `mode` is \"dictate\" or \"command\".",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "default": 10,
+              "description": "Most entries to return (1–50, default 10).",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "query": {
+              "description": "Text to look for. Omit for the latest dictations.",
+              "examples": [
+                "invoice"
+              ],
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "name": "search_history",
+        "title": "Search dictation history"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true,
+          "title": "Last dictation before clean-up"
+        },
+        "description": "Return the person's last dictation as it was recognised, before clean-up (with their dictionary spellings applied), next to the cleaned text that was inserted. Use it when the clean-up changed too much and the person wants their own words back. Command-mode answers are skipped. Returns text only; it never pastes. Read-only. Returns {entry: null} when there is no dictation, else {entry: {id, at, app, raw, text}}.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_last_raw_text",
+        "title": "Last dictation before clean-up"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Add dictionary term"
+        },
+        "description": "Teach Sayglyph to spell a term exactly in future dictations (a name, product or jargon). With `heard_as`, that misrecognised spelling is replaced by the term. Writes to the person's encrypted dictionary; adding the same pair again changes nothing and returns the existing id. Returns {id}. Errors if `term` is empty or longer than 100 characters.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "heard_as": {
+              "description": "Optional: how recognition writes it wrongly; replaced by `term` (whole words, case-insensitive).",
+              "examples": [
+                "cooper netties"
+              ],
+              "maxLength": 100,
+              "type": "string"
+            },
+            "term": {
+              "description": "The correct spelling.",
+              "examples": [
+                "Kubernetes"
+              ],
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "term"
+          ],
+          "type": "object"
+        },
+        "name": "add_dictionary_term",
+        "title": "Add dictionary term"
+      },
+      {
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Remove dictionary term"
+        },
+        "description": "Delete one entry from the person's dictionary by id (see `list_dictionary`). Cannot be undone. Returns {removed}: false if there was no entry with that id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Id of the dictionary entry, as returned by `list_dictionary`.",
+              "examples": [
+                3
+              ],
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "remove_dictionary_term",
+        "title": "Remove dictionary term"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Accept dictionary suggestion"
+        },
+        "description": "Accept a pending suggestion from `list_dictionary_suggestions`: it becomes a dictionary entry (term with its heard_as spelling) and leaves the list. Ask the person first; this changes how their future dictations are written. Returns {id} of the new dictionary entry. Errors if there is no pending suggestion with that id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Id of the suggestion, as returned by `list_dictionary_suggestions`.",
+              "examples": [
+                3
+              ],
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "accept_dictionary_suggestion",
+        "title": "Accept dictionary suggestion"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Dismiss dictionary suggestion"
+        },
+        "description": "Reject a pending suggestion from `list_dictionary_suggestions`: it leaves the list and the same pair is not proposed again. Nothing is added to the dictionary. Returns {dismissed}: false if there was no pending suggestion with that id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Id of the suggestion, as returned by `list_dictionary_suggestions`.",
+              "examples": [
+                3
+              ],
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "dismiss_dictionary_suggestion",
+        "title": "Dismiss dictionary suggestion"
+      },
+      {
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Add or replace snippet"
+        },
+        "description": "Store a snippet: when the person dictates `cue`, Sayglyph inserts `text` instead. Cues are matched case-insensitively; adding a cue that exists replaces its text (the old text is lost). Writes to the person's encrypted store. Returns {id}. Errors if the cue is not 2–80 characters or the text is empty or longer than 10,000 characters.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "cue": {
+              "description": "The spoken phrase that triggers the snippet.",
+              "examples": [
+                "my address"
+              ],
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            },
+            "text": {
+              "description": "The text inserted for the cue; may contain line breaks.",
+              "examples": [
+                "Example Street 1\n12345 Berlin"
+              ],
+              "maxLength": 10000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "cue",
+            "text"
+          ],
+          "type": "object"
+        },
+        "name": "add_snippet",
+        "title": "Add or replace snippet"
+      },
+      {
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false,
+          "title": "Remove snippet"
+        },
+        "description": "Delete one snippet by id (see `list_snippets`). Cannot be undone. Returns {removed}: false if there was no snippet with that id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Id of the snippet, as returned by `list_snippets`.",
+              "examples": [
+                3
+              ],
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "remove_snippet",
+        "title": "Remove snippet"
+      }
+    ]
+  }
+}

@@ -19,22 +19,25 @@ Protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05.
 
 ## Tools
 
-| Tool | Reads or changes | What it does |
-|---|---|---|
-| `get_status` | reads | version, installed models and the active settings that matter for dictation |
-| `get_stats` | reads | words, wpm, streaks, time saved, top apps – counts only |
-| `list_dictionary` | reads | dictionary terms and replacements |
-| `list_dictionary_suggestions` | reads | entries the learning dictionary proposes after you corrected a dictated word; none is in effect until accepted |
-| `list_snippets` | reads | snippet cues and texts |
-| `clean_text` | reads | runs the clean-up pipeline on a text (dictionary, snippets, fillers, local model) in a chosen style |
-| `transcribe_file` | reads | transcribes an audio file given by **absolute** path, optionally cleaned up |
-| `search_history` | reads | searches the dictation history; only offered if the history is on and `--no-history` is not set |
-| `get_last_raw_text` | reads | the last dictation before clean-up (with dictionary spellings) next to the cleaned text; returns text, never pastes; offered like `search_history` |
-| `add_dictionary_term` / `remove_dictionary_term` | changes | maintain the dictionary |
-| `accept_dictionary_suggestion` / `dismiss_dictionary_suggestion` | changes | add a proposed entry to the dictionary, or dismiss it for good |
-| `add_snippet` / `remove_snippet` | changes | maintain snippets |
+| Tool | Effect | What it does | Returns |
+|---|---|---|---|
+| `get_status` | reads | version, installed models and the settings that shape dictation; call it first | `{version, models, speech_model, language, cleanup, history}` |
+| `get_stats` | reads | words, wpm, streaks, time saved, words per day, top apps – counts only | the statistics object |
+| `list_dictionary` | reads | dictionary terms and their `heard_as` replacements | `{entries: [{id, term, heard_as, created_at}]}` |
+| `list_dictionary_suggestions` | reads | entries the learning dictionary proposes after you corrected a dictated word; none is in effect until accepted | `{suggestions: [{id, term, heard_as, created_at}]}` |
+| `list_snippets` | reads | snippet cues and texts | `{snippets: [{id, trigger, expansion, created_at, uses}]}` |
+| `clean_text` | reads | runs the clean-up on a text (1–20,000 characters) in a style (`formal` by default); rules only if the local model is off or missing | `{text, used_model, words}` |
+| `transcribe_file` | reads | transcribes a wav, m4a, mp3, aiff or caf file given by **absolute** path, cleaned up unless `cleanup` is false; nothing is stored | `{text, raw, language}` |
+| `search_history` | reads | case-insensitive search in text, raw transcript and app name, newest first, `limit` 1–50 (10); only if the history is on and `--no-history` is not set | `{entries: [{id, at, app, mode, text, words}]}` |
+| `get_last_raw_text` | reads | the last dictation before clean-up (with dictionary spellings) next to the cleaned text; never pastes; offered like `search_history` | `{entry: null}` or `{entry: {id, at, app, raw, text}}` |
+| `add_dictionary_term` | writes, idempotent | adds a term (1–100 characters), optionally with a `heard_as` spelling; the same pair again returns the same id | `{id}` |
+| `remove_dictionary_term` | deletes | removes an entry by id | `{removed}` |
+| `accept_dictionary_suggestion` | writes | turns a suggestion into a dictionary entry | `{id}` of the entry |
+| `dismiss_dictionary_suggestion` | writes, idempotent | rejects a suggestion for good | `{dismissed}` |
+| `add_snippet` | writes, replaces | stores a cue (2–80 characters, case-insensitive) and its text (up to 10,000); an existing cue's text is replaced | `{id}` |
+| `remove_snippet` | deletes | removes a snippet by id | `{removed}` |
 
-Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint: false`).
+Results come as `structuredContent` and as pretty-printed JSON text; a failed call returns `isError: true` with a short message. Every tool has a `title`, a description that says when to use it and what it returns, a description, limits and examples for each argument, and MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint: false`). `--read-only` offers only the reading tools. The names, arguments and result keys are stable from 1.0 ([STABILITY.md](STABILITY.md)).
 
 ## What the assistant cannot do
 
