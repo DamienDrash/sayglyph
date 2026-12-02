@@ -356,14 +356,27 @@ fn main() -> Result<()> {
             };
             let sc: shortcut::Shortcut = spec.parse().map_err(|e: String| anyhow!(e))?;
             sc.check().map_err(|c| anyhow!("{sc}: {c}"))?;
+            if !check {
+                let mut s = Settings::load().unwrap_or_default();
+                s.trigger = sc.clone();
+                s.save()?;
+            }
+            if json_out {
+                return print_json(&serde_json::json!({
+                    "spec": sc.spec(),
+                    "shortcut": sc,
+                    "caps": sc.caps(),
+                    "command_modifier": sc.command_modifier().symbol(),
+                    "saved": !check,
+                }));
+            }
             if check {
                 println!("{sc}: can be used");
-                return Ok(());
+            } else {
+                println!(
+                    "Shortcut set to {sc}. A running Sayglyph app picks it up after a restart."
+                );
             }
-            let mut s = Settings::load().unwrap_or_default();
-            s.trigger = sc.clone();
-            s.save()?;
-            println!("Shortcut set to {sc}. A running Sayglyph app picks it up after a restart.");
             Ok(())
         }
         Cmd::Settings => {

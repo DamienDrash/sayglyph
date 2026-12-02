@@ -772,5 +772,8 @@
     "settings": "设置……",
     "quit": "退出 Sayglyph",
     "loading": "正在载入{what}……"
+  },
+  "brand": {
+    "tagline": "只留在这台 Mac 上"
   }
 }

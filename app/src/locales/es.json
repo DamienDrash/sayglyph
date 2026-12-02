@@ -822,5 +822,8 @@
     "settings": "Ajustes…",
     "quit": "Salir de Sayglyph",
     "loading": "Cargando {what}…"
+  },
+  "brand": {
+    "tagline": "se queda en este Mac"
   }
 }

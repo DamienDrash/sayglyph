@@ -797,5 +797,8 @@
     "settings": "Settings …",
     "quit": "Quit Sayglyph",
     "loading": "Loading {what} …"
+  },
+  "brand": {
+    "tagline": "stays on this Mac"
   }
 }

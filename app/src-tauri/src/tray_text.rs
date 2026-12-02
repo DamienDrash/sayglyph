@@ -85,15 +85,25 @@ pub fn text(lang: &str, key: &str, params: &[(&str, &str)]) -> String {
     s
 }
 
-/// Key caps of the shortcut for running text, e.g. "⌃+right ⌥".
+/// Key caps of the shortcut for running text, e.g. "⌃+right ⌥", isolated
+/// left to right (U+2066 … U+2069) so the order holds inside Arabic text.
 pub fn keys(lang: &str, caps: &[String]) -> String {
-    caps.iter()
+    let keys = caps
+        .iter()
         .map(|c| match c.strip_prefix("right ") {
             Some(k) => text(lang, "keys.right", &[("key", k)]),
             None => c.clone(),
         })
+        .map(|k| {
+            if k.len() >= 3 && k.chars().all(|c| c.is_ascii_alphabetic()) {
+                k.to_lowercase()
+            } else {
+                k
+            }
+        })
         .collect::<Vec<_>>()
-        .join("+")
+        .join("+");
+    format!("\u{2066}{keys}\u{2069}")
 }
 
 #[cfg(test)]
@@ -115,7 +125,10 @@ mod tests {
     fn falls_back_and_fills_placeholders() {
         assert_eq!(text("de", "nope", &[]), "nope");
         assert!(text("xx", "tray.ready", &[("key", "fn")]).contains("fn"));
-        assert_eq!(keys("de", &["⌃".into(), "right ⌥".into()]), "⌃+rechte ⌥");
+        assert_eq!(
+            keys("de", &["⌃".into(), "right ⌥".into(), "Space".into()]),
+            "\u{2066}⌃+rechte ⌥+space\u{2069}"
+        );
         assert_eq!(resolve("bg"), "bg");
     }
 }

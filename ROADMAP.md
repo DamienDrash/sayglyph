@@ -27,7 +27,7 @@ Referenzdokumente: [README](README.md) · [Benutzerhandbuch](docs/USER-GUIDE.md)
 - [x] **M2.4 Strikte Rechte je Befehl, Overlay nur Ereignisse, CSP** — `capabilities/`, `tauri.conf.json`
 - [x] **M2.5 Live-Test der gebündelten App bis in TextEdit** — `scripts/e2e-app.sh` PASS 2026-12-02 05:16 (2,5 s vom Loslassen bis Text)
 - [x] **M2.7 Tastenkürzel frei wählbar, Fn bleibt Standard** — `crates/core/src/shortcut.rs` (Regeln nach Apple: von macOS belegte Kürzel, ⌘+Buchstabe, Tipptasten abgelehnt; höchstens 3 Tasten), Aufnahme in Einstellungen, `sayglyph shortcut`; 51 Core-Tests; Live-Test 2026-12-02 mit fn, rechter ⌥ und ⌃⇧Leertaste je PASS, Leertaste kommt nicht in der App an
-- [x] **M2.8 Oberfläche in 12 Sprachen (Top 10 + Deutsch + Bulgarisch), Arabisch von rechts nach links, Menüleiste mitübersetzt** — `app/src/locales/*.json` (552 Schlüssel je Sprache, `npm run check:i18n` grün), `tray_text.rs` mit Test; Screenshots ar/ru/zh/bg/hi geprüft
+- [x] **M2.8 Oberfläche in 12 Sprachen (Top 10 + Deutsch + Bulgarisch), Arabisch von rechts nach links, Menüleiste mitübersetzt** — `app/src/locales/*.json` (552 Schlüssel je Sprache, `npm run check:i18n` grün), `tray_text.rs` mit Test; Screenshots ar/ru/zh/bg/hi geprüft; echte App 2026-12-02 in ar (⌃⇧Leertaste) und hi (rechte ⌥) per `scripts/e2e-app.sh` PASS, Menüleiste in der jeweiligen Sprache
 - [ ] **M2.6 Handtest mit echtem Mikrofon und echter Fn-Taste** 👤 — Mikrofonrecht kann nur Damien erteilen; Schritte in PO-STATUS
 
 ## M3 · Unternehmen · Gewicht 15 · erfüllt: 15

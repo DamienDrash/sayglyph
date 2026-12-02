@@ -5,9 +5,10 @@
 import { i18n, t } from "./i18n.svelte";
 import type { SettingsView } from "./types";
 
-/** One cap for display, e.g. "right ⌥" → "rechts ⌥". */
+/** One cap for display, e.g. "right ⌥" → "rechte ⌥", "Space" → "space" (Mac key caps are lower-case words). */
 export function capLabel(cap: string): string {
-  return cap.startsWith("right ") ? t("keys.right", { key: cap.slice(6) }) : cap;
+  if (cap.startsWith("right ")) return t("keys.right", { key: cap.slice(6) });
+  return /^[A-Za-z]{3,}$/.test(cap) ? cap.toLowerCase() : cap;
 }
 
 /** Caps as one string for running text, e.g. "⌃+⇧+space". */
@@ -22,5 +23,7 @@ export function keysText(caps: string[]): string {
 export function useView(view: Pick<SettingsView, "settings" | "shortcut">) {
   i18n.use(view.settings.ui_language);
   const sc = view.shortcut;
-  if (sc) i18n.defaults = { key: keysText(sc.caps), command: capLabel(sc.command_caps[sc.command_caps.length - 1]) };
+  // Isolated left to right (U+2066 … U+2069), so "⌃+⇧+space" keeps its order inside Arabic text.
+  const ltr = (s: string) => `\u2066${s}\u2069`;
+  if (sc) i18n.defaults = { key: ltr(keysText(sc.caps)), command: ltr(capLabel(sc.command_caps[sc.command_caps.length - 1])) };
 }

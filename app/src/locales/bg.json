@@ -797,5 +797,8 @@
     "settings": "Настройки …",
     "quit": "Изход от Sayglyph",
     "loading": "Зареждане на {what} …"
+  },
+  "brand": {
+    "tagline": "остава на този Mac"
   }
 }

@@ -159,7 +159,7 @@
       {#if !collapsed}
         <div class="name">
           <strong>Sayglyph</strong>
-          <span class="tagline">stays on this Mac<span class="cursor"></span></span>
+          <span class="tagline">{t("brand.tagline")}<span class="cursor"></span></span>
         </div>
       {/if}
       <button

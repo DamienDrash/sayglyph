@@ -847,5 +847,8 @@
     "settings": "Настройки …",
     "quit": "Завершить Sayglyph",
     "loading": "Загрузка: {what} …"
+  },
+  "brand": {
+    "tagline": "остаётся на этом Mac"
   }
 }

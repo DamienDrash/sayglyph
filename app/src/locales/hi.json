@@ -797,5 +797,8 @@
     "settings": "सेटिंग्ज़ …",
     "quit": "Sayglyph बंद करें",
     "loading": "{what} लोड हो रहा है …"
+  },
+  "brand": {
+    "tagline": "इसी Mac पर रहता है"
   }
 }

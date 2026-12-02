@@ -772,5 +772,8 @@
     "settings": "Pengaturan …",
     "quit": "Keluar dari Sayglyph",
     "loading": "Memuat {what} …"
+  },
+  "brand": {
+    "tagline": "tetap di Mac ini"
   }
 }

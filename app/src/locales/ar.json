@@ -897,5 +897,8 @@
     "settings": "الإعدادات…",
     "quit": "إنهاء Sayglyph",
     "loading": "جارٍ تحميل {what}…"
+  },
+  "brand": {
+    "tagline": "يبقى على هذا الـMac"
   }
 }

@@ -7,7 +7,7 @@
 </script>
 
 <span class="keys" dir="ltr">
-  {#if twice && caps.length === 1}
+  {#if twice && caps.length === 1 && capLabel(caps[0]).length <= 2}
     <kbd class="key">{capLabel(caps[0])}</kbd><kbd class="key">{capLabel(caps[0])}</kbd>
   {:else}
     {#each caps as c, i (i)}{#if i > 0}+{/if}<kbd class="key">{capLabel(c)}</kbd>{/each}{#if twice}<span class="times">×2</span>{/if}

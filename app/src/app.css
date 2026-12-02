@@ -1301,3 +1301,24 @@ kbd.key {
 [dir="rtl"] button.switch[aria-checked="true"]::after {
   transform: translateX(-16px);
 }
+
+/* Arabic, Hindi and Bengali join or stack letters: extra letter spacing breaks
+   the words apart, so it is switched off for these languages. */
+:lang(ar) *,
+:lang(hi) *,
+:lang(bn) * {
+  letter-spacing: normal !important;
+}
+
+/* JetBrains Mono has no Arabic, Devanagari or Bengali letters; name the macOS
+   fonts for them right after it, so letters and digits keep their own fonts
+   and the words are shaped (joined, stacked) correctly. */
+html:lang(ar) {
+  --mono: "JetBrains Mono Variable", "SF Arabic", "Geeza Pro", sans-serif;
+}
+html:lang(hi) {
+  --mono: "JetBrains Mono Variable", "Kohinoor Devanagari", "Devanagari Sangam MN", sans-serif;
+}
+html:lang(bn) {
+  --mono: "JetBrains Mono Variable", "Kohinoor Bangla", "Bangla Sangam MN", sans-serif;
+}
