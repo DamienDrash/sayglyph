@@ -98,6 +98,12 @@
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
+    <policy name="UpdatesEnabled" class="Both" displayName="$(string.UpdatesEnabled)" explainText="$(string.UpdatesEnabled_Help)" key="Software\Policies\Sayglyph" valueName="UpdatesEnabled">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
     <policy name="AuditLog" class="Both" displayName="$(string.AuditLog)" explainText="$(string.AuditLog_Help)" key="Software\Policies\Sayglyph" valueName="AuditLog">
       <parentCategory ref="Sayglyph" />
       <supportedOn ref="SUPPORTED_Sayglyph" />

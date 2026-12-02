@@ -159,6 +159,9 @@ pub struct Settings {
     /// "system" or one of [`UI_LANGUAGES`].
     pub ui_language: String,
     pub onboarding_done: bool,
+    /// Desktop app: look for a signed update at most once a day. Checks on
+    /// demand stay possible when this is off (unless the policy forbids them).
+    pub update_check: bool,
 }
 
 impl Default for Settings {
@@ -200,6 +203,7 @@ impl Default for Settings {
             launch_at_login: false,
             ui_language: "system".into(),
             onboarding_done: false,
+            update_check: true,
         }
     }
 }

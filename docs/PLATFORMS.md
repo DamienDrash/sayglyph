@@ -114,7 +114,7 @@ cd app && npx tauri build -- --features vulkan                # speech model on 
 
 ## Organisation policy
 
-The same twelve keys as on macOS ([Deploying Sayglyph](enterprise/DEPLOYMENT.md#policy-keys)) are read from:
+The same thirteen keys as on macOS ([Deploying Sayglyph](enterprise/DEPLOYMENT.md#policy-keys)) are read from:
 
 - **Windows**: `HKLM\Software\Policies\Sayglyph`, then `HKCU\Software\Policies\Sayglyph` (machine values win). Booleans and numbers are DWORDs, strings REG_SZ, `AllowedModels` and `BlockedApps` a REG_MULTI_SZ or a subkey with one value per entry. Import [`packaging/windows/Sayglyph.admx`](../packaging/windows/Sayglyph.admx) and `en-US/Sayglyph.adml` into `C:\Windows\PolicyDefinitions` (or the central store) to set them with Group Policy; Intune can ingest the same ADMX.
 - **Linux**: `/etc/sayglyph/policy.json` with the same keys ([example](../packaging/linux/policy.example.json)). The file and `/etc/sayglyph` must belong to root and must not be writable by group or others (`chown -R root:root /etc/sayglyph; chmod 755 /etc/sayglyph; chmod 644 /etc/sayglyph/policy.json`); otherwise any user could have written it, and Sayglyph refuses it and says so.

@@ -1,15 +1,27 @@
 name: Release
 
-# On a version tag (v1.2.3): builds Sayglyph for macOS, Windows and Linux,
-# writes SHA256SUMS, attests build provenance for every file and opens a
+# On a version tag (v1.2.3): builds Sayglyph for Windows and Linux, signs the
+# updater artifacts (NSIS installer, AppImage), writes latest.json (the update
+# manifest) and SHA256SUMS, attests build provenance for every file and opens a
 # DRAFT release. Nothing is published until a maintainer publishes the draft.
 #
-# macOS signing and notarization are optional. With these repository
-# secrets the .app and .dmg are signed with a Developer ID and notarized;
-# without them the build is unsigned and the step says so:
-#   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD,
-#   APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID
-# Windows builds are not signed (docs/PLATFORMS.md explains SmartScreen).
+# macOS is built, signed, notarized and stapled on the maintainer's Mac with
+# scripts/release-macos.sh <tag>, which adds the DMG and the signed updater
+# archive to this draft and merges its entry into latest.json and SHA256SUMS.
+# The full procedure: docs/RELEASING.md.
+#
+# Repository secrets (docs/RELEASING.md, "One-time set-up"):
+#   TAURI_SIGNING_PRIVATE_KEY           the minisign private key (password protected)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+# A run without them, or with the public-key placeholder still in
+# app/src-tauri/tauri.conf.json, fails before it builds anything.
+#
+# The key is only in the environment of the one step that signs (the Tauri CLI's
+# `signer sign`), never while npm or cargo run build scripts of dependencies.
+# That is why the build does not use `createUpdaterArtifacts`, which needs the
+# key during the whole `tauri build`; `signer sign --app-version` writes the
+# same signature, bound to the version as `requireSignedVersion` demands.
+# Windows builds are not Authenticode-signed (docs/PLATFORMS.md explains SmartScreen).
 on:
   push:
     tags: ["v*"]
@@ -20,17 +32,59 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  # app/src-tauri/build.rs refuses to build a release with the placeholder key.
+  SAYGLYPH_RELEASE: "1"
 
 jobs:
+  preflight:
+    name: Updater key and version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Public key is not the placeholder
+        run: |
+          if grep -q SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER app/src-tauri/tauri.conf.json; then
+            echo "::error file=app/src-tauri/tauri.conf.json::plugins.updater.pubkey is still the placeholder. Put the release public key there first (docs/RELEASING.md)."
+            exit 1
+          fi
+      - name: Signing key secrets are set
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [[ -z "$KEY" || -z "$PASSWORD" ]]; then
+            echo "::error::TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD must be repository secrets (docs/RELEASING.md)."
+            exit 1
+          fi
+      - name: Version matches the tag
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version *= *"\(.*\)"/\1/p' Cargo.toml)
+          [[ -n "$v" ]] || { echo "::error::no version in [workspace.package]"; exit 1; }
+          if [[ "$REF_TYPE" == tag && "$TAG" != "v$v" ]]; then
+            echo "::error::tag $TAG does not match the workspace version $v"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build (${{ matrix.name }})
+    needs: preflight
     runs-on: ${{ matrix.os }}
+    # Protect it in Settings → Environments (tags v* only, a required reviewer):
+    # then the signing key reaches no run that a maintainer did not approve.
+    environment: release
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: macOS
-            os: macos-latest
           # The oldest supported runner: the AppImage then runs on older glibc too.
           - name: Linux
             os: ubuntu-22.04
@@ -41,8 +95,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-      - if: runner.os == 'macOS'
-        run: brew install cmake
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -58,31 +110,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - name: Build (macOS)
-        if: runner.os == 'macOS'
-        env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          if [[ -n "$APPLE_CERTIFICATE" && -n "$APPLE_SIGNING_IDENTITY" ]]; then
-            echo "Signing with the Developer ID from the repository secrets."
-            if [[ -z "$APPLE_ID" || -z "$APPLE_PASSWORD" || -z "$APPLE_TEAM_ID" ]]; then
-              echo "::warning::No notarization secrets: the app is signed but not notarized."
-              unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
-            fi
-            SAYGLYPH_SIGN_IDENTITY="$APPLE_SIGNING_IDENTITY" scripts/build-app.sh
-          else
-            echo "::notice::No signing secrets: building an unsigned macOS app."
-            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
-            scripts/build-app.sh --no-sign
-          fi
-
-      - name: Build (Windows, Linux)
-        if: runner.os != 'macOS'
+      - name: Build
         shell: bash
         run: |
           # Git Bash's perl lacks modules OpenSSL's Configure needs (vendored SQLCipher);
@@ -129,14 +157,34 @@ jobs:
       - name: Collect files
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist-release
           b=target/release/bundle
           case "$RUNNER_OS" in
-            macOS) cp "$b"/dmg/*.dmg dist-release/ ;;
             Linux) cp "$b"/deb/*.deb "$b"/rpm/*.rpm "$b"/appimage/*.AppImage dist-release/ ;;
-            Windows) cp "$b"/nsis/*.exe "$b"/msi/*.msi dist-release/ ;;
+            Windows) cp "$b"/nsis/*-setup.exe "$b"/msi/*.msi dist-release/ ;;
           esac
           ls -l dist-release
+
+      - name: Sign updater artifacts
+        shell: bash
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # The files the updater installs: the NSIS installer and the (repacked) AppImage.
+          # The signature's trusted comment carries the version (requireSignedVersion).
+          set -euo pipefail
+          shopt -s nullglob
+          files=("$PWD"/dist-release/*-setup.exe "$PWD"/dist-release/*.AppImage)
+          [[ ${#files[@]} -eq 1 ]] || { echo "::error::expected one updater artifact, got ${#files[@]}"; exit 1; }
+          cd app
+          for f in "${files[@]}"; do
+            npx tauri signer sign --app-version "$VERSION" "$f"
+            test -s "$f.sig"
+          done
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sayglyph-${{ matrix.name }}
@@ -145,18 +193,29 @@ jobs:
 
   release:
     name: Draft release
-    needs: build
+    needs: [preflight, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist-release
           pattern: sayglyph-*
           merge-multiple: true
+      - name: Update manifest (latest.json)
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 -I scripts/updater-manifest.py new "$VERSION" dist-release --changelog CHANGELOG.md > latest.json
+          mv latest.json dist-release/latest.json
+          cat dist-release/latest.json
       - name: SHA256SUMS
         working-directory: dist-release
         run: |
@@ -174,4 +233,4 @@ jobs:
           gh release create "$TAG" dist-release/* \
             --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Sayglyph $TAG" \
-            --notes "Draft. Checksums in SHA256SUMS; provenance: gh attestation verify <file> --repo $GITHUB_REPOSITORY. Windows builds are unsigned: see docs/PLATFORMS.md."
+            --notes "Draft. macOS follows from scripts/release-macos.sh $TAG (docs/RELEASING.md). Checksums in SHA256SUMS; provenance (Windows, Linux): gh attestation verify <file> --repo $GITHUB_REPOSITORY. Windows builds are not Authenticode-signed: see docs/PLATFORMS.md."

@@ -12,5 +12,6 @@
   "LearnFromCorrections": false,
   "ContextFromField": false,
   "AuditLog": true,
+  "UpdatesEnabled": false,
   "BlockedApps": ["keepassxc", "gnome-terminal"]
 }

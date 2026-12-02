@@ -71,6 +71,8 @@ export interface Settings {
   launch_at_login: boolean;
   ui_language: string; // "system" or a code from LOCALES (lib/i18n.svelte.ts)
   onboarding_done: boolean;
+  /** Look for a signed update at most once a day. */
+  update_check: boolean;
 }
 
 export interface SettingsView {
@@ -80,6 +82,29 @@ export interface SettingsView {
   locked: string[];
   organization: string | null;
   audit_forced: boolean;
+}
+
+/** Where the updater stands (app/src-tauri/src/updater.rs). */
+export type UpdateStatus =
+  | { state: "idle" }
+  | { state: "checking" }
+  | { state: "up_to_date" }
+  | { state: "available"; version: string; notes: string | null; date: string | null }
+  | { state: "downloading"; received: number; total: number | null }
+  | { state: "installing" }
+  | { state: "unsupported" }
+  | { state: "failed"; message: string };
+
+export interface UpdateView {
+  status: UpdateStatus;
+  /** "policy": switched off by the organisation; "not_configured": a build without the release key. */
+  blocked: "policy" | "not_configured" | null;
+  /** The automatic daily check (after the policy). */
+  auto: boolean;
+  /** The automatic check is fixed by the policy. */
+  locked: boolean;
+  last_check: string | null;
+  current: string;
 }
 
 export type PermissionKind = "microphone" | "input_monitoring" | "accessibility" | "global_shortcut" | "input_emulation";

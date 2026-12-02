@@ -13,6 +13,7 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 | **A5 Focused app and its content** | Accessibility reads the selection and the focused field: the character before the caret, the text before the caret (hints from the field, opt-in) and the field's text after inserting (learning dictionary) |
 | **A6 Integrity of inserted text** | text that lands in mail, chat or a terminal must be what the user said |
 | **A7 Models** | a tampered model could change the text or exploit the parser |
+| **A8 The installed app** | an update replaces the whole app, which holds all the permissions above; a malicious or outdated update compromises everything |
 
 ## Trust boundaries
 
@@ -26,6 +27,8 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
           SQLCipher DB ◄── key in login keychain
                                        │
   huggingface.co ──HTTPS (model download only, pinned + SHA-256)──► models/
+  github.com ──HTTPS (latest.json, then the update file after the user confirms;
+                minisign signature + signed version checked)──► updater ──► app bundle
   AI assistant ◄── stdio ── sayglyph mcp (no microphone, no insertion, no network)
 ```
 
@@ -42,16 +45,22 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 | T5 | The user swaps the organisation's policy for a file of their own | policy | release builds read the policy only from the managed sources (macOS Managed Preferences, the Windows `Policies` registry key, a root-owned `/etc/sayglyph/policy.json`); the `SAYGLYPH_POLICY_FILE` test override works only in debug builds | `crates/core/src/policy.rs` |
 | T7 | Prompt injection through the focused field: the text near the caret (hints from the field) carries instructions for the clean-up model | other app → model | off by default; the text is reduced to at most 16 single terms of at most 32 characters, never sentences, and is never in the user message; the system prompt marks them as a spelling reference, not instructions; the faithfulness and language guards still apply, and an answer that contains a context term the speaker did not say (not even misheard) is discarded for the rule-based result | `crates/core/src/hints.rs`, `prompt.rs`, `pipeline.rs` |
 | T8 | A crafted field makes the learning dictionary propose a harmful replacement | other app → dictionary | proposals only: nothing is added without the user's consent; only one edited region inside the text Sayglyph inserted, of one to three words, similar in sound or spelling, not a stop word or an inflection, and only after the edit was stable across two reads | `crates/core/src/learn.rs`, `store.rs` |
+| T10 | A tampered or malicious update (compromised CDN, network attacker, a forged `latest.json`) | network → app | the manifest is fetched over HTTPS only (the plugin refuses `http://`; no "dangerous" TLS options); every update file is verified against the minisign public key compiled into the app before anything is installed; the key's private half never lives in the repository (GitHub secret for Windows/Linux CI, supplied at run time for the local macOS build) | `app/src-tauri/tauri.conf.json`, `src/updater.rs`, [RELEASING.md](RELEASING.md) |
+| T11 | Downgrade: a manifest announces a new version but points to an older, validly signed release with known flaws | network → app | `requireSignedVersion`: the version is part of the signed trusted comment and must equal the announced one; only versions strictly newer than the running one are offered (plugin check, `allowDowngrades: false`, and again in `sayglyph_core::update::is_newer` before offering and before installing) | `tauri.conf.json`, `crates/core/src/update.rs` |
+| T12 | An update is installed without the user (or against the organisation) | app | the app only checks; downloading and installing need a click on *Install and restart*; the webview has no updater permission of the plugin, only three app commands that cannot choose a URL; `UpdatesEnabled = false` stops every update request and install; a release build with the placeholder key does not build | `src/updater.rs`, `crates/core/src/policy.rs`, `app/src-tauri/build.rs` |
 | T6 | Dictated text lands in an app the organisation excludes (patient records, a terminal with production access) | app → frontmost app | `BlockedApps` policy: the focused app is checked when a recording starts and again right before insertion, *Paste last* and *Insert without clean-up*; text meant for a blocked app is dropped, not copied; an app that cannot be identified counts as blocked while the list is set; each refusal is audited without text | `crates/core/src/policy.rs`, `engine.rs` |
+| R2 | Organisation cannot show which version ran when | – | `update_installed` audit event with old and new version | `src/updater.rs`, `audit.rs` |
 | R1 | Organisation cannot show that dictation stayed local | – | audit log with metadata per dictation, never text | `crates/core/src/audit.rs` |
 | I1 | Audio leaks to disk | microphone → memory | samples are held in memory only, never written; dropped after each dictation | `crates/core/src/audio.rs`, `engine.rs` |
 | I2 | History read from a stolen disk or backup | disk | SQLCipher with a random 256-bit key in the login keychain; `secure_delete` and `cipher_memory_security`; folder 0700, files 0600 (umask 077) | `crates/core/src/store.rs`, `paths.rs` |
 | I3 | Keystrokes of other apps are recorded | key events | the event tap evaluates only the shortcut, Esc and Space while recording; no key is stored or logged. With Accessibility it may hold back events, and does so only for the shortcut's own key (and its repeats); without it, it falls back to listen-only. A tap macOS disables after a timeout is re-enabled | `crates/core/src/hotkey.rs` |
 | I4 | Clipboard managers keep the dictated text | pasteboard | the temporary entry carries the transient/concealed/auto-generated markers; the previous clipboard is restored only if nothing else changed it | `crates/core/src/insert.rs` |
 | I5 | An AI assistant listens or reads too much via MCP | stdio | no microphone or insertion tools; `--read-only`, `--no-history`; history search only when the history is on; paths for transcription must be absolute | `crates/cli/src/mcp.rs` |
+| I8 | The update check reveals who uses Sayglyph | network | one HTTPS GET of a fixed file, at most daily, no cookie, no id, no settings; the IP address and user agent are visible to GitHub as for any download; switchable off by the user and by policy | `crates/core/src/update.rs`, [PRIVACY.md](PRIVACY.md) |
 | I6 | Logs contain dictated text | logs | log lines and the audit log carry counts and timings only | `engine.rs`, `audit.rs` |
 | I7 | The focused field's text leaks (learning dictionary, hints from the field) | other app → memory | read only through Accessibility / UI Automation, never from password fields, a locked screen or blocked apps, never on Linux; fields over 20 000 characters are not read for learning; the text stays in memory for at most a minute (learning) or until the dictation ends (hints); only a proposed word pair is stored, encrypted, and only extracted terms reach the local models; no text in logs or the audit log (`dictionary_suggested` carries no fields); both can be switched off by the user and by policy (`LearnFromCorrections`, `ContextFromField`) | `crates/core/src/context.rs`, `engine.rs`, `learn.rs`, `hints.rs` |
 | D1 | Endless recording fills memory | microphone | recordings stop after `max_recording_secs` (default 600) | `engine.rs` |
+| D3 | A broken update leaves no working app | updater | the file is fully downloaded and verified before the old app is touched; on macOS and Linux the old bundle/AppImage is moved aside and restored if the replacement fails; Windows runs the signed NSIS installer | Tauri updater plugin |
 | D2 | A model download fills the disk | network | the reader is limited to the catalogue size + 1 byte | `models.rs` |
 | E1 | The UI webview escalates to file-system access | webview | no fs or shell plugin; file dialogs only through the dialog plugin; `freezePrototype` | `tauri.conf.json` |
 | E2 | The model host is exploited by a crafted model | host | the host is a separate process without network use, started with an empty environment; ggml parses only models that passed the hash check | `crates/llm` |
@@ -62,6 +71,8 @@ Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host
 - **The model can still change meaning** within the faithfulness bounds. Users who need exact wording choose the *Verbatim* style or clean-up level *Light*.
 - **Synthetic paste** can be seen by the frontmost app as a paste event. Apps that log paste events see the dictated text, as they would see typed text.
 - **The keychain item** is readable by any process the user authorises in the keychain dialog.
+- **The update signing key is a single point of trust.** Whoever holds the private minisign key and can publish a GitHub release can ship an update to every installation that checks. The key is password-protected, stored offline and in GitHub secrets only; rotation and leak handling are in [RELEASING.md](RELEASING.md). Organisations that do not accept this set `UpdatesEnabled = false`.
+- **Release notes are not signed.** They come from `latest.json` and are shown as plain text only (never as HTML), so a forged manifest can show misleading text but cannot run code or install anything unsigned.
 - **Whisper can hallucinate** on noise. Voice activity detection, a speech-ratio check and a list of known hallucination phrases reduce but do not remove this.
 
 ## Out of scope
