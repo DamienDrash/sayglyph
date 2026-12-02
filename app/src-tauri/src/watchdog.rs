@@ -3,6 +3,7 @@
 //! the recording indicator) does not answer within [`BLOCKED_AFTER`]. A
 //! thread posts a tiny task to the main thread every [`PING_EVERY`] and
 //! measures how long it takes to run. Never in a release build.
+#![cfg_attr(not(any(debug_assertions, feature = "test-hooks")), allow(dead_code))]
 
 use std::time::{Duration, Instant};
 
