@@ -1,0 +1,553 @@
+//! `sayglyph`: command line of Sayglyph, local dictation for macOS.
+
+mod mcp;
+
+use std::io::{Read, Write};
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+
+use anyhow::{Context, Result, bail};
+use clap::{Parser, Subcommand};
+use serde_json::json;
+
+use sayglyph_core::engine::{self, Event, Phase};
+use sayglyph_core::policy::Policy;
+use sayglyph_core::settings::{Category, Settings, Style};
+use sayglyph_core::store::Store;
+use sayglyph_core::{audit, context, llm::Llm, models, paths, pipeline, secrets};
+
+#[derive(Parser)]
+#[command(name = "sayglyph", version, about = "Local dictation for macOS: hold Fn, speak, release.", long_about = None)]
+struct Cli {
+    /// Print machine-readable JSON.
+    #[arg(long, global = true)]
+    json: bool,
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Check models, permissions, policy and the encrypted store.
+    Doctor {
+        /// Also re-hash every installed model (slow).
+        #[arg(long)]
+        verify: bool,
+    },
+    /// List, download, verify or remove models.
+    Models {
+        #[command(subcommand)]
+        cmd: Option<ModelsCmd>,
+    },
+    /// Transcribe an audio file (wav, m4a, mp3, aiff, caf).
+    Transcribe {
+        file: PathBuf,
+        /// Skip the clean-up.
+        #[arg(long)]
+        raw: bool,
+    },
+    /// Clean up text like a dictation ("-" reads stdin).
+    Clean {
+        text: String,
+        #[arg(long, value_enum, default_value = "formal")]
+        style: StyleArg,
+    },
+    /// Dictate with the trigger key in this terminal, without the app.
+    Listen,
+    /// Dictation history.
+    History {
+        #[command(subcommand)]
+        cmd: Option<HistoryCmd>,
+    },
+    /// Personal dictionary.
+    Dict {
+        #[command(subcommand)]
+        cmd: Option<DictCmd>,
+    },
+    /// Snippets: spoken cues that expand to text.
+    Snippets {
+        #[command(subcommand)]
+        cmd: Option<SnippetCmd>,
+    },
+    /// Words, speed, streaks and top apps.
+    Stats,
+    /// Show the active settings and where they are stored.
+    Settings,
+    /// Show the organisation policy (managed preferences) in effect.
+    Policy,
+    /// Show the last entries of the audit log.
+    Audit {
+        #[arg(long, default_value_t = 20)]
+        tail: usize,
+    },
+    /// Delete history, dictionary, snippets and the database key.
+    Reset {
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Run the MCP server on stdio for an AI assistant.
+    Mcp {
+        /// Offer reading tools only.
+        #[arg(long)]
+        read_only: bool,
+        /// Do not offer the history search.
+        #[arg(long)]
+        no_history: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ModelsCmd {
+    List,
+    Download { id: String },
+    Verify,
+    Remove { id: String },
+}
+
+#[derive(Subcommand)]
+enum HistoryCmd {
+    List {
+        #[arg(long, default_value_t = 20)]
+        limit: u32,
+        #[arg(long)]
+        search: Option<String>,
+    },
+    Export,
+    Delete { id: i64 },
+    Clear {
+        #[arg(long)]
+        yes: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum DictCmd {
+    List,
+    Add {
+        term: String,
+        /// Misrecognised spelling to replace.
+        #[arg(long)]
+        heard_as: Option<String>,
+    },
+    Remove { id: i64 },
+    /// Import from a JSON file exported with `dict export`, or a text file with one term per line.
+    Import { file: PathBuf },
+    Export,
+}
+
+#[derive(Subcommand)]
+enum SnippetCmd {
+    List,
+    Add { cue: String, text: String },
+    Remove { id: i64 },
+    Import { file: PathBuf },
+    Export,
+}
+
+#[derive(Clone, Copy, clap::ValueEnum)]
+enum StyleArg {
+    Formal,
+    Casual,
+    VeryCasual,
+    Excited,
+    Verbatim,
+}
+
+impl From<StyleArg> for Style {
+    fn from(s: StyleArg) -> Self {
+        match s {
+            StyleArg::Formal => Style::Formal,
+            StyleArg::Casual => Style::Casual,
+            StyleArg::VeryCasual => Style::VeryCasual,
+            StyleArg::Excited => Style::Excited,
+            StyleArg::Verbatim => Style::Verbatim,
+        }
+    }
+}
+
+fn effective() -> sayglyph_core::policy::Effective {
+    Policy::load().unwrap_or_default().apply(Settings::load().unwrap_or_default())
+}
+
+fn print_json(v: &impl serde::Serialize) -> Result<()> {
+    println!("{}", serde_json::to_string_pretty(v)?);
+    Ok(())
+}
+
+fn mark(ok: bool) -> &'static str {
+    if ok { "✓" } else { "✗" }
+}
+
+fn main() -> Result<()> {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn,whisper_rs=error")).init();
+    let cli = Cli::parse();
+    let json_out = cli.json;
+    match cli.cmd {
+        Cmd::Doctor { verify } => doctor(verify, json_out),
+        Cmd::Models { cmd } => models_cmd(cmd.unwrap_or(ModelsCmd::List), json_out),
+        Cmd::Transcribe { file, raw } => {
+            let eff = effective();
+            let store = Store::open_default().ok();
+            let (text, raw_text, lang) = engine::transcribe_file(&file, &eff.settings, !raw, store.as_ref())?;
+            if json_out {
+                print_json(&json!({"text": text, "raw": raw_text, "language": lang}))
+            } else {
+                println!("{text}");
+                Ok(())
+            }
+        }
+        Cmd::Clean { text, style } => {
+            let text = if text == "-" {
+                let mut s = String::new();
+                std::io::stdin().read_to_string(&mut s)?;
+                s
+            } else {
+                text
+            };
+            let eff = effective();
+            let store = Store::open_default().ok();
+            let dict = store.as_ref().map(|s| s.dictionary()).transpose()?.unwrap_or_default();
+            let snippets = store.as_ref().map(|s| s.snippets()).transpose()?.unwrap_or_default();
+            let mut llm = Llm::default();
+            let provider = eff.settings.llm.clone();
+            let out = pipeline::clean(
+                &pipeline::Input {
+                    raw: &text,
+                    level: eff.settings.cleanup,
+                    style: style.into(),
+                    category: Category::Other,
+                    language: None,
+                    app_name: None,
+                    dictionary: &dict,
+                    snippets: &snippets,
+                },
+                &mut |m| llm.complete(&provider, m, 4096),
+            );
+            if let Some(f) = &out.fallback {
+                eprintln!("note: rules only ({f})");
+            }
+            if json_out {
+                print_json(&json!({"text": out.text, "used_model": out.used_llm, "llm_ms": out.llm_ms}))
+            } else {
+                println!("{}", out.text);
+                Ok(())
+            }
+        }
+        Cmd::Listen => listen(),
+        Cmd::History { cmd } => history(cmd.unwrap_or(HistoryCmd::List { limit: 20, search: None }), json_out),
+        Cmd::Dict { cmd } => dict(cmd.unwrap_or(DictCmd::List), json_out),
+        Cmd::Snippets { cmd } => snippets(cmd.unwrap_or(SnippetCmd::List), json_out),
+        Cmd::Stats => {
+            let st = Store::open_default()?.stats()?;
+            if json_out {
+                return print_json(&st);
+            }
+            println!("Words today      {}", st.words_today);
+            println!("Words this week  {}", st.words_week);
+            println!("Words in total   {}", st.total_words);
+            println!("Dictations       {}", st.total_dictations);
+            println!("Speed            {:.0} wpm", st.wpm);
+            println!("Time saved       {:.0} min", st.minutes_saved);
+            println!("Streak           {} days (longest {})", st.current_streak, st.longest_streak);
+            println!("Median latency   {} ms", st.median_latency_ms);
+            for a in &st.apps {
+                println!("  {:<24} {}", a.name, a.words);
+            }
+            Ok(())
+        }
+        Cmd::Settings => {
+            let eff = effective();
+            if json_out {
+                return print_json(&eff);
+            }
+            println!("# {}", paths::settings_file()?.display());
+            println!("{}", serde_json::to_string_pretty(&eff.settings)?);
+            if !eff.locked.is_empty() {
+                println!("# managed by your organisation: {}", eff.locked.join(", "));
+            }
+            Ok(())
+        }
+        Cmd::Policy => {
+            let p = Policy::load()?;
+            if json_out {
+                return print_json(&p);
+            }
+            if p.is_empty() {
+                println!("No organisation policy installed.");
+            } else {
+                println!("{}", serde_json::to_string_pretty(&p)?);
+            }
+            Ok(())
+        }
+        Cmd::Audit { tail } => {
+            for line in audit::tail(tail) {
+                println!("{line}");
+            }
+            Ok(())
+        }
+        Cmd::Reset { yes } => {
+            if !yes {
+                bail!("this deletes history, dictionary, snippets and statistics; repeat with --yes");
+            }
+            let db = paths::database_file()?;
+            for suffix in ["", "-wal", "-shm"] {
+                let p = PathBuf::from(format!("{}{suffix}", db.display()));
+                if p.exists() {
+                    std::fs::remove_file(&p)?;
+                }
+            }
+            secrets::delete_database_key()?;
+            audit::log("reset", json!({}));
+            println!("Deleted the encrypted store and its key.");
+            Ok(())
+        }
+        Cmd::Mcp { read_only, no_history } => mcp::serve(read_only, no_history),
+    }
+}
+
+fn doctor(verify: bool, json_out: bool) -> Result<()> {
+    let eff = effective();
+    let s = &eff.settings;
+    let speech = models::find(&s.speech_model)?;
+    let mut checks: Vec<(String, bool, String)> = Vec::new();
+    checks.push(("Speech model".into(), models::installed(speech), speech.id.into()));
+    if let sayglyph_core::settings::LlmProvider::Builtin { model } = &s.llm {
+        let m = models::find(model)?;
+        checks.push(("Clean-up model".into(), models::installed(m), m.id.into()));
+        checks.push(("Model host".into(), sayglyph_core::llm::host_binary().is_ok(), "sayglyph-llm".into()));
+    }
+    let vad = models::find(models::VAD)?;
+    checks.push(("Voice activity model".into(), models::installed(vad), vad.id.into()));
+    if verify {
+        for m in models::MODELS.iter().filter(|m| models::installed(m)) {
+            checks.push((format!("Hash {}", m.id), models::verify(m)?, m.sha256[..12].to_string()));
+        }
+    }
+    checks.push(("Accessibility (insert text)".into(), context::accessibility_trusted(), "System Settings → Privacy & Security → Accessibility".into()));
+    checks.push(("Input Monitoring (trigger key)".into(), context::input_monitoring_granted(), "System Settings → Privacy & Security → Input Monitoring".into()));
+    let store = Store::open_default();
+    checks.push(("Encrypted store".into(), store.is_ok(), store.err().map(|e| format!("{e:#}")).unwrap_or_else(|| paths::database_file().map(|p| p.display().to_string()).unwrap_or_default())));
+    let policy = Policy::load();
+    checks.push(("Organisation policy".into(), policy.is_ok(), match &policy {
+        Ok(p) if p.is_empty() => "none".into(),
+        Ok(p) => p.organization.clone().unwrap_or_else(|| "installed".into()),
+        Err(e) => format!("{e:#}"),
+    }));
+    if json_out {
+        return print_json(&checks.iter().map(|(n, ok, d)| json!({"check": n, "ok": ok, "detail": d})).collect::<Vec<_>>());
+    }
+    for (name, ok, detail) in &checks {
+        println!("{} {:<32} {}", mark(*ok), name, detail);
+    }
+    if checks.iter().all(|c| c.1) {
+        println!("\nAll checks passed.");
+    }
+    Ok(())
+}
+
+fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
+    let eff = effective();
+    let policy = Policy::load().unwrap_or_default();
+    match cmd {
+        ModelsCmd::List => {
+            if json_out {
+                return print_json(&models::MODELS.iter().map(|m| json!({"model": m, "installed": models::installed(m)})).collect::<Vec<_>>());
+            }
+            for m in models::MODELS {
+                println!(
+                    "{} {:<28} {:>6} MB  {:<9} {}",
+                    mark(models::installed(m)),
+                    m.id,
+                    m.size / 1_000_000,
+                    format!("{:?}", m.kind).to_lowercase(),
+                    m.name
+                );
+            }
+            Ok(())
+        }
+        ModelsCmd::Download { id } => {
+            let m = models::find(&id)?;
+            if policy.allow_model_download == Some(false) {
+                bail!("model downloads are disabled by your organisation");
+            }
+            if !policy.model_allowed(m.id) {
+                bail!("{id} is not allowed by your organisation");
+            }
+            let cancel = AtomicBool::new(false);
+            let mut last = u64::MAX;
+            let path = models::download(m, &cancel, |done, total| {
+                let pct = done * 100 / total.max(1);
+                if pct != last {
+                    last = pct;
+                    eprint!("\r{} {pct:>3} %", m.id);
+                    let _ = std::io::stderr().flush();
+                }
+            })?;
+            eprintln!();
+            audit::log("model_downloaded", json!({"model": m.id, "sha256": m.sha256}));
+            println!("{}", path.display());
+            let _ = eff;
+            Ok(())
+        }
+        ModelsCmd::Verify => {
+            for m in models::MODELS.iter().filter(|m| models::installed(m)) {
+                println!("{} {}", mark(models::verify(m)?), m.id);
+            }
+            Ok(())
+        }
+        ModelsCmd::Remove { id } => {
+            models::remove(models::find(&id)?)?;
+            println!("Removed {id}.");
+            Ok(())
+        }
+    }
+}
+
+fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
+    let store = Store::open_default()?;
+    match cmd {
+        HistoryCmd::List { limit, search } => {
+            let rows = store.history(search.as_deref(), limit, 0)?;
+            if json_out {
+                return print_json(&rows);
+            }
+            for h in rows.iter().rev() {
+                println!(
+                    "#{:<5} {}  {:<14} {}",
+                    h.id,
+                    h.created_at.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M"),
+                    h.app_name.as_deref().unwrap_or("-"),
+                    h.final_text.replace('\n', " ⏎ ")
+                );
+            }
+            Ok(())
+        }
+        HistoryCmd::Export => print_json(&store.history(None, u32::MAX, 0)?),
+        HistoryCmd::Delete { id } => {
+            if !store.delete_history(id)? {
+                bail!("no history entry {id}");
+            }
+            Ok(())
+        }
+        HistoryCmd::Clear { yes } => {
+            if !yes {
+                bail!("repeat with --yes to delete the whole history");
+            }
+            let n = store.clear_history()?;
+            audit::log("history_cleared", json!({"entries": n}));
+            println!("Deleted {n} entries.");
+            Ok(())
+        }
+    }
+}
+
+fn dict(cmd: DictCmd, json_out: bool) -> Result<()> {
+    let store = Store::open_default()?;
+    match cmd {
+        DictCmd::List => {
+            let rows = store.dictionary()?;
+            if json_out {
+                return print_json(&rows);
+            }
+            for d in rows {
+                match d.heard_as {
+                    Some(h) => println!("#{:<4} {}  ← {}", d.id, d.term, h),
+                    None => println!("#{:<4} {}", d.id, d.term),
+                }
+            }
+            Ok(())
+        }
+        DictCmd::Add { term, heard_as } => {
+            let id = store.add_dictionary(&term, heard_as.as_deref())?;
+            println!("#{id}");
+            Ok(())
+        }
+        DictCmd::Remove { id } => {
+            if !store.delete_dictionary(id)? {
+                bail!("no dictionary entry {id}");
+            }
+            Ok(())
+        }
+        DictCmd::Import { file } => {
+            let text = std::fs::read_to_string(&file).with_context(|| format!("read {}", file.display()))?;
+            let mut n = 0;
+            if let Ok(v) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
+                for e in v {
+                    if let Some(term) = e["term"].as_str() {
+                        store.add_dictionary(term, e["heard_as"].as_str())?;
+                        n += 1;
+                    }
+                }
+            } else {
+                for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+                    store.add_dictionary(line, None)?;
+                    n += 1;
+                }
+            }
+            println!("Imported {n} entries.");
+            Ok(())
+        }
+        DictCmd::Export => print_json(&store.dictionary()?),
+    }
+}
+
+fn snippets(cmd: SnippetCmd, json_out: bool) -> Result<()> {
+    let store = Store::open_default()?;
+    match cmd {
+        SnippetCmd::List => {
+            let rows = store.snippets()?;
+            if json_out {
+                return print_json(&rows);
+            }
+            for s in rows {
+                println!("#{:<4} {:<24} {}", s.id, s.trigger, s.expansion.replace('\n', " ⏎ "));
+            }
+            Ok(())
+        }
+        SnippetCmd::Add { cue, text } => {
+            println!("#{}", store.upsert_snippet(&cue, &text)?);
+            Ok(())
+        }
+        SnippetCmd::Remove { id } => {
+            if !store.delete_snippet(id)? {
+                bail!("no snippet {id}");
+            }
+            Ok(())
+        }
+        SnippetCmd::Import { file } => {
+            let v: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(&file)?)?;
+            let mut n = 0;
+            for e in v {
+                if let (Some(cue), Some(text)) = (e["trigger"].as_str(), e["expansion"].as_str()) {
+                    store.upsert_snippet(cue, text)?;
+                    n += 1;
+                }
+            }
+            println!("Imported {n} snippets.");
+            Ok(())
+        }
+        SnippetCmd::Export => print_json(&store.snippets()?),
+    }
+}
+
+fn listen() -> Result<()> {
+    let handle = engine::spawn(
+        engine::Options::default(),
+        std::sync::Arc::new(|e| match e {
+            Event::Phase(Phase::Idle) => eprintln!("ready – hold the trigger key and speak (Ctrl+C quits)"),
+            Event::Phase(Phase::Recording { hands_free, .. }) => {
+                eprintln!("listening{}", if hands_free { " (hands-free)" } else { "" })
+            }
+            Event::Phase(Phase::Processing { .. }) => eprintln!("transcribing …"),
+            Event::Phase(Phase::Loading { what }) => eprintln!("loading {what} …"),
+            Event::Phase(Phase::Unavailable { message }) => eprintln!("unavailable: {message}"),
+            Event::Done(d) => println!("{}", d.text),
+            Event::Notice { message, .. } => eprintln!("{message}"),
+            Event::Level { .. } => {}
+        }),
+    )?;
+    let _keep = handle;
+    loop {
+        std::thread::park();
+    }
+}

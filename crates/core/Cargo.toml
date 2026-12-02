@@ -1,18 +1,39 @@
 [package]
 name = "sayglyph-core"
+description = "Sayglyph core: local dictation pipeline, models, policy and encrypted store"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
 
 [dependencies]
 anyhow.workspace = true
 log.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 cpal = "0.18"
 whisper-rs = { version = "0.16", features = ["metal", "log_backend"] }
-arboard = "3.7"
 enigo = "0.6"
 sha2 = "0.11"
-ureq = "3.5"
+hex = "0.4"
+getrandom = "0.4"
+ureq = { version = "3.5", features = ["json"] }
 directories = "6"
+rusqlite = { version = "0.43", features = ["bundled-sqlcipher-vendored-openssl"] }
+keyring = "4.2"
+plist = "1.10"
+hound = "3.5"
+whatlang = "0.18"
+
+[target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.25"
 core-foundation = "0.10"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSData", "NSDictionary", "NSValue"] }
+objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSRunningApplication", "NSImage", "NSSound"] }
+
+[dev-dependencies]
+tempfile = "3"

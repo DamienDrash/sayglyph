@@ -1,0 +1,266 @@
+//! User settings, stored as JSON next to the database. Unknown or missing
+//! fields fall back to defaults, so old files keep working after upgrades.
+
+use std::collections::BTreeMap;
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+
+use crate::paths;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum TriggerKey {
+    /// Fn / Globe key.
+    #[default]
+    Fn,
+    RightOption,
+    RightCommand,
+    RightControl,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Style {
+    Formal,
+    #[default]
+    Casual,
+    VeryCasual,
+    Excited,
+    /// No rewording at all: punctuation and fillers only (code, terminals).
+    Verbatim,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    Personal,
+    Work,
+    Email,
+    Code,
+    Other,
+}
+
+impl Category {
+    pub const ALL: [Category; 5] = [
+        Category::Personal,
+        Category::Work,
+        Category::Email,
+        Category::Code,
+        Category::Other,
+    ];
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Category::Personal => "personal",
+            Category::Work => "work",
+            Category::Email => "email",
+            Category::Code => "code",
+            Category::Other => "other",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum CleanupLevel {
+    /// Transcript as recognised, only whitespace and noise markers removed.
+    None,
+    /// Rules only: fillers, dictionary, snippets, spoken commands. No model.
+    Light,
+    /// Rules plus the local language model (fillers, self-corrections, lists, style).
+    #[default]
+    Full,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum InsertMethod {
+    /// Clipboard plus ⌘V; the previous clipboard is restored afterwards.
+    #[default]
+    Paste,
+    /// Synthetic typing; slower, but leaves the clipboard alone.
+    Type,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum OverlayPosition {
+    #[default]
+    Bottom,
+    Top,
+    Hidden,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LlmProvider {
+    /// Bundled llama.cpp host with a downloaded GGUF model.
+    Builtin { model: String },
+    /// An OpenAI-compatible server on this machine (Ollama, LM Studio,
+    /// llama-server). Only loopback addresses are accepted.
+    LocalEndpoint { url: String, model: String },
+}
+
+impl Default for LlmProvider {
+    fn default() -> Self {
+        LlmProvider::Builtin { model: crate::models::DEFAULT_LLM.into() }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    pub trigger: TriggerKey,
+    /// Double-tap the trigger to dictate hands-free until the next tap.
+    pub hands_free_double_tap: bool,
+    /// Trigger + Control starts command mode (edit selected text by voice).
+    pub command_mode: bool,
+    /// Presses shorter than this are ignored (accidental taps).
+    pub min_press_ms: u32,
+    /// Hard stop for one dictation.
+    pub max_recording_secs: u32,
+    pub input_device: Option<String>,
+    pub sounds: bool,
+    pub speech_model: String,
+    /// "auto" or an ISO 639-1 code.
+    pub language: String,
+    pub cleanup: CleanupLevel,
+    pub llm: LlmProvider,
+    pub styles: BTreeMap<Category, Style>,
+    /// Bundle id → category, overriding the built-in mapping.
+    pub app_categories: BTreeMap<String, Category>,
+    pub insert: InsertMethod,
+    pub restore_clipboard: bool,
+    pub overlay: OverlayPosition,
+    pub history: bool,
+    pub history_retention_days: u32,
+    /// Opt-in: read the selected text of the focused app for command mode.
+    pub context_from_selection: bool,
+    pub launch_at_login: bool,
+    /// UI language: "system", "en" or "de".
+    pub ui_language: String,
+    pub onboarding_done: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        let styles = Category::ALL
+            .iter()
+            .map(|c| {
+                let s = match c {
+                    Category::Email | Category::Work => Style::Formal,
+                    Category::Code => Style::Verbatim,
+                    _ => Style::Casual,
+                };
+                (*c, s)
+            })
+            .collect();
+        Self {
+            trigger: TriggerKey::Fn,
+            hands_free_double_tap: true,
+            command_mode: true,
+            min_press_ms: 300,
+            max_recording_secs: 600,
+            input_device: None,
+            sounds: true,
+            speech_model: crate::models::DEFAULT_SPEECH.into(),
+            language: "auto".into(),
+            cleanup: CleanupLevel::Full,
+            llm: LlmProvider::default(),
+            styles,
+            app_categories: BTreeMap::new(),
+            insert: InsertMethod::Paste,
+            restore_clipboard: true,
+            overlay: OverlayPosition::Bottom,
+            history: true,
+            history_retention_days: 30,
+            context_from_selection: true,
+            launch_at_login: false,
+            ui_language: "system".into(),
+            onboarding_done: false,
+        }
+    }
+}
+
+impl Settings {
+    pub fn load() -> Result<Self> {
+        let path = paths::settings_file()?;
+        match std::fs::read(&path) {
+            Ok(bytes) => serde_json::from_slice(&bytes)
+                .with_context(|| format!("read {}", path.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Atomic write (temp file + rename), owner-only permissions.
+    pub fn save(&self) -> Result<()> {
+        paths::ensure_home()?;
+        let path = paths::settings_file()?;
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))?;
+        }
+        std::fs::rename(&tmp, &path)?;
+        Ok(())
+    }
+
+    pub fn style_for(&self, category: Category) -> Style {
+        self.styles.get(&category).copied().unwrap_or_default()
+    }
+
+    /// Checks values a UI or a hand-edited file could get wrong.
+    pub fn validate(&self) -> Result<()> {
+        anyhow::ensure!(
+            self.language == "auto" || crate::lang::is_known(&self.language),
+            "unknown language {}",
+            self.language
+        );
+        anyhow::ensure!((50..=2000).contains(&self.min_press_ms), "min_press_ms out of range");
+        anyhow::ensure!(
+            (10..=3600).contains(&self.max_recording_secs),
+            "max_recording_secs out of range"
+        );
+        anyhow::ensure!(self.history_retention_days <= 3650, "retention out of range");
+        if let LlmProvider::LocalEndpoint { url, .. } = &self.llm {
+            crate::llm::check_loopback(url)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defaults_round_trip_and_validate() {
+        let s = Settings::default();
+        s.validate().unwrap();
+        let json = serde_json::to_string(&s).unwrap();
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
+    }
+
+    #[test]
+    fn missing_fields_take_defaults() {
+        let s: Settings = serde_json::from_str(r#"{"language":"de"}"#).unwrap();
+        assert_eq!(s.language, "de");
+        assert_eq!(s.trigger, TriggerKey::Fn);
+        assert_eq!(s.style_for(Category::Code), Style::Verbatim);
+    }
+
+    #[test]
+    fn remote_endpoint_is_rejected() {
+        let s = Settings {
+            llm: LlmProvider::LocalEndpoint {
+                url: "https://api.example.com/v1".into(),
+                model: "x".into(),
+            },
+            ..Settings::default()
+        };
+        assert!(s.validate().is_err());
+    }
+}

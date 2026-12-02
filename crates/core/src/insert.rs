@@ -1,37 +1,145 @@
-//! Inserts text into the focused app: clipboard + ⌘V, then restores the
-//! previous clipboard text.
+//! Puts text into the focused app.
+//!
+//! Paste: the full clipboard (every item and type, not just text) is saved,
+//! the text is written marked as transient and concealed so clipboard
+//! managers skip it, ⌘V is posted, and the old clipboard is restored unless
+//! something else changed it meanwhile. Type: synthetic key events.
+//! Nothing is inserted while a password field has focus (secure input).
 
 use std::thread::sleep;
 use std::time::Duration;
 
-use anyhow::{Context, Result, anyhow};
-use arboard::Clipboard;
-use enigo::{Direction, Enigo, Key, Keyboard, Settings};
+use anyhow::{Result, anyhow, bail};
+use enigo::{Direction, Enigo, Key, Keyboard, Settings as EnigoSettings};
 
-/// Needs the "Accessibility" permission to post the ⌘V keystroke.
-pub fn paste(text: &str) -> Result<()> {
+use crate::settings::InsertMethod;
+
+pub fn insert(text: &str, method: InsertMethod, restore_clipboard: bool) -> Result<()> {
     if text.is_empty() {
         return Ok(());
     }
-    let mut clipboard = Clipboard::new().context("open clipboard")?;
-    let previous = clipboard.get_text().ok();
-    clipboard.set_text(text).context("set clipboard")?;
-    // Give the pasteboard server a moment before the target app reads it.
-    sleep(Duration::from_millis(30));
+    if crate::context::secure_input_active() {
+        bail!("a password field has focus; nothing was inserted");
+    }
+    match method {
+        InsertMethod::Type => type_text(text),
+        InsertMethod::Paste => paste(text, restore_clipboard),
+    }
+}
 
-    let mut enigo = Enigo::new(&Settings::default()).map_err(|e| anyhow!("enigo: {e}"))?;
-    let result = (|| {
-        enigo.key(Key::Meta, Direction::Press)?;
-        enigo.key(Key::Unicode('v'), Direction::Click)?;
-        enigo.key(Key::Meta, Direction::Release)
+fn enigo() -> Result<Enigo> {
+    Enigo::new(&EnigoSettings::default()).map_err(|e| anyhow!("keyboard events: {e}"))
+}
+
+fn type_text(text: &str) -> Result<()> {
+    enigo()?.text(text).map_err(|e| anyhow!("type text: {e}"))
+}
+
+fn press_cmd_v() -> Result<()> {
+    let mut e = enigo()?;
+    let r = (|| {
+        e.key(Key::Meta, Direction::Press)?;
+        e.key(Key::Unicode('v'), Direction::Click)?;
+        e.key(Key::Meta, Direction::Release)
     })();
-    result.map_err(|e| anyhow!("post ⌘V: {e}"))?;
+    r.map_err(|err| anyhow!("post ⌘V: {err}"))
+}
 
-    // Restore only after the target app had time to read the pasteboard.
-    sleep(Duration::from_millis(250));
-    match previous {
-        Some(prev) => clipboard.set_text(prev).ok(),
-        None => clipboard.clear().ok(),
-    };
+#[cfg(target_os = "macos")]
+fn paste(text: &str, restore: bool) -> Result<()> {
+    let saved = restore.then(clipboard::snapshot);
+    let our_change = clipboard::write_transient(text);
+    // Let the pasteboard server publish the change before the app reads it.
+    sleep(Duration::from_millis(40));
+    press_cmd_v()?;
+    if let Some(saved) = saved {
+        // Apps read the pasteboard asynchronously after ⌘V.
+        sleep(Duration::from_millis(350));
+        if clipboard::change_count() == our_change {
+            clipboard::restore(&saved);
+        }
+    }
     Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn paste(text: &str, _restore: bool) -> Result<()> {
+    type_text(text)
+}
+
+/// Writes text to the clipboard (for "copy" actions and when no text field
+/// has focus), marked transient so clipboard history tools skip it.
+pub fn copy_to_clipboard(text: &str) {
+    #[cfg(target_os = "macos")]
+    clipboard::write_transient(text);
+    #[cfg(not(target_os = "macos"))]
+    let _ = text;
+}
+
+#[cfg(target_os = "macos")]
+mod clipboard {
+    use objc2::rc::Retained;
+    use objc2::runtime::ProtocolObject;
+    use objc2_app_kit::{NSPasteboard, NSPasteboardItem, NSPasteboardWriting};
+    use objc2_foundation::{NSArray, NSData, NSString};
+
+    /// All items with all their representations.
+    pub struct Snapshot(Vec<Vec<(Retained<NSString>, Retained<NSData>)>>);
+
+    pub fn change_count() -> isize {
+        NSPasteboard::generalPasteboard().changeCount()
+    }
+
+    pub fn snapshot() -> Snapshot {
+        let pb = NSPasteboard::generalPasteboard();
+        let mut items = Vec::new();
+        if let Some(list) = pb.pasteboardItems() {
+            for item in list.iter() {
+                let mut reps = Vec::new();
+                for t in item.types().iter() {
+                    if let Some(data) = item.dataForType(&t) {
+                        reps.push((t.clone(), data));
+                    }
+                }
+                items.push(reps);
+            }
+        }
+        Snapshot(items)
+    }
+
+    pub fn restore(s: &Snapshot) {
+        let pb = NSPasteboard::generalPasteboard();
+        pb.clearContents();
+        if s.0.is_empty() {
+            return;
+        }
+        let objects: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = s
+            .0
+            .iter()
+            .map(|reps| {
+                let item = NSPasteboardItem::new();
+                for (t, d) in reps {
+                    item.setData_forType(d, t);
+                }
+                ProtocolObject::from_retained(item)
+            })
+            .collect();
+        pb.writeObjects(&NSArray::from_retained_slice(&objects));
+    }
+
+    /// Writes text with the nspasteboard.org transient and concealed markers.
+    /// Returns the change count after the write.
+    pub fn write_transient(text: &str) -> isize {
+        let pb = NSPasteboard::generalPasteboard();
+        pb.clearContents();
+        let item = NSPasteboardItem::new();
+        item.setString_forType(&NSString::from_str(text), &NSString::from_str("public.utf8-plain-text"));
+        let empty = NSData::new();
+        for marker in ["org.nspasteboard.TransientType", "org.nspasteboard.ConcealedType", "org.nspasteboard.AutoGeneratedType"] {
+            item.setData_forType(&empty, &NSString::from_str(marker));
+        }
+        let objects = [ProtocolObject::from_retained(item)];
+        pb.writeObjects(&NSArray::from_retained_slice(&objects));
+        pb.changeCount()
+    }
 }

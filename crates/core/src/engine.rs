@@ -1,0 +1,721 @@
+//! The dictation engine: one thread that owns the microphone, the models and
+//! the state machine, driven by key events and UI commands, reporting
+//! through a callback. The app, the CLI and the MCP server all use it.
+
+use std::path::PathBuf;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
+
+use anyhow::{Result, anyhow};
+use chrono::Utc;
+use serde::Serialize;
+use serde_json::json;
+
+use crate::audio::Recorder;
+use crate::context::{self, AppInfo};
+use crate::hotkey::KeyEvent;
+use crate::llm::Llm;
+use crate::pipeline;
+use crate::policy::{Effective, Policy};
+use crate::settings::{CleanupLevel, Settings};
+use crate::sounds::{self, Cue};
+use crate::store::{HistoryEntry, Store};
+use crate::stt::{self, Transcriber};
+use crate::{audit, insert, prompt, text};
+
+/// Second press within this time after a short tap starts hands-free mode.
+const DOUBLE_TAP: Duration = Duration::from_millis(400);
+const LEVEL_EVERY: Duration = Duration::from_millis(50);
+const LLM_IDLE_UNLOAD: Duration = Duration::from_secs(15 * 60);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    Dictate,
+    Command,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "phase", rename_all = "snake_case")]
+pub enum Phase {
+    Loading { what: String },
+    Idle,
+    Recording { mode: Mode, hands_free: bool },
+    Processing { mode: Mode },
+    /// Models missing, permission missing, … The app shows `message`.
+    Unavailable { message: String },
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Done {
+    pub history_id: Option<i64>,
+    pub mode: Mode,
+    pub text: String,
+    pub raw: String,
+    pub inserted: bool,
+    pub app: Option<String>,
+    pub words: u32,
+    pub audio_ms: u32,
+    pub stt_ms: u32,
+    pub llm_ms: u32,
+    pub fallback: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Event {
+    Phase(Phase),
+    Level { level: f32, seconds: f32 },
+    Done(Done),
+    Notice { level: NoticeLevel, message: String },
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NoticeLevel {
+    Info,
+    Warning,
+    Error,
+}
+
+#[derive(Debug)]
+pub enum Command {
+    Key(KeyEvent),
+    /// Start (or stop, if running) hands-free dictation from a button or tool.
+    Toggle { mode: Mode },
+    Stop,
+    Cancel,
+    PasteLast,
+    ReloadSettings,
+    ReloadModels,
+    Shutdown,
+}
+
+pub type Callback = Arc<dyn Fn(Event) + Send + Sync>;
+
+/// Shared state the UI reads directly.
+#[derive(Clone)]
+pub struct Shared {
+    pub effective: Arc<RwLock<Effective>>,
+    pub policy: Arc<Policy>,
+    pub store: Arc<Mutex<Option<Store>>>,
+    pub phase: Arc<RwLock<Phase>>,
+}
+
+#[derive(Clone)]
+pub struct Handle {
+    tx: Sender<Command>,
+    pub shared: Shared,
+}
+
+impl Handle {
+    pub fn send(&self, c: Command) {
+        let _ = self.tx.send(c);
+    }
+
+    pub fn settings(&self) -> Settings {
+        self.shared.effective.read().unwrap().settings.clone()
+    }
+
+    /// Validates, applies the policy, saves and reloads.
+    pub fn update_settings(&self, new: Settings) -> Result<Effective> {
+        new.validate()?;
+        let locked = self.shared.effective.read().unwrap().locked.clone();
+        let current = Settings::load().unwrap_or_default();
+        // Locked keys keep the user's own stored value; the policy decides.
+        let merged = merge_unlocked(current, new, &locked);
+        merged.save()?;
+        let eff = self.shared.policy.apply(merged);
+        *self.shared.effective.write().unwrap() = eff.clone();
+        audit::log("settings_changed", json!({}));
+        self.send(Command::ReloadSettings);
+        Ok(eff)
+    }
+
+    pub fn with_store<T>(&self, f: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
+        let guard = self.shared.store.lock().unwrap();
+        let store = guard.as_ref().ok_or_else(|| anyhow!("the encrypted store is not available"))?;
+        f(store)
+    }
+}
+
+fn merge_unlocked(current: Settings, mut new: Settings, locked: &[&str]) -> Settings {
+    for key in locked {
+        match *key {
+            "history" => new.history = current.history,
+            "history_retention_days" => new.history_retention_days = current.history_retention_days,
+            "cleanup" => new.cleanup = current.cleanup,
+            "language" => new.language = current.language.clone(),
+            "command_mode" => new.command_mode = current.command_mode,
+            "context_from_selection" => new.context_from_selection = current.context_from_selection,
+            "llm" => new.llm = current.llm.clone(),
+            "speech_model" => new.speech_model = current.speech_model.clone(),
+            _ => {}
+        }
+    }
+    new
+}
+
+pub struct Options {
+    /// Listen to the global trigger key (false for the CLI and tests).
+    pub listen_keys: bool,
+    /// Use this WAV file instead of the microphone (end-to-end tests).
+    pub audio_override: Option<PathBuf>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            listen_keys: true,
+            audio_override: std::env::var_os("SAYGLYPH_TEST_AUDIO").map(PathBuf::from),
+        }
+    }
+}
+
+pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
+    let policy = Policy::load().unwrap_or_else(|e| {
+        log::error!("policy: {e:#}");
+        Policy::default()
+    });
+    let settings = Settings::load().unwrap_or_else(|e| {
+        log::error!("settings: {e:#}");
+        Settings::default()
+    });
+    let effective = policy.apply(settings);
+    crate::hotkey::set_trigger(effective.settings.trigger);
+    let store = match Store::open_default() {
+        Ok(s) => Some(s),
+        Err(e) => {
+            log::error!("store: {e:#}");
+            callback(Event::Notice {
+                level: NoticeLevel::Error,
+                message: format!("History, dictionary and snippets are unavailable: {e}"),
+            });
+            None
+        }
+    };
+    let shared = Shared {
+        effective: Arc::new(RwLock::new(effective)),
+        policy: Arc::new(policy),
+        store: Arc::new(Mutex::new(store)),
+        phase: Arc::new(RwLock::new(Phase::Loading { what: "speech model".into() })),
+    };
+    let (tx, rx) = mpsc::channel();
+    if options.listen_keys {
+        let (ktx, krx) = mpsc::channel();
+        match crate::hotkey::spawn_listener(ktx) {
+            Ok(()) => {
+                let fwd = tx.clone();
+                std::thread::Builder::new()
+                    .name("sayglyph-key-forward".into())
+                    .spawn(move || {
+                        for k in krx {
+                            if fwd.send(Command::Key(k)).is_err() {
+                                break;
+                            }
+                        }
+                    })?;
+            }
+            Err(e) => callback(Event::Notice { level: NoticeLevel::Error, message: e.to_string() }),
+        }
+    }
+    let handle = Handle { tx, shared: shared.clone() };
+    let mut worker = Worker::new(shared, options, callback);
+    std::thread::Builder::new()
+        .name("sayglyph-engine".into())
+        .spawn(move || worker.run(rx))?;
+    audit::log("app_started", json!({"policy": !handle.shared.policy.is_empty()}));
+    Ok(handle)
+}
+
+struct Recording {
+    mode: Mode,
+    hands_free: bool,
+    started: Instant,
+    /// Set after a short tap: waiting whether a second tap follows.
+    tap_released: Option<Instant>,
+    app: AppInfo,
+}
+
+struct Worker {
+    shared: Shared,
+    options: Options,
+    cb: Callback,
+    recorder: Recorder,
+    transcriber: Option<Transcriber>,
+    llm: Llm,
+    rec: Option<Recording>,
+    last_text: Option<String>,
+}
+
+impl Worker {
+    fn new(shared: Shared, options: Options, cb: Callback) -> Self {
+        Self {
+            shared,
+            options,
+            cb,
+            recorder: Recorder::default(),
+            transcriber: None,
+            llm: Llm::default(),
+            rec: None,
+            last_text: None,
+        }
+    }
+
+    fn settings(&self) -> Settings {
+        self.shared.effective.read().unwrap().settings.clone()
+    }
+
+    fn phase(&self, p: Phase) {
+        *self.shared.phase.write().unwrap() = p.clone();
+        (self.cb)(Event::Phase(p));
+    }
+
+    fn notice(&self, level: NoticeLevel, message: impl Into<String>) {
+        (self.cb)(Event::Notice { level, message: message.into() });
+    }
+
+    fn load_models(&mut self) {
+        let s = self.settings();
+        let needs = self.transcriber.as_ref().is_none_or(|t| t.model_id != s.speech_model);
+        if needs {
+            self.phase(Phase::Loading { what: "speech model".into() });
+            self.transcriber = None;
+            match Transcriber::load_configured(&s.speech_model) {
+                Ok(t) => self.transcriber = Some(t),
+                Err(e) => {
+                    self.phase(Phase::Unavailable { message: format!("{e:#}") });
+                    return;
+                }
+            }
+        }
+        if s.cleanup == CleanupLevel::Full {
+            self.llm.unload();
+            if let Err(e) = self.llm.warm_up(&s.llm) {
+                self.notice(NoticeLevel::Warning, format!("Clean-up model unavailable, using rules only: {e:#}"));
+            }
+        } else {
+            self.llm.unload();
+        }
+        if let Some(store) = self.shared.store.lock().unwrap().as_ref() {
+            let days = if s.history { s.history_retention_days } else { 0 };
+            if !s.history {
+                let _ = store.clear_history();
+            } else if days > 0 {
+                let _ = store.purge_older_than(days);
+            }
+        }
+        self.phase(Phase::Idle);
+    }
+
+    fn run(&mut self, rx: Receiver<Command>) {
+        self.load_models();
+        let mut last_level = Instant::now();
+        let mut last_purge = Instant::now();
+        loop {
+            let timeout = if self.rec.is_some() { LEVEL_EVERY } else { Duration::from_secs(30) };
+            match rx.recv_timeout(timeout) {
+                Ok(Command::Shutdown) | Err(RecvTimeoutError::Disconnected) => break,
+                Ok(cmd) => self.handle(cmd),
+                Err(RecvTimeoutError::Timeout) => {}
+            }
+            self.tick();
+            if self.rec.is_some() && last_level.elapsed() >= LEVEL_EVERY {
+                last_level = Instant::now();
+                (self.cb)(Event::Level { level: self.recorder.level.get(), seconds: self.recorder.seconds() });
+            }
+            if self.rec.is_none() {
+                self.llm.unload_if_idle(LLM_IDLE_UNLOAD);
+                if last_purge.elapsed() > Duration::from_secs(3600) {
+                    last_purge = Instant::now();
+                    let s = self.settings();
+                    if s.history
+                        && s.history_retention_days > 0
+                        && let Some(store) = self.shared.store.lock().unwrap().as_ref()
+                    {
+                        let _ = store.purge_older_than(s.history_retention_days);
+                    }
+                }
+            }
+        }
+        self.recorder.cancel();
+        self.llm.unload();
+    }
+
+    fn ready(&self) -> bool {
+        self.transcriber.is_some() && matches!(*self.shared.phase.read().unwrap(), Phase::Idle)
+    }
+
+    fn handle(&mut self, cmd: Command) {
+        let s = self.settings();
+        match cmd {
+            Command::Key(KeyEvent::TriggerDown { control }) => {
+                if let Some(rec) = &mut self.rec {
+                    if rec.tap_released.take().is_some() {
+                        // Second tap: hands-free until the next tap.
+                        rec.hands_free = true;
+                        let mode = rec.mode;
+                        self.phase(Phase::Recording { mode, hands_free: true });
+                    } else if rec.hands_free {
+                        self.finish();
+                    }
+                    return;
+                }
+                let mode = if control && s.command_mode { Mode::Command } else { Mode::Dictate };
+                self.start(mode, false);
+            }
+            Command::Key(KeyEvent::TriggerUp) => {
+                let Some(rec) = &mut self.rec else { return };
+                if rec.hands_free {
+                    return;
+                }
+                if rec.started.elapsed() < Duration::from_millis(s.min_press_ms as u64) {
+                    if s.hands_free_double_tap {
+                        rec.tap_released = Some(Instant::now());
+                    } else {
+                        self.cancel(false);
+                    }
+                    return;
+                }
+                self.finish();
+            }
+            Command::Key(KeyEvent::SpaceWhileHeld) => {
+                if let Some(rec) = &mut self.rec
+                    && !rec.hands_free
+                {
+                    rec.hands_free = true;
+                    let mode = rec.mode;
+                    self.phase(Phase::Recording { mode, hands_free: true });
+                }
+            }
+            Command::Key(KeyEvent::Escape) | Command::Cancel => {
+                if self.rec.is_some() {
+                    self.cancel(true);
+                }
+            }
+            Command::Toggle { mode } => {
+                if self.rec.is_some() {
+                    self.finish();
+                } else {
+                    self.start(mode, true);
+                }
+            }
+            Command::Stop => {
+                if self.rec.is_some() {
+                    self.finish();
+                }
+            }
+            Command::PasteLast => {
+                let last = self.last_text.clone().or_else(|| {
+                    self.shared
+                        .store
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .and_then(|st| st.last_history().ok().flatten())
+                        .map(|h| h.final_text)
+                });
+                match last {
+                    Some(t) => {
+                        if let Err(e) = insert::insert(&t, s.insert, s.restore_clipboard) {
+                            self.notice(NoticeLevel::Error, e.to_string());
+                        }
+                    }
+                    None => self.notice(NoticeLevel::Info, "Nothing dictated yet."),
+                }
+            }
+            Command::ReloadSettings | Command::ReloadModels => {
+                crate::hotkey::set_trigger(s.trigger);
+                if self.rec.is_none() {
+                    self.load_models();
+                }
+            }
+            Command::Shutdown => {}
+        }
+    }
+
+    fn tick(&mut self) {
+        let s = self.settings();
+        let Some(rec) = &self.rec else { return };
+        if let Some(t) = rec.tap_released
+            && t.elapsed() > DOUBLE_TAP
+        {
+            // A single short tap: accidental, discard silently.
+            self.cancel(false);
+            return;
+        }
+        if rec.started.elapsed() > Duration::from_secs(s.max_recording_secs as u64) {
+            self.notice(NoticeLevel::Info, "Maximum recording length reached.");
+            self.finish();
+        }
+    }
+
+    fn start(&mut self, mode: Mode, hands_free: bool) {
+        if !self.ready() {
+            let msg = match &*self.shared.phase.read().unwrap() {
+                Phase::Unavailable { message } => message.clone(),
+                Phase::Loading { .. } => "Still loading the speech model.".into(),
+                _ => return,
+            };
+            self.notice(NoticeLevel::Warning, msg);
+            return;
+        }
+        let s = self.settings();
+        let app = context::frontmost_app();
+        if self.options.audio_override.is_none()
+            && let Err(e) = self.recorder.start(s.input_device.as_deref())
+        {
+            self.notice(NoticeLevel::Error, format!("Microphone: {e:#}"));
+            if s.sounds {
+                sounds::play(Cue::Error);
+            }
+            return;
+        }
+        if s.sounds {
+            sounds::play(Cue::Start);
+        }
+        self.rec = Some(Recording { mode, hands_free, started: Instant::now(), tap_released: None, app });
+        self.phase(Phase::Recording { mode, hands_free });
+    }
+
+    fn cancel(&mut self, audible: bool) {
+        self.recorder.cancel();
+        self.rec = None;
+        if audible && self.settings().sounds {
+            sounds::play(Cue::Cancel);
+        }
+        self.phase(Phase::Idle);
+    }
+
+    fn finish(&mut self) {
+        let Some(rec) = self.rec.take() else { return };
+        let s = self.settings();
+        let samples = match &self.options.audio_override {
+            Some(path) => crate::audio::read_wav(path).unwrap_or_default(),
+            None => self.recorder.stop(),
+        };
+        if s.sounds {
+            sounds::play(Cue::Stop);
+        }
+        self.phase(Phase::Processing { mode: rec.mode });
+        let result = self.process(&rec, &samples, &s);
+        match result {
+            Ok(Some(done)) => {
+                self.last_text = Some(done.text.clone());
+                (self.cb)(Event::Done(done));
+            }
+            Ok(None) => self.notice(NoticeLevel::Info, "Nothing was heard."),
+            Err(e) => {
+                if s.sounds {
+                    sounds::play(Cue::Error);
+                }
+                self.notice(NoticeLevel::Error, format!("{e:#}"));
+                audit::log("dictation_failed", json!({"mode": rec.mode}));
+            }
+        }
+        self.phase(Phase::Idle);
+    }
+
+    fn process(&mut self, rec: &Recording, samples: &[f32], s: &Settings) -> Result<Option<Done>> {
+        let transcriber = self.transcriber.as_ref().ok_or_else(|| anyhow!("speech model not loaded"))?;
+        let (dictionary, snippets) = {
+            let guard = self.shared.store.lock().unwrap();
+            match guard.as_ref() {
+                Some(st) => (st.dictionary().unwrap_or_default(), st.snippets().unwrap_or_default()),
+                None => (Vec::new(), Vec::new()),
+            }
+        };
+        let audio_ms = (samples.len() as f32 / crate::audio::TARGET_RATE as f32 * 1000.0) as u32;
+        let t0 = Instant::now();
+        let transcript = transcriber.transcribe(
+            samples,
+            &stt::Options {
+                language: (s.language != "auto").then(|| s.language.clone()),
+                vocabulary: pipeline::vocabulary(&dictionary),
+            },
+        )?;
+        let stt_ms = t0.elapsed().as_millis() as u32;
+        if transcript.text.is_empty() {
+            return Ok(None);
+        }
+        let category = context::category_for(rec.app.bundle_id.as_deref(), s);
+        let style = s.style_for(category);
+        let (final_text, llm_ms, fallback, snippets_used) = match rec.mode {
+            Mode::Dictate => {
+                let llm = &mut self.llm;
+                let provider = s.llm.clone();
+                let out = pipeline::clean(
+                    &pipeline::Input {
+                        raw: &transcript.text,
+                        level: s.cleanup,
+                        style,
+                        category,
+                        language: transcript.language.as_deref(),
+                        app_name: rec.app.name.as_deref(),
+                        dictionary: &dictionary,
+                        snippets: &snippets,
+                    },
+                    &mut |m| llm.complete(&provider, m, 1024),
+                );
+                if let Some(f) = &out.fallback {
+                    log::warn!("clean-up fallback: {f}");
+                }
+                (out.text, out.llm_ms, out.fallback, out.snippets_used)
+            }
+            Mode::Command => {
+                let selected = s.context_from_selection.then(context::selected_text).flatten();
+                let msgs = prompt::command_messages(&transcript.text, selected.as_deref(), transcript.language.as_deref());
+                let t = Instant::now();
+                let answer = self
+                    .llm
+                    .complete(&s.llm, &msgs, 2048)
+                    .map_err(|e| anyhow!("command mode needs the language model: {e:#}"))?;
+                (answer.trim().to_string(), t.elapsed().as_millis() as u32, None, Vec::new())
+            }
+        };
+        let total_ms = rec.started.elapsed().as_millis() as u32;
+        let inserted = match insert::insert(&final_text, s.insert, s.restore_clipboard) {
+            Ok(()) => true,
+            Err(e) => {
+                // Keep the text reachable: copy it and tell the user.
+                insert::copy_to_clipboard(&final_text);
+                self.notice(NoticeLevel::Warning, format!("{e}. The text was copied to the clipboard."));
+                false
+            }
+        };
+        let words = text::word_count(&final_text);
+        let app_label = rec.app.name.clone().unwrap_or_else(|| "Unknown".into());
+        let mut history_id = None;
+        if let Some(store) = self.shared.store.lock().unwrap().as_ref() {
+            for t in &snippets_used {
+                let _ = store.count_snippet_use(t);
+            }
+            let _ = store.record_usage(words, audio_ms, &app_label, category.as_str(), stt_ms + llm_ms);
+            if s.history {
+                history_id = store
+                    .add_history(&HistoryEntry {
+                        id: 0,
+                        created_at: Utc::now(),
+                        mode: match rec.mode {
+                            Mode::Dictate => "dictate".into(),
+                            Mode::Command => "command".into(),
+                        },
+                        app_bundle: rec.app.bundle_id.clone(),
+                        app_name: rec.app.name.clone(),
+                        category: category.as_str().into(),
+                        style: serde_json::to_value(style).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+                        language: transcript.language.clone(),
+                        raw_text: transcript.text.clone(),
+                        final_text: final_text.clone(),
+                        audio_ms,
+                        stt_ms,
+                        llm_ms,
+                        words,
+                        inserted,
+                    })
+                    .ok();
+            }
+        }
+        audit::log(
+            "dictation",
+            json!({
+                "mode": rec.mode, "category": category.as_str(), "words": words,
+                "audio_ms": audio_ms, "stt_ms": stt_ms, "llm_ms": llm_ms, "total_ms": total_ms,
+                "inserted": inserted, "history": s.history, "fallback": fallback.is_some(),
+            }),
+        );
+        Ok(Some(Done {
+            history_id,
+            mode: rec.mode,
+            text: final_text,
+            raw: transcript.text,
+            inserted,
+            app: rec.app.name.clone(),
+            words,
+            audio_ms,
+            stt_ms,
+            llm_ms,
+            fallback,
+        }))
+    }
+}
+
+/// Transcribes and cleans a file without inserting (CLI, MCP, app import).
+/// Long audio files go through `afconvert` (part of macOS) to 16 kHz WAV.
+pub fn transcribe_file(
+    path: &std::path::Path,
+    settings: &Settings,
+    cleanup: bool,
+    store: Option<&Store>,
+) -> Result<(String, String, Option<String>)> {
+    let wav = to_wav(path)?;
+    let samples = crate::audio::read_wav(&wav.0)?;
+    let (dictionary, snippets) = match store {
+        Some(st) => (st.dictionary()?, st.snippets()?),
+        None => (Vec::new(), Vec::new()),
+    };
+    let t = Transcriber::load_configured(&settings.speech_model)?;
+    let transcript = t.transcribe(
+        &samples,
+        &stt::Options {
+            language: (settings.language != "auto").then(|| settings.language.clone()),
+            vocabulary: pipeline::vocabulary(&dictionary),
+        },
+    )?;
+    if !cleanup || settings.cleanup == CleanupLevel::None {
+        return Ok((transcript.text.clone(), transcript.text, transcript.language));
+    }
+    let mut llm = Llm::default();
+    let provider = settings.llm.clone();
+    let out = pipeline::clean(
+        &pipeline::Input {
+            raw: &transcript.text,
+            level: settings.cleanup,
+            style: crate::settings::Style::Formal,
+            category: crate::settings::Category::Other,
+            language: transcript.language.as_deref(),
+            app_name: None,
+            dictionary: &dictionary,
+            snippets: &snippets,
+        },
+        &mut |m| llm.complete(&provider, m, 4096),
+    );
+    Ok((out.text, transcript.text, transcript.language))
+}
+
+/// A WAV file path, converting with `afconvert` when needed. The second
+/// field keeps a temporary directory alive.
+fn to_wav(path: &std::path::Path) -> Result<(PathBuf, Option<TempDir>)> {
+    if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("wav")) {
+        return Ok((path.to_path_buf(), None));
+    }
+    let dir = TempDir::new()?;
+    let out = dir.0.join("audio.wav");
+    let status = std::process::Command::new("/usr/bin/afconvert")
+        .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
+        .arg(path)
+        .arg(&out)
+        .status()
+        .map_err(|e| anyhow!("afconvert: {e}"))?;
+    anyhow::ensure!(status.success(), "could not convert {} (unsupported format?)", path.display());
+    Ok((out, Some(dir)))
+}
+
+struct TempDir(PathBuf);
+
+impl TempDir {
+    fn new() -> Result<Self> {
+        let mut rnd = [0u8; 8];
+        getrandom::fill(&mut rnd).map_err(|e| anyhow!("random: {e}"))?;
+        let p = std::env::temp_dir().join(format!("sayglyph-{}", hex::encode(rnd)));
+        std::fs::create_dir(&p)?;
+        Ok(Self(p))
+    }
+}
+
+impl Drop for TempDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}

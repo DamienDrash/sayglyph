@@ -1,0 +1,172 @@
+// Types shared with the Rust backend (docs/APP-API.md). Keep in sync with
+// crates/core (serde names) and app/src-tauri/src/commands.rs.
+
+export type TriggerKey = "fn" | "right_option" | "right_command" | "right_control";
+export type Style = "formal" | "casual" | "very_casual" | "excited" | "verbatim";
+export type Category = "personal" | "work" | "email" | "code" | "other";
+export type CleanupLevel = "none" | "light" | "full";
+export type InsertMethod = "paste" | "type";
+export type OverlayPosition = "bottom" | "top" | "hidden";
+export type LlmProvider =
+  | { kind: "builtin"; model: string }
+  | { kind: "local_endpoint"; url: string; model: string };
+
+export interface Settings {
+  trigger: TriggerKey;
+  hands_free_double_tap: boolean;
+  command_mode: boolean;
+  min_press_ms: number;
+  max_recording_secs: number;
+  input_device: string | null;
+  sounds: boolean;
+  speech_model: string;
+  language: string; // "auto" or ISO code
+  cleanup: CleanupLevel;
+  llm: LlmProvider;
+  styles: Record<Category, Style>;
+  app_categories: Record<string, Category>;
+  insert: InsertMethod;
+  restore_clipboard: boolean;
+  overlay: OverlayPosition;
+  history: boolean;
+  history_retention_days: number;
+  context_from_selection: boolean;
+  launch_at_login: boolean;
+  ui_language: string; // "system" | "en" | "de"
+  onboarding_done: boolean;
+}
+
+export interface SettingsView {
+  settings: Settings;
+  /** Settings keys fixed by the organisation policy (MDM). */
+  locked: string[];
+  organization: string | null;
+  audit_forced: boolean;
+}
+
+export type PermissionState = "granted" | "denied" | "undetermined";
+
+export interface AppInfo {
+  version: string;
+  organization: string | null;
+  policy_active: boolean;
+  data_folder: string;
+  permissions: {
+    microphone: PermissionState;
+    accessibility: PermissionState;
+    input_monitoring: PermissionState;
+  };
+  phase: Phase;
+}
+
+export type ModelKind = "speech" | "language" | "vad";
+
+export interface ModelView {
+  id: string;
+  kind: ModelKind;
+  name: string;
+  description: string;
+  file: string;
+  repo: string;
+  revision: string;
+  size: number;
+  sha256: string;
+  license: string;
+  recommended: boolean;
+  installed: boolean;
+  /** false if the organisation policy does not allow it. */
+  allowed: boolean;
+  /** true while a download is running. */
+  downloading: boolean;
+  active: boolean;
+}
+
+export interface RunningApp {
+  bundle_id: string;
+  name: string;
+  category: Category;
+  /** true if the user set the category. */
+  overridden: boolean;
+}
+
+export type Mode = "dictate" | "command";
+
+export type Phase =
+  | { phase: "loading"; what: string }
+  | { phase: "idle" }
+  | { phase: "recording"; mode: Mode; hands_free: boolean }
+  | { phase: "processing"; mode: Mode }
+  | { phase: "unavailable"; message: string };
+
+export interface Done {
+  history_id: number | null;
+  mode: Mode;
+  text: string;
+  raw: string;
+  inserted: boolean;
+  app: string | null;
+  words: number;
+  audio_ms: number;
+  stt_ms: number;
+  llm_ms: number;
+  fallback: string | null;
+}
+
+export interface Notice {
+  level: "info" | "warning" | "error";
+  message: string;
+}
+
+export interface HistoryEntry {
+  id: number;
+  created_at: string; // RFC 3339
+  mode: Mode;
+  app_bundle: string | null;
+  app_name: string | null;
+  category: Category;
+  style: Style;
+  language: string | null;
+  raw_text: string;
+  final_text: string;
+  audio_ms: number;
+  stt_ms: number;
+  llm_ms: number;
+  words: number;
+  inserted: boolean;
+}
+
+export interface DictionaryEntry {
+  id: number;
+  term: string;
+  heard_as: string | null;
+  created_at: string;
+}
+
+export interface SnippetEntry {
+  id: number;
+  trigger: string;
+  expansion: string;
+  created_at: string;
+  uses: number;
+}
+
+export interface DayCount {
+  day: string; // YYYY-MM-DD
+  words: number;
+  dictations: number;
+}
+
+export interface Stats {
+  total_words: number;
+  total_dictations: number;
+  words_today: number;
+  words_week: number;
+  wpm: number;
+  minutes_saved: number;
+  current_streak: number;
+  longest_streak: number;
+  median_latency_ms: number;
+  days: DayCount[];
+  apps: { name: string; words: number }[];
+  categories: { name: string; words: number }[];
+}
