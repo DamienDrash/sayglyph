@@ -1,0 +1,33 @@
+{
+  "name": "sayglyph-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sayglyph – local push-to-talk dictation. Desktop app (Tauri 2 + Svelte 5).",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run check:i18n && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "check:i18n": "node scripts/check-locales.mjs",
+    "preview:mock": "vite --mode mock --port 1430"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
+    "@lucide/svelte": "^1.84.0",
+    "@tauri-apps/api": "~2.11.1",
+    "@tauri-apps/plugin-dialog": "~2.7.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@tauri-apps/cli": "~2.11.1",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.59.2",
+    "svelte-check": "^4.7.8",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,0 +1,78 @@
+// Typed wrappers around the Tauri commands (docs/APP-API.md). Argument names
+// are camelCase in JS; Tauri maps them to the snake_case Rust parameters.
+
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AppInfo,
+  DictionaryEntry,
+  HistoryEntry,
+  Mode,
+  ModelView,
+  RunningApp,
+  Settings,
+  SettingsView,
+  SnippetEntry,
+  Stats,
+  Style,
+} from "./types";
+
+export type PermissionKind = "microphone" | "accessibility" | "input_monitoring";
+
+export interface Language {
+  code: string;
+  name: string;
+}
+
+export interface CleanResult {
+  text: string;
+  usedModel: string;
+  llmMs: number;
+}
+
+/** One line of the local audit log (never any dictated text). */
+export type AuditLine = Record<string, unknown> & { ts?: string; event?: string };
+
+export const api = {
+  appInfo: () => invoke<AppInfo>("app_info"),
+  getSettings: () => invoke<SettingsView>("get_settings"),
+  saveSettings: (settings: Settings) => invoke<SettingsView>("save_settings", { settings }),
+
+  listModels: () => invoke<ModelView[]>("list_models"),
+  downloadModel: (id: string) => invoke<null>("download_model", { id }),
+  cancelDownload: (id: string) => invoke<null>("cancel_download", { id }),
+  removeModel: (id: string) => invoke<null>("remove_model", { id }),
+
+  listInputDevices: () => invoke<string[]>("list_input_devices"),
+  listLanguages: () => invoke<Language[]>("list_languages"),
+  listRunningApps: () => invoke<RunningApp[]>("list_running_apps"),
+
+  getHistory: (search: string | null, limit: number, offset: number) =>
+    invoke<{ entries: HistoryEntry[]; total: number }>("get_history", { search: search || null, limit, offset }),
+  deleteHistory: (id: number) => invoke<null>("delete_history", { id }),
+  clearHistory: () => invoke<number>("clear_history"),
+  exportHistory: (path: string) => invoke<number>("export_history", { path }),
+
+  getDictionary: () => invoke<DictionaryEntry[]>("get_dictionary"),
+  addDictionary: (term: string, heardAs: string | null) => invoke<number>("add_dictionary", { term, heardAs: heardAs || null }),
+  deleteDictionary: (id: number) => invoke<null>("delete_dictionary", { id }),
+  importDictionary: (path: string) => invoke<number>("import_dictionary", { path }),
+  exportDictionary: (path: string) => invoke<number>("export_dictionary", { path }),
+
+  getSnippets: () => invoke<SnippetEntry[]>("get_snippets"),
+  saveSnippet: (trigger: string, expansion: string) => invoke<number>("save_snippet", { trigger, expansion }),
+  deleteSnippet: (id: number) => invoke<null>("delete_snippet", { id }),
+  importSnippets: (path: string) => invoke<number>("import_snippets", { path }),
+  exportSnippets: (path: string) => invoke<number>("export_snippets", { path }),
+
+  getStats: () => invoke<Stats>("get_stats"),
+  toggleDictation: (mode: Mode) => invoke<null>("toggle_dictation", { mode }),
+  cancelDictation: () => invoke<null>("cancel_dictation"),
+  pasteLast: () => invoke<null>("paste_last"),
+  copyText: (text: string) => invoke<null>("copy_text", { text }),
+  cleanText: (text: string, style: Style) => invoke<CleanResult>("clean_text", { text, style }),
+  openPermission: (kind: PermissionKind) => invoke<null>("open_permission", { kind }),
+  getAudit: (limit: number) => invoke<AuditLine[]>("get_audit", { limit }),
+  openDataFolder: () => invoke<null>("open_data_folder"),
+  resetAll: () => invoke<null>("reset_all"),
+  showMain: () => invoke<null>("show_main"),
+};

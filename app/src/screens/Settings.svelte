@@ -1,0 +1,478 @@
+<script lang="ts">
+  import { onMount, tick } from "svelte";
+  import Locked from "../components/Locked.svelte";
+  import Modal from "../components/Modal.svelte";
+  import PageHeader from "../components/PageHeader.svelte";
+  import Toggle from "../components/Toggle.svelte";
+  import { api, type AuditLine, type Language, type PermissionKind } from "../lib/api";
+  import { app, attempt, useRail } from "../lib/app.svelte";
+  import { fmtDateTime } from "../lib/format";
+  import { t } from "../lib/i18n.svelte";
+  import { FolderOpen, ScrollText, ShieldCheck } from "../lib/icons";
+  import type { InsertMethod, OverlayPosition, Settings, TriggerKey } from "../lib/types";
+
+  const s = $derived(app.settings!);
+  const L = (k: keyof Settings) => app.isLocked(k);
+
+  const TRIGGERS: TriggerKey[] = ["fn", "right_option", "right_command", "right_control"];
+  const OVERLAYS: OverlayPosition[] = ["bottom", "top", "hidden"];
+  const INSERTS: InsertMethod[] = ["paste", "type"];
+  const MAX_SECS = [60, 120, 300, 600, 1200];
+  const RETENTION = [1, 7, 30, 90, 365, 0];
+  const PERMS: PermissionKind[] = ["microphone", "input_monitoring", "accessibility"];
+
+  let devices = $state<string[]>([]);
+  let languages = $state<Language[]>([]);
+  let auditOpen = $state(false);
+  let audit = $state<AuditLine[]>([]);
+  let resetOpen = $state(false);
+  let resetText = $state("");
+  let resetting = $state(false);
+  let minPress = $state(String(app.settings?.min_press_ms ?? 300));
+
+  onMount(() => {
+    api.listInputDevices().then((d) => (devices = d)).catch((e) => app.error(e));
+    api.listLanguages().then((l) => (languages = l)).catch((e) => app.error(e));
+    // Permissions change outside the app (System Settings): poll while shown.
+    app.refreshInfo();
+    const poll = setInterval(() => app.refreshInfo(), 1500);
+    if (app.anchor) {
+      const id = app.anchor;
+      app.anchor = null;
+      tick().then(() => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+    return () => clearInterval(poll);
+  });
+
+  function commitMinPress() {
+    const n = Math.round(Number(minPress));
+    if (!Number.isFinite(n) || n < 50 || n > 2000) {
+      app.toast(t("settings.dictation.minPressRange"), "error");
+      minPress = String(s.min_press_ms);
+      return;
+    }
+    app.patch({ min_press_ms: n });
+  }
+
+  async function openAudit() {
+    auditOpen = true;
+    const r = await attempt(() => api.getAudit(200));
+    if (r) audit = [...r].reverse();
+  }
+
+  const auditExtra = (a: AuditLine) =>
+    Object.entries(a)
+      .filter(([k]) => !["ts", "event", "version"].includes(k))
+      .map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+      .join(" · ");
+
+  const resetWord = $derived(t("settings.privacy.resetWord"));
+  async function reset() {
+    resetting = true;
+    const r = await attempt(() => api.resetAll());
+    resetting = false;
+    if (r !== undefined) {
+      resetOpen = false;
+      resetText = "";
+      await app.load();
+    }
+  }
+
+  function permState(k: PermissionKind) {
+    return app.info?.permissions[k] ?? "undetermined";
+  }
+
+  useRail(() => [
+    { id: "folder", label: t("settings.privacy.openFolder"), icon: FolderOpen, run: () => attempt(() => api.openDataFolder()) },
+    { id: "audit", label: t("settings.privacy.audit"), icon: ScrollText, run: openAudit },
+  ]);
+
+  const levelBars = 24;
+</script>
+
+<PageHeader crumb={t("nav.settings")} title={t("settings.title")}>
+  {#snippet sub()}
+    <p>{t("settings.lead")}{#if app.view?.organization}{" · "}<span class="locked inline"><ShieldCheck size={13} aria-hidden="true" />{t("settings.managedBy", { org: app.view.organization })}</span>{/if}</p>
+  {/snippet}
+</PageHeader>
+
+<nav class="jump" aria-label={t("settings.sections")}>
+  {#each ["dictation", "microphone", "language", "privacy", "permissions", "about"] as sec (sec)}
+    <button type="button" class="ghost" onclick={() => document.getElementById(`set-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{t(`settings.${sec}.title`)}</button>
+  {/each}
+</nav>
+
+<!-- ------------------------------------------------------------ dictation -->
+<section class="card" id="set-dictation" aria-labelledby="h-dictation">
+  <h2 id="h-dictation">{t("settings.dictation.title")}</h2>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-trigger">{t("settings.dictation.trigger")}</p><p class="rdesc">{t("settings.dictation.triggerText")}</p></div>
+    <div class="rctl">
+      {#if L("trigger")}<Locked />{/if}
+      <select aria-labelledby="l-trigger" value={s.trigger} disabled={L("trigger")} onchange={(e) => app.patch({ trigger: (e.currentTarget as HTMLSelectElement).value as TriggerKey })}>
+        {#each TRIGGERS as k (k)}<option value={k}>{t(`trigger.${k}`)}</option>{/each}
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-dbl">{t("settings.dictation.doubleTap")}</p><p class="rdesc">{t("settings.dictation.doubleTapText")}</p></div>
+    <div class="rctl">{#if L("hands_free_double_tap")}<Locked />{/if}<Toggle labelledby="l-dbl" checked={s.hands_free_double_tap} disabled={L("hands_free_double_tap")} onchange={(v) => app.patch({ hands_free_double_tap: v })} /></div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-cmd">{t("settings.dictation.command")}</p><p class="rdesc">{t("settings.dictation.commandText")}</p></div>
+    <div class="rctl">{#if L("command_mode")}<Locked />{/if}<Toggle labelledby="l-cmd" checked={s.command_mode} disabled={L("command_mode")} onchange={(v) => app.patch({ command_mode: v })} /></div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle"><label for="i-minpress">{t("settings.dictation.minPress")}</label></p><p class="rdesc">{t("settings.dictation.minPressText")}</p></div>
+    <div class="rctl">
+      {#if L("min_press_ms")}<Locked />{/if}
+      <span class="unit-input">
+        <input id="i-minpress" class="mono" type="number" min="50" max="2000" step="50" bind:value={minPress} disabled={L("min_press_ms")} onchange={commitMinPress} />
+        <span class="mono small muted">ms</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-max">{t("settings.dictation.maxLength")}</p><p class="rdesc">{t("settings.dictation.maxLengthText")}</p></div>
+    <div class="rctl">
+      {#if L("max_recording_secs")}<Locked />{/if}
+      <select aria-labelledby="l-max" value={String(s.max_recording_secs)} disabled={L("max_recording_secs")} onchange={(e) => app.patch({ max_recording_secs: Number((e.currentTarget as HTMLSelectElement).value) })}>
+        {#each MAX_SECS.includes(s.max_recording_secs) ? MAX_SECS : [...MAX_SECS, s.max_recording_secs].sort((a, b) => a - b) as m (m)}
+          <option value={String(m)}>{t("settings.dictation.minutes", { count: m / 60 })}</option>
+        {/each}
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-sounds">{t("settings.dictation.sounds")}</p><p class="rdesc">{t("settings.dictation.soundsText")}</p></div>
+    <div class="rctl">{#if L("sounds")}<Locked />{/if}<Toggle labelledby="l-sounds" checked={s.sounds} disabled={L("sounds")} onchange={(v) => app.patch({ sounds: v })} /></div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-overlay">{t("settings.dictation.overlay")}</p><p class="rdesc">{t("settings.dictation.overlayText")}</p></div>
+    <div class="rctl">
+      {#if L("overlay")}<Locked />{/if}
+      <div class="segmented" role="radiogroup" aria-labelledby="l-overlay">
+        {#each OVERLAYS as o (o)}
+          <button type="button" role="radio" aria-checked={s.overlay === o} disabled={L("overlay")} onclick={() => app.patch({ overlay: o })}>{t(`overlayPos.${o}`)}</button>
+        {/each}
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-insert">{t("settings.dictation.insert")}</p><p class="rdesc">{t(`settings.dictation.insertText.${s.insert}`)}</p></div>
+    <div class="rctl">
+      {#if L("insert")}<Locked />{/if}
+      <div class="segmented" role="radiogroup" aria-labelledby="l-insert">
+        {#each INSERTS as o (o)}
+          <button type="button" role="radio" aria-checked={s.insert === o} disabled={L("insert")} onclick={() => app.patch({ insert: o })}>{t(`insert.${o}`)}</button>
+        {/each}
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-restore">{t("settings.dictation.restore")}</p><p class="rdesc">{t("settings.dictation.restoreText")}</p></div>
+    <div class="rctl">{#if L("restore_clipboard")}<Locked />{/if}<Toggle labelledby="l-restore" checked={s.restore_clipboard} disabled={L("restore_clipboard") || s.insert === "type"} onchange={(v) => app.patch({ restore_clipboard: v })} /></div>
+  </div>
+
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-login">{t("settings.dictation.login")}</p><p class="rdesc">{t("settings.dictation.loginText")}</p></div>
+    <div class="rctl">{#if L("launch_at_login")}<Locked />{/if}<Toggle labelledby="l-login" checked={s.launch_at_login} disabled={L("launch_at_login")} onchange={(v) => app.patch({ launch_at_login: v })} /></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ microphone -->
+<section class="card" id="set-microphone" aria-labelledby="h-microphone">
+  <h2 id="h-microphone">{t("settings.microphone.title")}</h2>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-device">{t("settings.microphone.device")}</p><p class="rdesc">{t("settings.microphone.deviceText")}</p></div>
+    <div class="rctl">
+      {#if L("input_device")}<Locked />{/if}
+      <select aria-labelledby="l-device" value={s.input_device ?? ""} disabled={L("input_device")} onchange={(e) => app.patch({ input_device: (e.currentTarget as HTMLSelectElement).value || null })}>
+        <option value="">{devices[0] ? t("settings.microphone.systemDefaultNamed", { name: devices[0] }) : t("settings.microphone.systemDefault")}</option>
+        {#each devices as d (d)}<option value={d}>{d}</option>{/each}
+        {#if s.input_device && !devices.includes(s.input_device)}<option value={s.input_device}>{t("settings.microphone.missing", { name: s.input_device })}</option>{/if}
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle">{t("settings.microphone.level")}</p><p class="rdesc">{app.phase.phase === "recording" ? t("settings.microphone.levelLive") : t("settings.microphone.levelHint")}</p></div>
+    <div class="rctl">
+      <div class="level" role="meter" aria-label={t("settings.microphone.level")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(app.level * 100)}>
+        {#each Array(levelBars) as _, i (i)}
+          <span class:on={i < Math.round(app.level * levelBars)}></span>
+        {/each}
+      </div>
+      <span class="mono small muted lvl">{Math.round(app.level * 100)} %</span>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ language -->
+<section class="card" id="set-language" aria-labelledby="h-language">
+  <h2 id="h-language">{t("settings.language.title")}</h2>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-lang">{t("settings.language.recognition")}</p><p class="rdesc">{t("settings.language.recognitionText")}</p></div>
+    <div class="rctl">
+      {#if L("language")}<Locked />{/if}
+      <select aria-labelledby="l-lang" value={s.language} disabled={L("language")} onchange={(e) => app.patch({ language: (e.currentTarget as HTMLSelectElement).value })}>
+        <option value="auto">{t("settings.language.auto")}</option>
+        {#each languages as l (l.code)}<option value={l.code}>{l.name} · {l.code}</option>{/each}
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-ui">{t("settings.language.ui")}</p><p class="rdesc">{t("settings.language.uiText")}</p></div>
+    <div class="rctl">
+      {#if L("ui_language")}<Locked />{/if}
+      <div class="segmented" role="radiogroup" aria-labelledby="l-ui">
+        {#each [["system", t("settings.language.system")], ["en", "English"], ["de", "Deutsch"]] as [v, label] (v)}
+          <button type="button" role="radio" aria-checked={s.ui_language === v} disabled={L("ui_language")} onclick={() => app.patch({ ui_language: v })}>{label}</button>
+        {/each}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ privacy -->
+<section class="card" id="set-privacy" aria-labelledby="h-privacy">
+  <h2 id="h-privacy">{t("settings.privacy.title")}</h2>
+  <div class="statement">
+    <span class="sicon" aria-hidden="true"><ShieldCheck size={20} /></span>
+    <div>
+      <p class="rtitle">{t("settings.privacy.statementTitle")}</p>
+      <p class="small">{t("settings.privacy.statement")}</p>
+      <p class="small muted">{t("settings.privacy.network")}</p>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-hist">{t("settings.privacy.history")}</p><p class="rdesc">{t("settings.privacy.historyText")}</p></div>
+    <div class="rctl">{#if L("history")}<Locked />{/if}<Toggle labelledby="l-hist" checked={s.history} disabled={L("history")} onchange={(v) => app.patch({ history: v })} /></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-ret">{t("settings.privacy.retention")}</p><p class="rdesc">{t("settings.privacy.retentionText")}</p></div>
+    <div class="rctl">
+      {#if L("history_retention_days")}<Locked />{/if}
+      <select aria-labelledby="l-ret" value={String(s.history_retention_days)} disabled={L("history_retention_days") || !s.history} onchange={(e) => app.patch({ history_retention_days: Number((e.currentTarget as HTMLSelectElement).value) })}>
+        {#each RETENTION.includes(s.history_retention_days) ? RETENTION : [s.history_retention_days, ...RETENTION] as d (d)}
+          <option value={String(d)}>{d === 0 ? t("settings.privacy.forever") : t("settings.privacy.days", { count: d })}</option>
+        {/each}
+      </select>
+    </div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-sel">{t("settings.privacy.selection")}</p><p class="rdesc">{t("settings.privacy.selectionText")}</p></div>
+    <div class="rctl">{#if L("context_from_selection")}<Locked />{/if}<Toggle labelledby="l-sel" checked={s.context_from_selection} disabled={L("context_from_selection")} onchange={(v) => app.patch({ context_from_selection: v })} /></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle">{t("settings.privacy.audit")}</p><p class="rdesc">{app.view?.audit_forced ? t("settings.privacy.auditForced") : t("settings.privacy.auditText")}</p></div>
+    <div class="rctl"><button type="button" onclick={openAudit}><ScrollText size={16} aria-hidden="true" />{t("settings.privacy.auditOpen")}</button></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle">{t("settings.privacy.folder")}</p><p class="rdesc mono">{app.info?.data_folder ?? "–"}</p></div>
+    <div class="rctl"><button type="button" onclick={() => attempt(() => api.openDataFolder())}><FolderOpen size={16} aria-hidden="true" />{t("settings.privacy.openFolder")}</button></div>
+  </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle">{t("settings.privacy.reset")}</p><p class="rdesc">{t("settings.privacy.resetText")}</p></div>
+    <div class="rctl"><button type="button" class="danger" onclick={() => { resetText = ""; resetOpen = true; }}>{t("settings.privacy.resetButton")}</button></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ permissions -->
+<section class="card" id="set-permissions" aria-labelledby="h-permissions">
+  <h2 id="h-permissions">{t("settings.permissions.title")}</h2>
+  <p class="small muted">{t("settings.permissions.lead")}</p>
+  {#each PERMS as k (k)}
+    {@const st = permState(k)}
+    <div class="row">
+      <div class="rtext"><p class="rtitle">{t(`permission.${k}.name`)}</p><p class="rdesc">{t(`permission.${k}.why`)}</p></div>
+      <div class="rctl">
+        <span class="badge" class:done={st === "granted"} class:danger={st === "denied"} class:attention={st === "undetermined"}>{t(`permissionState.${st}`)}</span>
+        {#if st === "undetermined"}
+          <button type="button" class="primary" onclick={() => attempt(() => api.openPermission(k))}>{t("settings.permissions.grant")}</button>
+        {:else if st === "denied"}
+          <button type="button" onclick={() => attempt(() => api.openPermission(k))}>{t("settings.permissions.openSettings")}</button>
+        {/if}
+      </div>
+    </div>
+  {/each}
+</section>
+
+<!-- ------------------------------------------------------------ about -->
+<section class="card" id="set-about" aria-labelledby="h-about">
+  <h2 id="h-about">{t("settings.about.title")}</h2>
+  <dl class="kv">
+    <dt>{t("settings.about.version")}</dt>
+    <dd>Sayglyph {app.info?.version ?? "–"}</dd>
+    <dt>{t("settings.about.organisation")}</dt>
+    <dd>{app.view?.organization ?? t("settings.about.none")}{app.view?.locked.length ? ` · ${t("settings.about.lockedCount", { count: app.view.locked.length })}` : ""}</dd>
+    <dt>{t("settings.about.licence")}</dt>
+    <dd>MIT OR Apache-2.0</dd>
+    <dt>{t("settings.about.engine")}</dt>
+    <dd>whisper.cpp · llama.cpp · Silero VAD</dd>
+  </dl>
+  <h3 class="lic-h">{t("settings.about.thirdParty")}</h3>
+  <ul class="lic mono small">
+    <li><span>whisper.cpp, llama.cpp, ggml</span><span>MIT</span></li>
+    <li><span>OpenAI Whisper {t("settings.about.weights")}</span><span>MIT</span></li>
+    <li><span>Qwen2.5 / Qwen3 {t("settings.about.weights")}</span><span>Apache-2.0</span></li>
+    <li><span>Silero VAD</span><span>MIT</span></li>
+    <li><span>Tauri</span><span>MIT OR Apache-2.0</span></li>
+    <li><span>Svelte</span><span>MIT</span></li>
+    <li><span>Lucide</span><span>ISC</span></li>
+    <li><span>Manrope, JetBrains Mono</span><span>OFL-1.1</span></li>
+  </ul>
+</section>
+
+<Modal bind:open={auditOpen} title={t("settings.privacy.auditTitle")} wide>
+  <p class="small">{t("settings.privacy.auditLead")}</p>
+  {#if audit.length === 0}
+    <p class="small muted">{t("settings.privacy.auditEmpty")}</p>
+  {:else}
+    <ol class="audit">
+      {#each audit as a, i (i)}
+        <li>
+          <span class="mono small atime">{a.ts ? fmtDateTime(String(a.ts)) : "–"}</span>
+          <span class="chip">{String(a.event ?? "?")}</span>
+          <span class="mono small aextra">{auditExtra(a)}</span>
+        </li>
+      {/each}
+    </ol>
+  {/if}
+  {#snippet footer()}
+    <button type="button" class="primary" onclick={() => (auditOpen = false)}>{t("common.close")}</button>
+  {/snippet}
+</Modal>
+
+<Modal bind:open={resetOpen} title={t("settings.privacy.resetTitle")}>
+  <p>{t("settings.privacy.resetConfirmText")}</p>
+  <label for="reset-word">{t("settings.privacy.resetType", { word: resetWord })}</label>
+  <input id="reset-word" type="text" class="mono" bind:value={resetText} autocomplete="off" />
+  {#snippet footer()}
+    <button type="button" onclick={() => (resetOpen = false)}>{t("common.cancel")} <kbd>esc</kbd></button>
+    <button type="button" class="primary" disabled={resetText.trim() !== resetWord || resetting} onclick={reset}>{resetting ? t("common.working") : t("settings.privacy.resetButton")}</button>
+  {/snippet}
+</Modal>
+
+<style>
+  .jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: -8px 0 16px;
+  }
+  .jump button {
+    color: var(--muted);
+  }
+  section.card {
+    scroll-margin-top: 24px;
+  }
+  section.card > h2 {
+    margin: 0 0 8px;
+  }
+  .locked.inline {
+    vertical-align: middle;
+  }
+  .rtitle label {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+  .unit-input {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .row .rctl .unit-input input {
+    min-width: 0;
+    width: 100px;
+    text-align: right;
+  }
+  .level {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 22px;
+  }
+  .level span {
+    width: 4px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--subtle);
+    transition: background var(--t-fast) var(--ease-out);
+  }
+  .level span.on {
+    background: var(--success);
+  }
+  .lvl {
+    min-width: 40px;
+    text-align: right;
+  }
+  .statement {
+    display: flex;
+    gap: 14px;
+    padding: 14px 16px;
+    margin: 6px 0 8px;
+    border-radius: 16px;
+    background: var(--card-raised);
+    border: 1px solid var(--line);
+  }
+  .statement p {
+    margin: 0 0 4px;
+  }
+  .sicon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--r-tile);
+    background: var(--ink);
+    color: var(--card-raised);
+    flex: none;
+  }
+  .lic-h {
+    margin: 18px 0 6px;
+  }
+  .lic {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lic li {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px dotted var(--line-strong);
+  }
+  .lic li:last-child {
+    border-bottom: none;
+  }
+  .audit {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 420px;
+    overflow: auto;
+  }
+  .audit li {
+    display: grid;
+    grid-template-columns: 190px auto 1fr;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .aextra {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+</style>

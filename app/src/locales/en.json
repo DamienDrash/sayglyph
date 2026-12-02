@@ -1,0 +1,766 @@
+{
+  "app": {
+    "starting": "Starting Sayglyph",
+    "startFailed": "Sayglyph could not start",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copied": "Copied",
+    "copy": "Copy",
+    "delete": "Delete",
+    "done": "Done",
+    "edit": "Edit",
+    "export": "Export",
+    "import": "Import",
+    "loading": "Loading …",
+    "managed": "Managed by your organisation",
+    "no": "No",
+    "optional": "optional",
+    "save": "Save",
+    "showTable": "Show as table",
+    "working": "Working …",
+    "yes": "Yes"
+  },
+  "toast": {
+    "dismiss": "Dismiss",
+    "error": "Error:",
+    "warning": "Note:"
+  },
+  "time": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "minutes": "{m} min",
+    "hours": "{h} h",
+    "hoursMinutes": "{h} h {m} min"
+  },
+  "nav": {
+    "home": "Home",
+    "history": "History",
+    "dictionary": "Dictionary",
+    "snippets": "Snippets",
+    "styles": "Styles",
+    "models": "Models",
+    "settings": "Settings",
+    "help": "Help",
+    "label": "Main navigation",
+    "railLabel": "Actions for this screen",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "search": "Search history",
+    "searchPlaceholder": "Search dictations",
+    "needsYou": "Needs you",
+    "today": "Today",
+    "todayWords": {
+      "one": "{count} word",
+      "other": "{count} words"
+    },
+    "todayAria": {
+      "one": "Today: {count} word",
+      "other": "Today: {count} words"
+    },
+    "ofAverage": "of average",
+    "pasteLast": "Paste last dictation",
+    "localOnly": "Everything stays on this Mac. No account, no cloud."
+  },
+  "phase": {
+    "ready": "Ready",
+    "listening": "Listening",
+    "handsFree": "Listening · hands-free",
+    "command": "Command mode",
+    "transcribing": "Transcribing",
+    "loading": "Loading",
+    "unavailable": "Unavailable"
+  },
+  "mode": {
+    "dictate": "Dictation",
+    "command": "Command"
+  },
+  "needs": {
+    "microphone": {
+      "short": "Needs microphone",
+      "title": "Microphone access",
+      "text": "Sayglyph cannot hear you yet.",
+      "action": "Allow microphone"
+    },
+    "input_monitoring": {
+      "short": "Needs input monitoring",
+      "title": "Input monitoring",
+      "text": "Needed to notice when you hold the fn key.",
+      "action": "Allow input monitoring"
+    },
+    "accessibility": {
+      "short": "Needs accessibility",
+      "title": "Accessibility",
+      "text": "Needed to put the text into the app you are typing in.",
+      "action": "Allow accessibility"
+    },
+    "speech": {
+      "short": "Needs a speech model",
+      "title": "Speech model missing",
+      "text": "Download a speech model to start dictating.",
+      "action": "Get a speech model"
+    },
+    "cleanup": {
+      "short": "Needs a clean-up model",
+      "title": "Clean-up model missing",
+      "text": "Full clean-up is on, but its model is not on this Mac yet.",
+      "action": "Get the clean-up model"
+    }
+  },
+  "home": {
+    "title": "Your voice, on this Mac",
+    "subToday": {
+      "one": "{words} words today · {dictations} dictation",
+      "other": "{words} words today · {dictations} dictations"
+    },
+    "subStreak": {
+      "one": "{count}-day streak",
+      "other": "{count}-day streak"
+    },
+    "handsFree": "Dictate hands-free",
+    "stop": "Stop and insert",
+    "commandNow": "Edit selected text by voice",
+    "unavailable": "Dictation is unavailable.",
+    "needsTitle": "Needs you before you can dictate",
+    "wordsToday": "Words today",
+    "vsAverage": "Compared with your average of {avg} words a day over the last four weeks.",
+    "kpi": {
+      "week": "Words this week",
+      "total": "Words in total",
+      "wpm": "Words per minute",
+      "saved": "Time saved against typing",
+      "streak": "Current streak",
+      "latency": "Median time to text"
+    },
+    "days": {
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "best": {
+      "one": "best {count}",
+      "other": "best {count}"
+    },
+    "howTitle": "How to dictate",
+    "howLabel": "Anywhere you type",
+    "hold": "hold",
+    "or": "or",
+    "howDictate": "Hold, speak, release – the text appears where your cursor is.",
+    "howHandsFree": "Hands-free: dictate without holding; press fn again to stop.",
+    "howCommand": "Command mode: select text, then say how to change it.",
+    "howCancel": "Cancel the current dictation.",
+    "howTip": "Say “new paragraph”, correct yourself mid-sentence (“at three, no, at four”) – the clean-up takes care of it.",
+    "off": "off in Settings",
+    "lineEyebrow": "Last 12 weeks",
+    "lineTitle": "Words per day",
+    "lineDesc": "Bars are single days, the glowing line is the 7-day average, the dashed line the overall average.",
+    "wordsCount": {
+      "one": "{count} word",
+      "other": "{count} words"
+    },
+    "dictationsCount": {
+      "one": "{count} dictation",
+      "other": "{count} dictations"
+    },
+    "stat": {
+      "total": "Words in 12 weeks",
+      "totalSub": {
+        "one": "on {count} active day",
+        "other": "on {count} active days"
+      },
+      "best": "Best day",
+      "perActive": "Per active day",
+      "perActiveSub": "words on average"
+    },
+    "heatEyebrow": "Rhythm",
+    "heatTitle": "When you dictate",
+    "heatDesc": "One tile per day; bigger and lighter means more words.",
+    "less": "less",
+    "more": "more",
+    "colDay": "Day",
+    "colWords": "Words",
+    "appsTitle": "Top apps",
+    "appsLabel": "All time",
+    "appsEmpty": "Your most dictated apps show up here.",
+    "recentTitle": "Recent dictations",
+    "allHistory": "All history",
+    "recentEmpty": "Nothing dictated yet. Hold fn in any text field and speak.",
+    "historyOff": "History is off, so recent dictations are not kept.",
+    "how": {
+      "dictate": {
+        "title": "Dictate",
+        "text": "Hold, speak, release – text appears at your cursor."
+      },
+      "handsFree": {
+        "title": "Hands-free",
+        "text": "Dictate without holding; fn again to stop."
+      },
+      "command": {
+        "title": "Command mode",
+        "text": "Select text, then say how to change it."
+      },
+      "cancel": {
+        "title": "Cancel",
+        "text": "Stop the current dictation, insert nothing."
+      }
+    },
+    "rolling": "7-day average {avg}"
+  },
+  "history": {
+    "title": "History",
+    "count": {
+      "one": "{count} dictation",
+      "other": "{count} dictations"
+    },
+    "kept": {
+      "one": "kept {count} day",
+      "other": "kept {count} days"
+    },
+    "keptForever": "kept until you delete it",
+    "change": "change in Settings",
+    "offShort": "history is off",
+    "export": "Export JSON",
+    "exported": {
+      "one": "Exported {count} dictation.",
+      "other": "Exported {count} dictations."
+    },
+    "clear": "Clear all",
+    "clearTitle": "Clear the whole history?",
+    "clearText": {
+      "one": "This deletes {count} dictation from this Mac. It cannot be undone.",
+      "other": "This deletes all {count} dictations from this Mac. It cannot be undone."
+    },
+    "clearConfirm": "Clear history",
+    "cleared": {
+      "one": "Deleted {count} dictation.",
+      "other": "Deleted {count} dictations."
+    },
+    "search": "Search the history",
+    "searchPlaceholder": "Search text or app",
+    "colTime": "Time",
+    "colApp": "App",
+    "colMode": "Mode",
+    "colWords": "Words",
+    "colText": "Text",
+    "unknownApp": "Unknown app",
+    "openEntry": "Open the dictation from {time}",
+    "loadMore": {
+      "one": "Show {count} more",
+      "other": "Show {count} more"
+    },
+    "emptyTitle": "No dictations yet",
+    "emptyText": "Hold fn in any text field and speak. Your dictations will be listed here.",
+    "noMatchTitle": "Nothing found",
+    "noMatchText": "No dictation contains “{query}”.",
+    "offTitle": "History is off",
+    "offText": "Dictations are not stored. Turn the history on to search, copy and reuse what you said.",
+    "turnOn": "Turn history on",
+    "detailTitle": "Dictation",
+    "textVersion": "Text version",
+    "final": "Final text",
+    "showOriginal": "Show original",
+    "styleUsed": "Category and style",
+    "language": "Language",
+    "audio": "Audio length",
+    "stt": "Speech to text",
+    "llm": "Clean-up",
+    "noLlm": "not used",
+    "inserted": "Inserted",
+    "deleted": "Dictation deleted.",
+    "addWordTitle": "Add a word to the dictionary",
+    "addWordHint": "Select a word in the text above to fill it in, or type it. “Heard as” is how it was misrecognised."
+  },
+  "dictionary": {
+    "title": "Dictionary",
+    "lead": "Names, terms and spellings Sayglyph should know. They help recognition, and “heard as” fixes words it keeps getting wrong.",
+    "addTitle": "Add a word",
+    "example": "say glyph → Sayglyph",
+    "term": "Word or name",
+    "termPlaceholder": "e.g. Kubernetes",
+    "heardAs": "Heard as",
+    "heardAsPlaceholder": "e.g. cooper netties",
+    "add": "Add word",
+    "how": "Words are passed to the speech model as hints and replaced after recognition. Nothing leaves this Mac.",
+    "added": "Added “{term}”.",
+    "removed": "Removed “{term}”.",
+    "removeAria": "Remove {term}",
+    "imported": {
+      "one": "Imported {count} word.",
+      "other": "Imported {count} words."
+    },
+    "exported": {
+      "one": "Exported {count} word.",
+      "other": "Exported {count} words."
+    },
+    "emptyTitle": "Your dictionary is empty",
+    "emptyText": "Add names of people, products or technical terms that are easy to mishear.",
+    "listTitle": "Words",
+    "filter": "Filter words",
+    "added_on": "Added",
+    "spellingOnly": "spelling only"
+  },
+  "snippets": {
+    "title": "Snippets",
+    "lead": "Say a short cue and Sayglyph inserts the full text – addresses, links, sign-offs or templates.",
+    "addTitle": "New snippet",
+    "editTitle": "Edit snippet",
+    "example": "“my address” → full address",
+    "cue": "Cue (what you say)",
+    "cuePlaceholder": "e.g. my address",
+    "cueHint": "Say the cue on its own as a dictation. A cue that exists already is replaced.",
+    "replaces": "A snippet with this cue exists – saving replaces its text.",
+    "text": "Text to insert",
+    "textPlaceholder": "The text Sayglyph inserts, line breaks included",
+    "add": "Add snippet",
+    "replace": "Replace snippet",
+    "saveChanges": "Save changes",
+    "saved": "Saved “{cue}”.",
+    "removed": "Removed “{cue}”.",
+    "editAria": "Edit {cue}",
+    "removeAria": "Remove {cue}",
+    "imported": {
+      "one": "Imported {count} snippet.",
+      "other": "Imported {count} snippets."
+    },
+    "exported": {
+      "one": "Exported {count} snippet.",
+      "other": "Exported {count} snippets."
+    },
+    "emptyTitle": "No snippets yet",
+    "emptyText": "Add text you type again and again, then just say its cue.",
+    "listTitle": "Snippets",
+    "uses": {
+      "one": "used {count} time",
+      "other": "used {count} times"
+    },
+    "totalUses": {
+      "one": "{count} use in total",
+      "other": "{count} uses in total"
+    }
+  },
+  "category": {
+    "personal": "Personal messages",
+    "work": "Work chat",
+    "email": "Email",
+    "code": "Code and terminal",
+    "other": "Everything else",
+    "personalHint": "Messages, notes",
+    "workHint": "Slack, Teams, tickets",
+    "emailHint": "Mail, Outlook",
+    "codeHint": "Editors, terminals",
+    "otherHint": "Browsers and other apps"
+  },
+  "style": {
+    "formal": {
+      "name": "Formal",
+      "example": "Hello Anna, thank you for the update. I will send the figures by Friday."
+    },
+    "casual": {
+      "name": "Casual",
+      "example": "Hey Anna, thanks for the update! I'll send the numbers by Friday."
+    },
+    "very_casual": {
+      "name": "Very casual",
+      "example": "hey anna thanks for the update, numbers by friday"
+    },
+    "excited": {
+      "name": "Excited",
+      "example": "Hey Anna, thanks so much for the update! I'll send the numbers by Friday!"
+    },
+    "verbatim": {
+      "name": "Verbatim",
+      "example": "um hey Anna so thanks for the update I'll uh send the numbers by Friday"
+    }
+  },
+  "cleanup": {
+    "none": {
+      "name": "None",
+      "text": "Exactly what the speech model heard. Fastest; fillers and false starts stay in."
+    },
+    "light": {
+      "name": "Light",
+      "text": "Rules only: fillers removed, punctuation and capitals fixed, dictionary and snippets applied. No language model."
+    },
+    "full": {
+      "name": "Full",
+      "text": "A local language model removes fillers, applies self-corrections and writes in the style of the app."
+    }
+  },
+  "styles": {
+    "title": "Styles",
+    "lead": "How your words are written depends on where you dictate: formal in email, relaxed in chats, exact in code.",
+    "byCategory": "Style per category",
+    "example": "Example",
+    "cleanupTitle": "Clean-up",
+    "usesModel": "Uses {model}",
+    "changeModel": "change model",
+    "tryTitle": "Try it",
+    "tryLabel": "Playground",
+    "trySample": "Text to clean up",
+    "tryPlaceholder": "Type or paste raw text, e.g. “so um let's meet at three no at four”",
+    "tryStyle": "Style",
+    "tryButton": "Clean up",
+    "cleaning": "Cleaning up …",
+    "perApp": "Apps and their category",
+    "perAppLabel": "Running apps",
+    "perAppText": "Sayglyph picks the category from the app you dictate into. Change it for an app here.",
+    "noApps": "No apps found. Open the apps you dictate into and refresh.",
+    "colApp": "App",
+    "colCategory": "Category",
+    "colStyle": "Style",
+    "categoryFor": "Category for {app}",
+    "reset": "Reset",
+    "custom": "Custom",
+    "refreshApps": "Refresh app list"
+  },
+  "models": {
+    "title": "Models",
+    "lead": "Everything runs on this Mac. Models are downloaded once from a pinned source and checked with SHA-256",
+    "onDisk": "{size} on disk",
+    "refresh": "Refresh",
+    "kind": {
+      "speech": {
+        "title": "Speech recognition",
+        "text": "Turns your voice into text (whisper.cpp with Metal).",
+        "short": "Speech"
+      },
+      "language": {
+        "title": "Clean-up",
+        "text": "A small language model that removes fillers, applies corrections and sets the tone.",
+        "short": "Clean-up"
+      },
+      "vad": {
+        "title": "Voice detection",
+        "text": "Finds where you speak, so silence is never transcribed.",
+        "short": "Voice detection"
+      }
+    },
+    "recommended": "Recommended",
+    "installed": "Installed",
+    "inUse": "In use",
+    "inUseCannotRemove": "Choose another model first",
+    "size": "Size",
+    "licence": "Licence",
+    "source": "Source",
+    "use": "Use",
+    "download": "Download",
+    "downloading": "Downloading {name}",
+    "downloaded": "{name} is ready.",
+    "downloadFailed": "{name} could not be downloaded: {error}",
+    "remove": "Remove",
+    "removeTitle": "Remove the model?",
+    "removeText": "{name} is deleted from this Mac and frees {size}. You can download it again at any time.",
+    "removed": "Removed {name}.",
+    "notAllowed": "Not allowed by your organisation",
+    "provider": {
+      "title": "Where clean-up runs",
+      "builtin": "Built-in",
+      "local": "Local server (Ollama, LM Studio)",
+      "builtinText": "Sayglyph runs the clean-up model itself. Nothing else to install.",
+      "localText": "Use a model you already run on this Mac. Only addresses on this Mac (localhost, 127.0.0.1, ::1) are allowed.",
+      "url": "Server address",
+      "model": "Model name"
+    },
+    "serverSaved": "Clean-up now uses your local server.",
+    "footer": "Sources are Hugging Face repositories at a fixed revision. A download whose SHA-256 does not match is discarded.",
+    "notInstalled": "Not installed"
+  },
+  "trigger": {
+    "fn": "fn (Globe)",
+    "right_option": "Right Option ⌥",
+    "right_command": "Right Command ⌘",
+    "right_control": "Right Control ⌃"
+  },
+  "overlayPos": {
+    "bottom": "Bottom",
+    "top": "Top",
+    "hidden": "Hidden"
+  },
+  "insert": {
+    "paste": "Paste",
+    "type": "Type"
+  },
+  "permission": {
+    "microphone": {
+      "name": "Microphone",
+      "why": "To hear you while you hold the key. Audio stays in memory and is dropped after transcription."
+    },
+    "input_monitoring": {
+      "name": "Input monitoring",
+      "why": "To notice when you hold fn. Sayglyph watches only its trigger key, nothing you type."
+    },
+    "accessibility": {
+      "name": "Accessibility",
+      "why": "To insert the text into the focused app and, in command mode, read the selected text."
+    }
+  },
+  "permissionState": {
+    "granted": "Allowed",
+    "denied": "Not allowed",
+    "undetermined": "Not asked yet"
+  },
+  "settings": {
+    "title": "Settings",
+    "lead": "Changes are saved at once",
+    "managedBy": "Managed by {org}",
+    "sections": "Sections",
+    "dictation": {
+      "title": "Dictation",
+      "trigger": "Trigger key",
+      "triggerText": "Hold it to dictate. Set “Press 🌐 key to” to “Do nothing” in macOS Keyboard settings when you use fn.",
+      "doubleTap": "Double-tap for hands-free",
+      "doubleTapText": "Tap the key twice to keep dictating without holding it; tap again to stop.",
+      "command": "Command mode",
+      "commandText": "Hold the key with Control to change selected text by voice.",
+      "minPress": "Minimum press",
+      "minPressText": "Shorter presses are ignored, so a quick tap does not start a dictation.",
+      "minPressRange": "Use a value between 50 and 2000 ms.",
+      "maxLength": "Maximum length",
+      "maxLengthText": "A single dictation stops on its own after this time.",
+      "minutes": {
+        "one": "{count} minute",
+        "other": "{count} minutes"
+      },
+      "sounds": "Sounds",
+      "soundsText": "A soft sound when recording starts and stops.",
+      "overlay": "Recording indicator",
+      "overlayText": "The small pill that shows the level while you speak.",
+      "insert": "How text is inserted",
+      "insertText": {
+        "paste": "Paste is instant and works almost everywhere.",
+        "type": "Type sends keystrokes – slower, but leaves the clipboard alone."
+      },
+      "restore": "Restore the clipboard",
+      "restoreText": "Puts back what you had copied after pasting the dictation.",
+      "login": "Open at login",
+      "loginText": "Start Sayglyph in the menu bar when you log in."
+    },
+    "microphone": {
+      "title": "Microphone",
+      "device": "Input device",
+      "deviceText": "The system default follows your macOS sound settings.",
+      "systemDefault": "System default",
+      "systemDefaultNamed": "System default · {name}",
+      "missing": "{name} (not connected)",
+      "level": "Input level",
+      "levelHint": "Shows the last level. Hold fn and speak to see it move.",
+      "levelLive": "Live while you dictate."
+    },
+    "language": {
+      "title": "Language",
+      "recognition": "Recognition language",
+      "recognitionText": "Automatic detects the language of each dictation. Fix one if you always speak the same language.",
+      "auto": "Automatic",
+      "ui": "App language",
+      "uiText": "The language of this window and the menu.",
+      "system": "System"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "statementTitle": "Everything stays on this Mac",
+      "statement": "Audio is processed in memory and dropped right after transcription. Text, history and settings are stored only here, encrypted. No account, no telemetry, no cloud.",
+      "network": "Only network access: model downloads from huggingface.co, pinned revisions, SHA-256 checked.",
+      "history": "Keep a history",
+      "historyText": "Store dictations on this Mac to search and reuse them.",
+      "retention": "Keep dictations for",
+      "retentionText": "Older dictations are deleted automatically.",
+      "days": {
+        "one": "{count} day",
+        "other": "{count} days"
+      },
+      "forever": "Until I delete them",
+      "selection": "Read selected text for command mode",
+      "selectionText": "Command mode reads the text you selected to rewrite it. It is never stored.",
+      "audit": "Audit log",
+      "auditText": "A local record of events such as model downloads and settings changes – never any dictated text.",
+      "auditForced": "Required by your organisation. It records events, never any dictated text.",
+      "auditOpen": "View log",
+      "auditTitle": "Audit log",
+      "auditLead": "Newest first. Events only – no dictated text is ever written to this log.",
+      "auditEmpty": "No events recorded yet.",
+      "folder": "Data folder",
+      "openFolder": "Open data folder",
+      "reset": "Reset Sayglyph",
+      "resetText": "Deletes history, dictionary, snippets, settings and the encryption key. Models stay.",
+      "resetButton": "Reset everything",
+      "resetTitle": "Reset Sayglyph?",
+      "resetConfirmText": "Your history, dictionary, snippets and settings are deleted from this Mac. This cannot be undone.",
+      "resetType": "Type {word} to confirm",
+      "resetWord": "RESET"
+    },
+    "permissions": {
+      "title": "Permissions",
+      "lead": "macOS asks once for each. You can change them any time in System Settings → Privacy & Security.",
+      "grant": "Allow",
+      "openSettings": "Open System Settings"
+    },
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "organisation": "Organisation",
+      "none": "Not managed",
+      "lockedCount": {
+        "one": "{count} setting locked",
+        "other": "{count} settings locked"
+      },
+      "licence": "Licence",
+      "engine": "Engines",
+      "thirdParty": "Third-party licences",
+      "weights": "weights"
+    }
+  },
+  "help": {
+    "title": "Help",
+    "lead": "A short guide to dictating with Sayglyph.",
+    "rerunOnboarding": "Show the setup again",
+    "shortcuts": "Shortcuts",
+    "holdIt": "hold",
+    "k": {
+      "dictate": "Dictate: hold, speak, release. The text goes where your cursor is.",
+      "handsFree": "Hands-free: dictate without holding. Press fn once more to stop.",
+      "command": "Command mode: select text, hold, and say what to do (“make it shorter”, “translate to German”).",
+      "cancel": "Cancel the current dictation; nothing is inserted.",
+      "screens": "Switch between the screens of this window.",
+      "search": "Search the history.",
+      "sidebar": "Collapse or expand the sidebar."
+    },
+    "otherKey": "Prefer another key? Choose Right Option, Command or Control in Settings → Dictation.",
+    "topics": {
+      "styles": {
+        "title": "Styles",
+        "text": "Each app belongs to a category – personal, work, email, code or other – and each category has a style. Email becomes formal, chats relaxed, code exactly as spoken.",
+        "tip": "Change the category of an app in Styles → Apps and their category."
+      },
+      "dictionary": {
+        "title": "Dictionary",
+        "text": "Add names and terms Sayglyph should know. If a word is always misheard, add how it was heard, and it is replaced automatically.",
+        "tip": "From the history you can add a word straight from a dictation."
+      },
+      "snippets": {
+        "title": "Snippets",
+        "text": "Say a short cue such as “my address” on its own, and Sayglyph inserts the full text you saved for it.",
+        "tip": "Saving a snippet with an existing cue replaces its text."
+      },
+      "command": {
+        "title": "Command mode",
+        "text": "Select text in any app, hold fn and Control, and say how to change it. The selected text is rewritten in place by the local model.",
+        "tip": "Command mode needs the full clean-up model and the accessibility permission."
+      }
+    },
+    "privacyTitle": "Privacy",
+    "privacyText": "Sayglyph is built to work without the internet.",
+    "privacy1": "Speech recognition and clean-up run on this Mac. Audio is never stored.",
+    "privacy2": "The only network access is downloading models from huggingface.co, at pinned revisions with SHA-256 checks.",
+    "privacy3": "History, dictionary and snippets are stored encrypted in your data folder. Turn history off or delete it at any time.",
+    "privacy4": "Sayglyph never types into password fields.",
+    "mcpTitle": "Use Sayglyph from AI agents",
+    "mcpText": "Sayglyph includes an MCP server, so agents such as Claude Code can start a dictation, read your history or clean up text – locally, through the running app.",
+    "mcpClaude": "Add it to Claude Code:",
+    "mcpNote": "The MCP server only talks to the app on this Mac over standard input and output; it opens no network port.",
+    "troubleTitle": "Troubleshooting",
+    "trouble": {
+      "noText": {
+        "q": "Nothing happens when I hold fn.",
+        "a": "Check that input monitoring is allowed and that macOS does not use the fn key itself (Keyboard → “Press 🌐 key to” → Do nothing)."
+      },
+      "nothingHeard": {
+        "q": "The pill says “Nothing was heard”.",
+        "a": "Check the input device and the level in Settings → Microphone, and that microphone access is allowed. Very short presses are ignored."
+      },
+      "wrongWords": {
+        "q": "Names come out wrong.",
+        "a": "Add them to the dictionary, with how they were heard. A larger speech model also helps with names and accents."
+      },
+      "noPaste": {
+        "q": "The text is not inserted.",
+        "a": "Allow accessibility. If an app refuses pasting, switch Settings → How text is inserted to Type. The last dictation is always in the menu: Paste last dictation."
+      },
+      "password": {
+        "q": "Why does nothing appear in a password field?",
+        "a": "On purpose: Sayglyph never types into password or secure fields."
+      },
+      "emoji": {
+        "q": "The emoji picker opens when I press fn.",
+        "a": "In System Settings → Keyboard, set “Press 🌐 key to” to “Do nothing”, or pick another trigger key."
+      }
+    },
+    "checkPermissions": "Check permissions",
+    "checkModels": "Check models"
+  },
+  "onboarding": {
+    "stepsLabel": "Setup steps",
+    "steps": {
+      "welcome": "Welcome",
+      "permissions": "Permissions",
+      "models": "Models",
+      "try": "Try it",
+      "done": "Done"
+    },
+    "start": "Set up Sayglyph",
+    "next": "Continue",
+    "later": "Later",
+    "welcome": {
+      "title": "Speak. It stays here",
+      "lead": "Hold fn, speak, release – Sayglyph writes it down in any app, cleaned up and in the right tone. Setup takes about two minutes.",
+      "local": {
+        "title": "On this Mac.",
+        "text": "Recognition and clean-up run locally. No account, no cloud, no telemetry."
+      },
+      "fast": {
+        "title": "Fast.",
+        "text": "Text appears about two seconds after you let go – on the GPU of your Mac, even offline."
+      },
+      "yours": {
+        "title": "Yours.",
+        "text": "Your dictionary, your snippets, your styles – stored encrypted on this Mac."
+      }
+    },
+    "permissions": {
+      "title": "Three permissions",
+      "lead": "macOS asks you once for each. Sayglyph uses them only while you dictate.",
+      "hint": "If macOS opens System Settings, switch Sayglyph on there and come back – this page updates by itself.",
+      "allSet": "All set.",
+      "waiting": "Waiting for macOS …"
+    },
+    "models": {
+      "title": "Download the models",
+      "lead": "The recommended models for speech, clean-up and voice detection. Downloaded once, then everything works offline.",
+      "skipCleanup": "Skip the clean-up model for now (rules-only clean-up, smaller download)",
+      "downloadAll": "Download recommended",
+      "downloading": "Downloading …",
+      "note": "From huggingface.co, checked with SHA-256."
+    },
+    "try": {
+      "title": "Try it",
+      "lead": "Click into the field, hold fn, say a sentence and let go.",
+      "field": "Practice field",
+      "placeholder": "Your words will appear here …",
+      "hold": "hold and speak",
+      "heard": "Sayglyph wrote",
+      "skip": "Skip"
+    },
+    "done": {
+      "title": "You are ready",
+      "text": "Sayglyph lives in the menu bar. Hold fn wherever you type.",
+      "open": "Start dictating"
+    }
+  },
+  "overlay": {
+    "listening": "Listening",
+    "handsFree": "Listening hands-free",
+    "handsFreeShort": "hands-free · fn",
+    "command": "Command mode",
+    "commandShort": "command",
+    "transcribing": "Transcribing …",
+    "editing": "Editing …",
+    "inserted": "Inserted",
+    "copied": "Copied to clipboard",
+    "words": {
+      "one": "{count} word",
+      "other": "{count} words"
+    },
+    "sampleNotice": "Nothing was heard"
+  }
+}
