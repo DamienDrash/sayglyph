@@ -4,7 +4,7 @@
 **Fortschritt:** 93,5 % (belegt, siehe ROADMAP.md)
 **Version:** 0.2.0, veröffentlicht 2026-12-02: https://github.com/DamienDrash/sayglyph/releases/tag/v0.2.0
 **Reifegrad:** beta auf macOS, alpha auf Windows und Linux
-**Vertrieb:** GitHub-Release (DMG signiert und notarisiert; Windows unsigniert); Homebrew-Tap, Scoop-Bucket, winget, Listen laufen
+**Vertrieb:** GitHub-Release (DMG signiert und notarisiert; Windows unsigniert); Homebrew-Tap `damiendrash/tap/sayglyph`, Scoop-Bucket, MCP Registry live; winget-PR #495280 und 12 Listen-Einreichungen offen (Liste: `~/.local/state/sayglyph/RESULT.md`)
 **Plattformen:** macOS 13+ auf Apple silicon (beta); Windows 10/11 und Linux X11/Wayland (alpha, neu)
 
 Nachtrag 2026-12-02 nachmittags: **Veröffentlicht.** Repo öffentlich, Autorenadresse in der ganzen Historie auf Damiens GitHub-noreply-Adresse umgeschrieben (seine Entscheidung), Geheimnis-Scan (gitleaks, trufflehog) ohne Befund. CI auf macOS, Windows und Linux grün (Lauf 46907657561), Release-Lauf 46914150276 baut alle Pakete; DMG lokal mit Developer ID signiert, notarisiert (Accepted) und als Release-Datei ersetzt, `SHA256SUMS` und `.sha256` passend. Handtest M2.6 mit Damien bestanden.
@@ -34,10 +34,11 @@ Nachtrag 2026-12-02, Port und Vorbereitung der Veröffentlichung: **Windows und 
 
 ## Wartet auf dich
 
-1. **Container-Paket öffentlich schalten (einmal):** github.com/users/DamienDrash/packages/container/sayglyph → Package settings → Change visibility → Public. Danach trägt der Container-Workflow den MCP-Server in die offizielle MCP Registry ein (falls der erste Lauf scheiterte: `gh workflow run container.yml -R DamienDrash/sayglyph -f tag=v0.2.0 -f publish=true`).
+1. **Container-Paket öffentlich schalten (einmal):** Der Registry-Eintrag `io.github.DamienDrash/sayglyph` ist schon live, das Image aber noch privat. github.com/users/DamienDrash/packages/container/sayglyph → Package settings → Change visibility → Public. Danach trägt der Container-Workflow den MCP-Server in die offizielle MCP Registry ein (falls der erste Lauf scheiterte: `gh workflow run container.yml -R DamienDrash/sayglyph -f tag=v0.2.0 -f publish=true`).
 2. **Glama:** auf glama.ai/mcp/servers mit GitHub anmelden, „Add server“ → `DamienDrash/sayglyph`. Voraussetzung für den Eintrag in punkpeye/awesome-mcp-servers (99k ★).
 3. **Web-Verzeichnisse mit Anmeldung:** LobeHub (MCP), AlternativeTo (als Alternative zu Wispr Flow, Superwhisper, MacWhisper, Dragon), openalternative.co, opensourcealternative.to. Texte liegen bereit.
-4. **Launch-Posts (nur Entwürfe, posten nur du):** Show HN, r/macapps, r/LocalLLaMA, Product Hunt.
+4. **Launch-Posts (nur Entwürfe, posten nur du):** Show HN, r/macapps, r/LocalLLaMA, Product Hunt. Entwürfe am Ende von `~/.local/state/sayglyph/LISTINGS.md`.
+6. **winget-CLA:** Im PR https://github.com/microsoft/winget-pkgs/pull/495280 fragt Microsofts Bot nach der Contributor License Agreement; zustimmen kannst nur du (`@microsoft-github-policy-service agree` als Kommentar).
 5. **Handtest auf echtem Windows- und Linux-Desktop (M8.5)**, wenn du Zeit hast.
 
 ## Offene Fragen
