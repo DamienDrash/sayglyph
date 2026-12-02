@@ -66,7 +66,13 @@
   {/snippet}
 </PageHeader>
 
-{#if app.phase.phase === "unavailable"}
+{#if app.info?.policy_error}
+  {@const pe = app.info.policy_error}
+  <div class="notice warn" role="alert">
+    <p><strong>{t("home.policyInvalidTitle")}</strong> {t("home.policyInvalid", { file: pe.source })}</p>
+    <p class="small muted">{pe.reason}</p>
+  </div>
+{:else if app.phase.phase === "unavailable"}
   <div class="notice warn" role="alert">
     <p><strong>{t("home.unavailable")}</strong> {app.phase.message}</p>
   </div>

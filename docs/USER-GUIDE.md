@@ -1,6 +1,6 @@
 # User guide
 
-Sayglyph turns speech into clean text in any app on your Mac. Recognition and clean-up run on your Mac; nothing you say leaves it.
+Sayglyph turns speech into clean text in any app on your computer – macOS, Windows or Linux. Recognition and clean-up run on your computer; nothing you say leaves it. This guide shows macOS; what differs on Windows and Linux is in [PLATFORMS.md](PLATFORMS.md).
 
 ## Contents
 
@@ -120,7 +120,7 @@ Select text in any app, hold **Fn + Control** (your shortcut plus the key shown 
 
 ## History and stats
 
-**History** keeps your dictations – raw transcript and final text, app, style and timing – in an encrypted database on your Mac (SQLCipher; the key is in your login keychain). Search, copy, re-insert or delete entries; switch the history off completely or keep it for 1–3650 days.
+**History** keeps your dictations – raw transcript and final text, app, style and timing – in an encrypted database on your computer (SQLCipher; the key is in the system credential store: the login keychain on macOS, Credential Manager on Windows, the Secret Service – GNOME Keyring, KWallet or KeePassXC – on Linux). Search, copy, re-insert or delete entries; switch the history off completely or keep it for 1–3650 days.
 
 **Home** shows words dictated, your speaking speed in words per minute, time saved compared with typing at 40 wpm, your daily streak, a calendar heatmap and the apps you dictate into most. Stats contain counts only, never text.
 
@@ -163,11 +163,11 @@ Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/sett
 
 ## App language
 
-Settings → Language → **App language** follows the Mac by default. Sayglyph's windows and menu bar menu are available in English, Chinese (Simplified), Hindi, Spanish, Arabic (right to left), French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. This is separate from the dictation language: Whisper recognises 99 languages whatever the app language is.
+Settings → Language → **App language** follows the system by default. Sayglyph's windows and menu bar menu are available in English, Chinese (Simplified), Hindi, Spanish, Arabic (right to left), French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. This is separate from the dictation language: Whisper recognises 99 languages whatever the app language is.
 
 ## Troubleshooting
 
-`sayglyph doctor` checks models, permissions, policy and the database, and says what to fix. Common cases on the Mac are below; every system, models, speed and logs: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Questions: [FAQ.md](FAQ.md).
+`sayglyph doctor` checks models, permissions, policy and the database, and says what to fix. Common cases on macOS are below; every system, models, speed and logs: [TROUBLESHOOTING.md](TROUBLESHOOTING.md). Questions: [FAQ.md](FAQ.md).
 
 | Symptom | Fix |
 |---|---|
@@ -175,6 +175,6 @@ Settings → Language → **App language** follows the Mac by default. Sayglyph'
 | Text is copied but not inserted | Accessibility is missing, the field is a password field, or the screen was locked. |
 | Text appears in the wrong language | Set a fixed language in Settings. |
 | The clean-up changes too much | Choose Verbatim for that app's category, or clean-up level Light. |
-| Sayglyph is slow on an 8 GB Mac | Switch the clean-up model to Qwen2.5 1.5B. |
+| Sayglyph is slow on a computer with 8 GB of memory | Switch the clean-up model to Qwen2.5 1.5B. |
 
 Reset everything: Settings → Data → **Delete all data**, or `sayglyph reset --yes`. This deletes history, dictionary, snippets, stats and the database key; models stay installed.

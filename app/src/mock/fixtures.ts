@@ -98,7 +98,16 @@ function permissionsFor(p: typeof PLATFORM): AppInfo["permissions"] {
 export const info: AppInfo = {
   version: "0.1.0",
   organization: view.organization,
-  policy_active: managed,
+  policy_active: managed || params.get("policy") === "invalid",
+  // Preview: ?policy=invalid as if /etc/sayglyph/policy.json were refused.
+  policy_error:
+    params.get("policy") === "invalid"
+      ? {
+          source: "/etc/sayglyph/policy.json",
+          kind: "untrusted",
+          reason: "/etc/sayglyph/policy.json must belong to root and must not be writable by group or others (chown root:root, chmod 644 or 755)",
+        }
+      : null,
   data_folder: "~/Library/Application Support/Sayglyph",
   permissions: permissionsFor(PLATFORM),
   platform: PLATFORM,

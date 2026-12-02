@@ -142,6 +142,8 @@
     "stop": "Detener e insertar",
     "commandNow": "Editar el texto seleccionado con la voz",
     "unavailable": "El dictado no está disponible.",
+    "policyInvalidTitle": "No se puede usar la directiva de la organización.",
+    "policyInvalid": "El dictado, la descarga de modelos y la búsqueda de actualizaciones están bloqueados hasta que tu administrador corrija {file}.",
     "needsTitle": "Pendiente antes de poder dictar",
     "wordsToday": "Palabras hoy",
     "vsAverage": "Comparado con tu media de {avg} palabras al día en las últimas cuatro semanas.",
@@ -879,6 +881,7 @@
     "listening": "Escuchando…",
     "transcribing": "Transcribiendo…",
     "needsSetup": "Requiere configuración: {reason}",
+    "policyInvalid": "Bloqueado: no se puede usar la directiva de la organización {file}",
     "startHandsFree": "Dictar con manos libres",
     "stop": "Detener dictado",
     "pasteLast": "Pegar último dictado",
@@ -909,6 +912,7 @@
     "copied_instead": "No se pudo insertar el texto, así que se copió al portapapeles. Pégalo con ⌘V.",
     "cleanup_unavailable": "El modelo de pulido no pudo iniciarse; por ahora el pulido solo usa reglas. ({detail})",
     "app_blocked": "Tu organización no permite dictar en {detail}.",
+    "policy_invalid": "No se puede usar la directiva de tu organización, así que el dictado está bloqueado: {detail}",
     "dictionary_suggestion": "Corregiste {detail}. ¿Añadirlo al diccionario? Mira Diccionario → Sugerencias."
   },
   "pc": {

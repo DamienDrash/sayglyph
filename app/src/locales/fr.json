@@ -142,6 +142,8 @@
     "stop": "Arrêter et insérer",
     "commandNow": "Modifier le texte sélectionné à la voix",
     "unavailable": "La dictée est indisponible.",
+    "policyInvalidTitle": "La stratégie de l’organisation est inutilisable.",
+    "policyInvalid": "La dictée, le téléchargement de modèles et la recherche de mises à jour sont bloqués jusqu’à ce que votre administrateur corrige {file}.",
     "needsTitle": "À régler avant de dicter",
     "wordsToday": "Mots aujourd’hui",
     "vsAverage": "Par rapport à votre moyenne de {avg} mots par jour sur les quatre dernières semaines.",
@@ -879,6 +881,7 @@
     "listening": "Écoute …",
     "transcribing": "Transcription …",
     "needsSetup": "Configuration requise : {reason}",
+    "policyInvalid": "Bloqué : la stratégie de l’organisation {file} est inutilisable",
     "startHandsFree": "Dicter mains libres",
     "stop": "Arrêter la dictée",
     "pasteLast": "Coller la dernière dictée",
@@ -909,6 +912,7 @@
     "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec ⌘V.",
     "cleanup_unavailable": "Le modèle de correction n’a pas pu démarrer ; pour l’instant, la correction n’utilise que des règles. ({detail})",
     "app_blocked": "Votre organisation n’autorise pas la dictée dans {detail}.",
+    "policy_invalid": "La stratégie de votre organisation est inutilisable, la dictée est donc bloquée : {detail}",
     "dictionary_suggestion": "Vous avez corrigé {detail}. L’ajouter au dictionnaire ? Voir Dictionnaire → Suggestions."
   },
   "pc": {

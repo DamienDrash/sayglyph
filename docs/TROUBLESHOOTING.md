@@ -26,6 +26,7 @@ The command is `sayglyph` when installed with Homebrew, Scoop, the AUR or from s
 | "The history database was written by a newer Sayglyph" | you went back to an older version after a newer one changed the database | install the newer version again; the older one does not touch the file |
 | A setting went back to its default after an update or a hand edit | the settings file had a value this version cannot read; only that value takes its default | the file as it was is kept as `settings.json.bak-unreadable` next to it (an older layout as `settings.json.bak-v<n>`, an older database as `sayglyph.db.bak-v<n>`); [Files](PLATFORMS.md#files) says where the folder is |
 | A setting is marked **Managed** | your organisation fixes it | ask your IT; `sayglyph policy` shows what is fixed |
+| "The organisation policy cannot be used" | the policy file or registry key exists but cannot be read, parsed or trusted; Sayglyph blocks dictation, downloads and update checks until it is fixed | ask your IT; `sayglyph policy` names the file and the reason |
 
 ## macOS
 
@@ -75,7 +76,7 @@ What works depends on the session (`echo $XDG_SESSION_TYPE`):
 | Command mode changes the wrong text | on Linux it reads the primary selection, which can still hold an earlier selection | select the text right before you speak |
 | Text was put into a password field | Linux does not tell apps which field is a password field; only a locked session is refused | do not dictate into password fields on Linux |
 | The AppImage does not start | it needs FUSE 2 | install `libfuse2` (the package name varies by distribution) |
-| "policy refused" in `sayglyph doctor` | `/etc/sayglyph/policy.json` or its folder is not owned by root, or is writable by group or others | `sudo chown -R root:root /etc/sayglyph; sudo chmod 755 /etc/sayglyph; sudo chmod 644 /etc/sayglyph/policy.json`. Until then the policy is **not** applied |
+| "must belong to root" in `sayglyph doctor` | `/etc/sayglyph/policy.json` or its folder is not owned by root, or is writable by group or others | `sudo chown -R root:root /etc/sayglyph; sudo chmod 755 /etc/sayglyph; sudo chmod 644 /etc/sayglyph/policy.json`. Until then Sayglyph refuses dictation (a policy it cannot trust blocks it) |
 
 ## Models and speed
 

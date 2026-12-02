@@ -138,6 +138,8 @@
     "stop": "Stoppen und einfügen",
     "commandNow": "Markierten Text per Sprache ändern",
     "unavailable": "Diktieren ist gerade nicht möglich.",
+    "policyInvalidTitle": "Die Richtlinie der Organisation kann nicht verwendet werden.",
+    "policyInvalid": "Diktieren, Modell-Downloads und die Suche nach Updates sind gesperrt, bis deine Administration {file} korrigiert.",
     "needsTitle": "Braucht dich, bevor du diktieren kannst",
     "wordsToday": "Wörter heute",
     "vsAverage": "Verglichen mit deinem Schnitt von {avg} Wörtern am Tag in den letzten vier Wochen.",
@@ -854,6 +856,7 @@
     "listening": "Hört zu …",
     "transcribing": "Schreibt …",
     "needsSetup": "Einrichtung nötig: {reason}",
+    "policyInvalid": "Gesperrt: Die Richtlinie der Organisation {file} kann nicht verwendet werden",
     "startHandsFree": "Freihändig diktieren",
     "stop": "Diktat beenden",
     "pasteLast": "Letztes Diktat einfügen",
@@ -884,6 +887,7 @@
     "copied_instead": "Der Text ließ sich nicht einfügen und liegt jetzt in der Zwischenablage. Füge ihn mit ⌘V ein.",
     "cleanup_unavailable": "Das Glättungsmodell startet nicht; bis dahin glätten nur die Regeln. ({detail})",
     "app_blocked": "Deine Organisation erlaubt kein Diktieren in {detail}.",
+    "policy_invalid": "Die Richtlinie deiner Organisation kann nicht verwendet werden, daher ist Diktieren gesperrt: {detail}",
     "dictionary_suggestion": "Du hast {detail} korrigiert. Ins Wörterbuch aufnehmen? Siehe Wörterbuch → Vorschläge."
   },
   "pc": {
