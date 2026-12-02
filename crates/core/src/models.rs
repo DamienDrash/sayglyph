@@ -1,13 +1,25 @@
 //! Model catalogue. Every file has a pinned source revision, size and
 //! SHA-256; a download is only moved into place after both match.
+//!
+//! Before a model is loaded, [`verified_path`] checks its SHA-256 again,
+//! unless the file is unchanged since it was last verified. "Unchanged"
+//! means the same size, modification time, change time and file identity
+//! (inode and device; on Windows creation and write time), recorded in
+//! `model-verification.json` next to the settings. Each record carries an
+//! HMAC keyed from the database key (system credential store), so a program
+//! that can write the data folder but cannot read the credential store
+//! cannot vouch for a file it swapped.
 
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, Result, anyhow, bail};
-use serde::Serialize;
+use hmac::{KeyInit, Mac};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::paths;
@@ -170,6 +182,9 @@ pub fn download(
     if installed(m) {
         return Ok(dest);
     }
+    // Fail closed, whoever calls: an organisation policy that is installed
+    // but cannot be used blocks every download.
+    crate::policy::Policy::load()?;
     paths::ensure_home()?;
     let dir = paths::models_dir()?;
     fs::create_dir_all(&dir)?;
@@ -210,6 +225,8 @@ pub fn download(
     match result {
         Ok(()) => {
             fs::rename(&tmp, &dest)?;
+            // Hashed while downloading: the first load needs no second pass.
+            remember_verified(m, &dest);
             Ok(dest)
         }
         Err(e) => {
@@ -219,9 +236,9 @@ pub fn download(
     }
 }
 
-/// Re-hashes an installed file (used by `doctor` and after imports).
-pub fn verify(m: &ModelInfo) -> Result<bool> {
-    let mut f = File::open(path(m)?)?;
+/// SHA-256 of a file, as lower-case hex.
+fn sha256_file(path: &Path) -> Result<String> {
+    let mut f = File::open(path)?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
@@ -231,10 +248,252 @@ pub fn verify(m: &ModelInfo) -> Result<bool> {
         }
         hasher.update(&buf[..n]);
     }
-    Ok(hex::encode(hasher.finalize()) == m.sha256)
+    Ok(hex::encode(hasher.finalize()))
+}
+
+/// Re-hashes an installed file (used by `doctor` and after imports). A
+/// match is remembered, so the next load needs no second pass.
+pub fn verify(m: &ModelInfo) -> Result<bool> {
+    let p = path(m)?;
+    let ok = sha256_file(&p)? == m.sha256;
+    if ok {
+        remember_verified(m, &p);
+    } else {
+        forget_verified(m);
+    }
+    Ok(ok)
+}
+
+/// The path of an installed model whose content is the catalogue's file.
+/// Hashes it unless it is unchanged since its last verification; call it
+/// right before loading a model. Fails if the file is missing, has the
+/// wrong size or the wrong SHA-256.
+pub fn verified_path(m: &ModelInfo) -> Result<PathBuf> {
+    let p = path(m)?;
+    let md = fs::metadata(&p).with_context(|| format!("model {} is not installed", m.id))?;
+    if md.len() != m.size {
+        bail!("model {} has the wrong size; download it again", m.id);
+    }
+    let key = cache_key();
+    let fp = Fingerprint::of(&md);
+    if let Some(key) = &key
+        && with_cache(|c| c.vouches(key, m, &fp))
+    {
+        return Ok(p);
+    }
+    let started = std::time::Instant::now();
+    let digest = sha256_file(&p)?;
+    log::info!(
+        "verified {} in {} ms",
+        m.file,
+        started.elapsed().as_millis()
+    );
+    if digest != m.sha256 {
+        forget_verified(m);
+        bail!(
+            "model {} failed verification: its SHA-256 is not the catalogue's; remove it and download it again",
+            m.id
+        );
+    }
+    if let Some(key) = &key {
+        with_cache(|c| c.record(key, m, fp));
+    }
+    Ok(p)
+}
+
+/// What changes when a file's content can have changed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Fingerprint {
+    len: u64,
+    modified_ns: i128,
+    /// Unix: inode change time (cannot be set by programs); Windows:
+    /// creation time.
+    changed_ns: i128,
+    /// Unix: device and inode; Windows: 0.
+    dev: u64,
+    ino: u64,
+}
+
+impl Fingerprint {
+    fn of(md: &fs::Metadata) -> Self {
+        let modified_ns = md
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(-1, |d| d.as_nanos() as i128);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            Self {
+                len: md.len(),
+                modified_ns,
+                changed_ns: i128::from(md.ctime()) * 1_000_000_000 + i128::from(md.ctime_nsec()),
+                dev: md.dev(),
+                ino: md.ino(),
+            }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            Self {
+                len: md.len(),
+                modified_ns: i128::from(md.last_write_time()),
+                changed_ns: i128::from(md.creation_time()),
+                dev: 0,
+                ino: 0,
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            Self {
+                len: md.len(),
+                modified_ns,
+                changed_ns: -1,
+                dev: 0,
+                ino: 0,
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Entry {
+    sha256: String,
+    fingerprint: Fingerprint,
+    /// HMAC-SHA256 over file name, hash and fingerprint, hex.
+    mac: String,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Cache {
+    /// By model file name.
+    models: BTreeMap<String, Entry>,
+}
+
+type HmacSha256 = hmac::Hmac<Sha256>;
+
+fn entry_mac(key: &[u8; 32], file: &str, sha256: &str, fp: &Fingerprint) -> String {
+    let mut mac = <HmacSha256 as KeyInit>::new_from_slice(key).expect("any key length");
+    let msg = format!(
+        "sayglyph-model-v1\0{file}\0{sha256}\0{}\0{}\0{}\0{}\0{}",
+        fp.len, fp.modified_ns, fp.changed_ns, fp.dev, fp.ino
+    );
+    mac.update(msg.as_bytes());
+    hex::encode(mac.finalize().into_bytes())
+}
+
+impl Cache {
+    /// The file was verified with this exact fingerprint, and the record is
+    /// authentic and for the catalogue's hash.
+    fn vouches(&self, key: &[u8; 32], m: &ModelInfo, fp: &Fingerprint) -> bool {
+        let Some(e) = self.models.get(m.file) else {
+            return false;
+        };
+        if e.sha256 != m.sha256 || e.fingerprint != *fp {
+            return false;
+        }
+        let expected = entry_mac(key, m.file, m.sha256, fp);
+        // Constant time is not needed against a local file, but costs nothing.
+        expected.len() == e.mac.len()
+            && expected
+                .bytes()
+                .zip(e.mac.bytes())
+                .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+                == 0
+    }
+
+    fn record(&mut self, key: &[u8; 32], m: &ModelInfo, fp: Fingerprint) {
+        let mac = entry_mac(key, m.file, m.sha256, &fp);
+        self.models.insert(
+            m.file.to_string(),
+            Entry {
+                sha256: m.sha256.to_string(),
+                fingerprint: fp,
+                mac,
+            },
+        );
+    }
+}
+
+fn cache_file() -> Result<PathBuf> {
+    Ok(paths::home()?.join("model-verification.json"))
+}
+
+/// Serialises reading and writing the cache file within this process; a
+/// lost update between two processes only costs one more hash.
+static CACHE_LOCK: Mutex<()> = Mutex::new(());
+
+fn with_cache<T>(f: impl FnOnce(&mut Cache) -> T) -> T {
+    let _guard = CACHE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let file = cache_file().ok();
+    let mut cache: Cache = file
+        .as_ref()
+        .and_then(|p| fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let before = serde_json::to_vec(&cache).unwrap_or_default();
+    let out = f(&mut cache);
+    let after = serde_json::to_vec(&cache).unwrap_or_default();
+    if before != after
+        && let Some(p) = file
+        && let Err(e) = write_private(&p, &after)
+    {
+        log::warn!("model verification cache: {e:#}");
+    }
+    out
+}
+
+/// Writes `bytes` to `path` through a temporary file (owner-only on Unix).
+fn write_private(path: &Path, bytes: &[u8]) -> Result<()> {
+    paths::ensure_home()?;
+    let tmp = path.with_extension("json.tmp");
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut f = opts.open(&tmp)?;
+    f.write_all(bytes)?;
+    f.sync_all()?;
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+/// The MAC key, derived from the database key so it lives in the system
+/// credential store too. `None` when that store is not available: every
+/// load then hashes the file.
+fn cache_key() -> Option<[u8; 32]> {
+    static KEY: Mutex<Option<[u8; 32]>> = Mutex::new(None);
+    let mut guard = KEY.lock().unwrap_or_else(|e| e.into_inner());
+    if guard.is_none() {
+        match crate::secrets::database_key() {
+            Ok(db) => {
+                let mut mac = <HmacSha256 as KeyInit>::new_from_slice(&db).expect("any key length");
+                mac.update(b"sayglyph model verification key v1");
+                *guard = Some(mac.finalize().into_bytes().into());
+            }
+            Err(e) => log::warn!("model verification cache off: {e:#}"),
+        }
+    }
+    *guard
+}
+
+fn remember_verified(m: &ModelInfo, p: &Path) {
+    if let (Some(key), Ok(md)) = (cache_key(), fs::metadata(p)) {
+        with_cache(|c| c.record(&key, m, Fingerprint::of(&md)));
+    }
+}
+
+fn forget_verified(m: &ModelInfo) {
+    with_cache(|c| {
+        c.models.remove(m.file);
+    });
 }
 
 pub fn remove(m: &ModelInfo) -> Result<()> {
+    forget_verified(m);
     match fs::remove_file(path(m)?) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -245,6 +504,58 @@ pub fn remove(m: &ModelInfo) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn test_model(file: &'static str, sha256: &'static str, size: u64) -> ModelInfo {
+        ModelInfo {
+            file,
+            sha256,
+            size,
+            ..MODELS[0]
+        }
+    }
+
+    #[test]
+    fn verification_cache_vouches_only_for_the_same_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("m.bin");
+        fs::write(&p, b"model bytes").unwrap();
+        let sha = sha256_file(&p).unwrap();
+        let sha: &'static str = Box::leak(sha.into_boxed_str());
+        let m = test_model("m.bin", sha, 11);
+        let key = [7u8; 32];
+        let fp = Fingerprint::of(&fs::metadata(&p).unwrap());
+        let mut c = Cache::default();
+        assert!(!c.vouches(&key, &m, &fp));
+        c.record(&key, &m, fp.clone());
+        assert!(c.vouches(&key, &m, &fp));
+        // Another key (another user's or a forged record) does not vouch.
+        assert!(!c.vouches(&[8u8; 32], &m, &fp));
+        // A forged MAC does not either.
+        let mut forged = Cache::default();
+        forged.record(&key, &m, fp.clone());
+        forged.models.get_mut("m.bin").unwrap().mac = "00".repeat(32);
+        assert!(!forged.vouches(&key, &m, &fp));
+        // The catalogue's hash changed (a new model revision): hash again.
+        let m2 = test_model("m.bin", "ab", 11);
+        assert!(!c.vouches(&key, &m2, &fp));
+        // Rewritten in place (same size): the fingerprint differs.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        fs::write(&p, b"MODEL BYTES").unwrap();
+        let fp2 = Fingerprint::of(&fs::metadata(&p).unwrap());
+        assert_ne!(fp, fp2);
+        assert!(!c.vouches(&key, &m, &fp2));
+        // Replaced by another file (rename over it): another inode.
+        let q = dir.path().join("other.bin");
+        fs::write(&q, b"model bytes").unwrap();
+        fs::rename(&q, &p).unwrap();
+        let fp3 = Fingerprint::of(&fs::metadata(&p).unwrap());
+        assert_ne!(fp, fp3);
+        assert!(!c.vouches(&key, &m, &fp3));
+        // The cache survives a round trip through JSON.
+        let json = serde_json::to_vec(&c).unwrap();
+        let back: Cache = serde_json::from_slice(&json).unwrap();
+        assert!(back.vouches(&key, &m, &fp));
+    }
 
     #[test]
     fn catalogue_is_consistent() {

@@ -222,10 +222,22 @@ impl From<StyleArg> for Style {
     }
 }
 
+/// The settings with the policy applied, for showing them. An unusable
+/// policy counts as none here; commands that act use [`usable_effective`].
 fn effective() -> sayglyph_core::policy::Effective {
     Policy::load()
         .unwrap_or_default()
         .apply(Settings::load().unwrap_or_default())
+}
+
+/// As [`effective`], but fails closed: an organisation policy that is
+/// installed but cannot be used refuses the command (and is written to the
+/// audit log as `policy_invalid`).
+fn usable_effective() -> Result<sayglyph_core::policy::Effective> {
+    match sayglyph_core::policy::load_for_run() {
+        (_, Some(e)) => Err(e.into()),
+        (p, None) => Ok(p.apply(Settings::load().unwrap_or_default())),
+    }
 }
 
 fn print_json(v: &impl serde::Serialize) -> Result<()> {
@@ -248,7 +260,7 @@ fn main() -> Result<()> {
         Cmd::Doctor { verify } => doctor(verify, json_out),
         Cmd::Models { cmd } => models_cmd(cmd.unwrap_or(ModelsCmd::List), json_out),
         Cmd::Transcribe { file, raw } => {
-            let eff = effective();
+            let eff = usable_effective()?;
             let store = Store::open_default().ok();
             let (text, raw_text, lang) =
                 engine::transcribe_file(&file, &eff.settings, !raw, store.as_ref())?;
@@ -267,7 +279,7 @@ fn main() -> Result<()> {
             } else {
                 text
             };
-            let eff = effective();
+            let eff = usable_effective()?;
             let store = Store::open_default().ok();
             let dict = store
                 .as_ref()
@@ -400,7 +412,12 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Policy => {
-            let p = Policy::load()?;
+            // An unusable policy is an error (exit status 1), with the file
+            // and the reason.
+            let p = match sayglyph_core::policy::load_for_run() {
+                (_, Some(e)) => return Err(e.into()),
+                (p, None) => p,
+            };
             if json_out {
                 return print_json(&p);
             }
@@ -521,23 +538,27 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
                 .unwrap_or_default()
         }),
     ));
-    let policy = Policy::load();
+    let (p, policy_error) = sayglyph_core::policy::load_for_run();
     checks.push((
         "Organisation policy".into(),
-        policy.is_ok(),
-        match &policy {
-            Ok(p) if p.is_empty() => "none".into(),
-            Ok(p) => p.organization.clone().unwrap_or_else(|| "installed".into()),
-            Err(e) => format!("{e:#}"),
+        policy_error.is_none(),
+        match &policy_error {
+            None if p.is_empty() => "none".into(),
+            None => p.organization.clone().unwrap_or_else(|| "installed".into()),
+            Some(e) => format!("{}: {}", e.source, e.reason),
         },
     ));
     if json_out {
-        return print_json(
+        print_json(
             &checks
                 .iter()
                 .map(|(n, ok, d)| json!({"check": n, "ok": ok, "detail": d}))
                 .collect::<Vec<_>>(),
-        );
+        )?;
+        return match policy_error {
+            Some(e) => Err(e.into()),
+            None => Ok(()),
+        };
     }
     for (name, ok, detail) in &checks {
         println!("{} {:<32} {}", mark(*ok), name, detail);
@@ -545,7 +566,11 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
     if checks.iter().all(|c| c.1) {
         println!("\nAll checks passed.");
     }
-    Ok(())
+    // Fail closed: an unusable policy blocks dictation, so doctor fails.
+    match policy_error {
+        Some(e) => Err(e.into()),
+        None => Ok(()),
+    }
 }
 
 fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
@@ -574,6 +599,7 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
             Ok(())
         }
         ModelsCmd::Download { id } => {
+            usable_effective()?;
             let m = models::find(&id)?;
             if policy.allow_model_download == Some(false) {
                 bail!("model downloads are disabled by your organisation");
@@ -810,6 +836,7 @@ fn imported(n: usize, what: &str, json_out: bool) -> Result<()> {
 
 /// `--json`: one JSON object per finished dictation and line.
 fn listen(json_out: bool) -> Result<()> {
+    usable_effective()?;
     let handle = engine::spawn(
         engine::Options::default(),
         std::sync::Arc::new(move |e| match e {

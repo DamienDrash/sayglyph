@@ -628,7 +628,12 @@ pub(crate) fn update_tray(app: &AppHandle) {
     let phase = state.engine.shared.phase.read().unwrap().clone();
     let (lang, key) = tray_lang(app);
     let t = |k: &str| tray_text::text(lang, k, &[]);
-    let _ = items.status.set_text(phase_label(&phase, lang, &key));
+    let status = match &state.engine.shared.policy_error {
+        // Fail closed: name the file, the Home banner gives the reason.
+        Some(e) => tray_text::text(lang, "tray.policyInvalid", &[("file", &e.source)]),
+        None => phase_label(&phase, lang, &key),
+    };
+    let _ = items.status.set_text(status);
     let recording = matches!(phase, Phase::Recording { .. });
     let _ = items.toggle.set_text(if recording {
         t("tray.stop")

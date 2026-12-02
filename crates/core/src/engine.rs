@@ -18,7 +18,7 @@ use crate::hotkey::KeyEvent;
 use crate::learn::{self, Correction, Step};
 use crate::llm::Llm;
 use crate::pipeline;
-use crate::policy::{Effective, Policy};
+use crate::policy::{Effective, Policy, PolicyError};
 use crate::settings::{CleanupLevel, Settings};
 use crate::sounds::{self, Cue};
 use crate::store::{HistoryEntry, Store};
@@ -136,8 +136,20 @@ impl std::error::Error for AppBlocked {}
 pub struct Shared {
     pub effective: Arc<RwLock<Effective>>,
     pub policy: Arc<Policy>,
+    /// Set when an organisation policy is installed but cannot be used: the
+    /// engine then refuses dictation and inserting text, and the app refuses
+    /// model downloads and update checks (fail closed).
+    pub policy_error: Option<Arc<PolicyError>>,
     pub store: Arc<Mutex<Option<Store>>>,
     pub phase: Arc<RwLock<Phase>>,
+}
+
+impl Shared {
+    /// Whether the app may look for updates: the policy allows it and is
+    /// usable (an unusable policy blocks every network action).
+    pub fn updates_allowed(&self) -> bool {
+        self.policy_error.is_none() && self.policy.updates_allowed()
+    }
 }
 
 #[derive(Clone)]
@@ -239,16 +251,16 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             listen_keys: true,
-            audio_override: std::env::var_os("SAYGLYPH_TEST_AUDIO").map(PathBuf::from),
+            audio_override: crate::test_var("SAYGLYPH_TEST_AUDIO").map(PathBuf::from),
         }
     }
 }
 
 pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
-    let policy = Policy::load().unwrap_or_else(|e| {
-        log::error!("policy: {e:#}");
-        Policy::default()
-    });
+    if crate::TEST_HOOKS && !cfg!(debug_assertions) {
+        log::warn!("built with test hooks: not for release");
+    }
+    let (policy, policy_error) = crate::policy::load_for_run();
     let settings = Settings::load().unwrap_or_else(|e| {
         log::error!("settings: {e:#}");
         Settings::default()
@@ -271,6 +283,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
     let shared = Shared {
         effective: Arc::new(RwLock::new(effective)),
         policy: Arc::new(policy),
+        policy_error: policy_error.map(Arc::new),
         store: Arc::new(Mutex::new(store)),
         phase: Arc::new(RwLock::new(Phase::Loading {
             what: "speech model".into(),
@@ -298,7 +311,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
     handle.worker = Arc::new(Mutex::new(Some(join)));
     audit::log(
         "app_started",
-        json!({"policy": !handle.shared.policy.is_empty()}),
+        json!({"policy": !handle.shared.policy.is_empty() || handle.shared.policy_error.is_some()}),
     );
     Ok(handle)
 }
@@ -376,6 +389,15 @@ impl Worker {
     }
 
     fn load_models(&mut self) {
+        if let Some(e) = &self.shared.policy_error {
+            // Fail closed: no model is loaded, so nothing can be dictated,
+            // and the history is left as it is.
+            let message = e.to_string();
+            self.transcriber = None;
+            self.llm.unload();
+            self.phase(Phase::Unavailable { message });
+            return;
+        }
         let s = self.settings();
         let needs = self
             .transcriber
@@ -563,6 +585,7 @@ impl Worker {
                     self.finish();
                 }
             }
+            Command::PasteLast | Command::InsertRaw if self.refuse_invalid_policy() => {}
             Command::PasteLast => {
                 let last = self.last_text.clone().or_else(|| {
                     self.shared
@@ -678,6 +701,9 @@ impl Worker {
     }
 
     fn start(&mut self, mode: Mode, hands_free: bool) {
+        if self.refuse_invalid_policy() {
+            return;
+        }
         if !self.ready() {
             match &*self.shared.phase.read().unwrap() {
                 Phase::Unavailable { message } => self.notice_with(
@@ -830,6 +856,21 @@ impl Worker {
         );
         // Metadata only: never the words.
         audit::log("dictionary_suggested", json!({}));
+    }
+
+    /// With an organisation policy that cannot be used, nothing is inserted
+    /// (its `BlockedApps` cannot be checked): tells the user and returns true.
+    fn refuse_invalid_policy(&self) -> bool {
+        let Some(e) = &self.shared.policy_error else {
+            return false;
+        };
+        self.notice_with(
+            NoticeLevel::Error,
+            "policy_invalid",
+            e.to_string(),
+            Some(format!("{}: {}", e.source, e.reason)),
+        );
+        true
     }
 
     /// The organisation's `BlockedApps`: tells the user and writes an audit

@@ -4,13 +4,22 @@
 #
 #   scripts/build-app.sh             sign with $SAYGLYPH_SIGN_IDENTITY, else ad hoc
 #   scripts/build-app.sh --no-sign   unsigned (CI artefact)
+#   scripts/build-app.sh --test-hooks  for scripts/e2e-app.sh only: the app honours
+#                                      SAYGLYPH_TEST_AUDIO (never for a release)
 #
 # Notarization is a separate step: scripts/notarize.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 sign=1
-[[ "${1:-}" == "--no-sign" ]] && sign=0
+features=()
+for arg in "$@"; do
+  case $arg in
+    --no-sign) sign=0 ;;
+    --test-hooks) features=(--features test-hooks) ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
 
 triple="$(rustc -vV | sed -n 's/^host: //p')"
 cargo build --release --locked -p sayglyph-model-host -p sayglyph
@@ -23,7 +32,7 @@ npm ci --no-audit --no-fund
 if [[ $sign == 1 ]]; then
   export APPLE_SIGNING_IDENTITY="${SAYGLYPH_SIGN_IDENTITY:--}"
 fi
-CI=true npx tauri build --ci -- --locked
+CI=true npx tauri build --ci ${features[@]+"${features[@]}"} -- --locked
 cd ..
 
 app="target/release/bundle/macos/Sayglyph.app"

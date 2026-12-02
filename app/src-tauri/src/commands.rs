@@ -82,7 +82,8 @@ pub fn app_info(state: State<AppState>) -> R<Value> {
     Ok(json!({
         "version": sayglyph_core::VERSION,
         "organization": eff.organization,
-        "policy_active": !state.engine.shared.policy.is_empty(),
+        "policy_active": !state.engine.shared.policy.is_empty() || state.engine.shared.policy_error.is_some(),
+        "policy_error": state.engine.shared.policy_error.as_deref(),
         "data_folder": paths::home().map(|p| p.display().to_string()).unwrap_or_default(),
         "permissions": crate::permissions::current(),
         "platform": sayglyph_core::platform::CURRENT,
@@ -146,6 +147,9 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
 #[tauri::command]
 pub fn download_model(app: AppHandle, state: State<AppState>, id: String) -> R<()> {
     let m = models::find(&id).map_err(err)?;
+    if let Some(e) = &state.engine.shared.policy_error {
+        return Err(e.to_string());
+    }
     let policy = state.engine.shared.policy.clone();
     if policy.allow_model_download == Some(false) {
         return Err("Model downloads are disabled by your organisation.".into());
