@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liquidSelect } from "../lib/liquid";
   import { onMount, tick } from "svelte";
   import Keys from "../components/Keys.svelte";
   import Locked from "../components/Locked.svelte";
@@ -130,7 +131,7 @@
   const levelBars = 24;
 </script>
 
-<PageHeader crumb={t("nav.settings")} title={t("settings.title")}>
+<PageHeader title={t("settings.title")}>
   {#snippet sub()}
     <p>{t("settings.lead")}{#if app.view?.organization}{" · "}<span class="locked inline"><ShieldCheck size={13} aria-hidden="true" />{t("settings.managedBy", { org: app.view.organization })}</span>{/if}</p>
   {/snippet}
@@ -213,7 +214,7 @@
     <div class="rtext"><p class="rtitle" id="l-overlay">{t("settings.dictation.overlay")}</p><p class="rdesc">{t("settings.dictation.overlayText")}</p></div>
     <div class="rctl">
       {#if L("overlay")}<Locked />{/if}
-      <div class="segmented" role="radiogroup" aria-labelledby="l-overlay">
+      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="l-overlay">
         {#each OVERLAYS as o (o)}
           <button type="button" role="radio" aria-checked={s.overlay === o} disabled={L("overlay")} onclick={() => app.patch({ overlay: o })}>{t(`overlayPos.${o}`)}</button>
         {/each}
@@ -225,7 +226,7 @@
     <div class="rtext"><p class="rtitle" id="l-insert">{t("settings.dictation.insert")}</p><p class="rdesc">{t(`settings.dictation.insertText.${s.insert}`)}</p></div>
     <div class="rctl">
       {#if L("insert")}<Locked />{/if}
-      <div class="segmented" role="radiogroup" aria-labelledby="l-insert">
+      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="l-insert">
         {#each INSERTS as o (o)}
           <button type="button" role="radio" aria-checked={s.insert === o} disabled={L("insert")} onclick={() => app.patch({ insert: o })}>{t(`insert.${o}`)}</button>
         {/each}
@@ -331,7 +332,7 @@
     <div class="rctl"><button type="button" onclick={openAudit}><ScrollText size={16} aria-hidden="true" />{t("settings.privacy.auditOpen")}</button></div>
   </div>
   <div class="row">
-    <div class="rtext"><p class="rtitle">{t("settings.privacy.folder")}</p><p class="rdesc mono">{app.info?.data_folder ?? "–"}</p></div>
+    <div class="rtext"><p class="rtitle">{t("settings.privacy.folder")}</p><p class="rdesc code">{app.info?.data_folder ?? "–"}</p></div>
     <div class="rctl"><button type="button" onclick={() => attempt(() => api.openDataFolder())}><FolderOpen size={16} aria-hidden="true" />{t("settings.privacy.openFolder")}</button></div>
   </div>
   <div class="row">
@@ -382,7 +383,6 @@
     <li><span>Tauri</span><span>MIT OR Apache-2.0</span></li>
     <li><span>Svelte</span><span>MIT</span></li>
     <li><span>Lucide</span><span>ISC</span></li>
-    <li><span>Manrope, JetBrains Mono</span><span>OFL-1.1</span></li>
   </ul>
 </section>
 
@@ -396,7 +396,7 @@
         <li>
           <span class="mono small atime">{a.ts ? fmtDateTime(String(a.ts)) : "–"}</span>
           <span class="chip">{String(a.event ?? "?")}</span>
-          <span class="mono small aextra">{auditExtra(a)}</span>
+          <span class="code small aextra">{auditExtra(a)}</span>
         </li>
       {/each}
     </ol>

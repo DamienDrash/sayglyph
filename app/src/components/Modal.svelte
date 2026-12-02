@@ -29,7 +29,7 @@
 </script>
 
 <!-- Native <dialog>: focus trap, Esc to close and inert background come for free. -->
-<dialog bind:this={dialog} class="smoke on-glass" class:wide aria-labelledby={titleId} onclose={close}>
+<dialog bind:this={dialog} class="pop" class:wide aria-labelledby={titleId} onclose={close}>
   {#if open}
     <header>
       <h2 id={titleId}>{title}</h2>
@@ -47,65 +47,55 @@
 </dialog>
 
 <style>
-  /* Smoked glass dialog (R4, docs/DESIGN-LANGUAGE.md §6.7). The content is
-     light text on dark glass in both themes; form controls inside keep
-     their own light surfaces. */
+  /* A plain sheet: the window's own surface, a hairline and a soft shadow. */
   dialog {
-    color: var(--glass-text);
-    border-radius: var(--r-glass);
+    color: var(--text);
+    border: 0;
+    border-radius: var(--r-l);
     padding: 0;
     width: min(520px, calc(100vw - 48px));
     max-height: calc(100vh - 64px);
     overflow: auto;
   }
   dialog[open] {
-    animation: pop var(--t-slow) var(--ease-out);
+    animation: pop var(--t-base) var(--ease-out);
   }
   @keyframes pop {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
-      filter: blur(6px);
+      transform: translateY(6px);
     }
   }
   dialog.wide {
-    width: min(860px, calc(100vw - 48px));
+    width: min(820px, calc(100vw - 48px));
   }
   dialog::backdrop {
-    background: rgba(6, 9, 18, 0.45);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: var(--scrim);
   }
   header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 22px 24px 6px;
+    padding: 20px 24px 4px;
   }
   h2 {
     margin: 0;
-    font-size: 22px;
+    font-size: 17px;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    color: var(--text);
   }
   header button {
-    width: 32px;
-    min-height: 32px;
+    width: 28px;
+    min-height: 28px;
     padding: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--glass-rim);
-    color: var(--glass-text);
+    color: var(--text-2);
   }
   .body {
     padding: 12px 24px 18px;
   }
-  .body :global(p) {
-    color: var(--glass-text);
-  }
   footer {
     justify-content: flex-end;
-    padding: 4px 24px 22px;
+    padding: 4px 24px 20px;
   }
 </style>

@@ -25,6 +25,11 @@ export function fmtDateTime(iso: string): string {
   return dtf({ weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
+/** "Wednesday, 2 December" / "Mittwoch, 2. Dezember" */
+export function fmtLongDate(d: Date): string {
+  return dtf({ weekday: "long", day: "numeric", month: "long" }).format(d);
+}
+
 /** "Mon" */
 export function fmtWeekday(d: Date): string {
   return dtf({ weekday: "short" }).format(d);

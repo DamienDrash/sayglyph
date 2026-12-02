@@ -149,7 +149,7 @@
     "off": "nonaktif di Pengaturan",
     "lineEyebrow": "12 minggu terakhir",
     "lineTitle": "Kata per hari",
-    "lineDesc": "Batang adalah hari, garis bercahaya adalah rata-rata 7 hari, garis putus-putus adalah rata-rata keseluruhan.",
+    "lineDesc": "Batang adalah hari, garis berwarna adalah rata-rata 7 hari, garis putus-putus adalah rata-rata keseluruhan.",
     "wordsCount": {
       "other": "{count} kata"
     },
@@ -167,7 +167,7 @@
     },
     "heatEyebrow": "Ritme",
     "heatTitle": "Kapan Anda mendikte",
-    "heatDesc": "Satu kotak per hari; makin besar dan terang berarti makin banyak kata.",
+    "heatDesc": "Satu titik per hari; makin besar dan pekat berarti makin banyak kata.",
     "less": "sedikit",
     "more": "banyak",
     "colDay": "Hari",

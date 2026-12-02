@@ -9,6 +9,8 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - The app is available in 12 languages: English, Chinese (Simplified), Hindi, Spanish, Arabic with right-to-left layout, French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. The menu bar menu follows the app language. Arabic, Hindi and Bengali use the macOS fonts for their scripts, so letters join and stack correctly.
 
 ### Changed
+- New look for the main window ("Tropfen & Raster"): a quiet sidebar with line icons, sections with hairlines instead of cards, one warm accent and the system font. The selection in the sidebar and in segmented controls flows like a drop, and the selected icon forms from dots. Switches show a white knob that stretches as it moves and a dot glyph (I or O); the activity map on Home is drawn as dots. Animations run only while something moves and follow "reduce motion". A screen's own actions sit as small buttons at the top end of the window.
+- The Manrope and JetBrains Mono fonts are no longer bundled, so the app is smaller.
 - Every text, key cap and hint names the shortcut you chose instead of fn. Command mode adds the first of ⌃, ⌥, ⇧ that your shortcut does not use.
 - Pressing another key while holding the shortcut (for example fn+F5) cancels the recording, so key combinations with fn no longer insert text.
 - The app language is chosen from a list; unknown values in settings.json are refused.

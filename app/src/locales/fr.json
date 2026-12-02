@@ -161,7 +161,7 @@
     "off": "désactivé dans les Réglages",
     "lineEyebrow": "12 dernières semaines",
     "lineTitle": "Mots par jour",
-    "lineDesc": "Les barres sont les jours, la ligne lumineuse la moyenne sur 7 jours, la ligne pointillée la moyenne globale.",
+    "lineDesc": "Les barres sont les jours, la ligne colorée la moyenne sur 7 jours, la ligne pointillée la moyenne globale.",
     "wordsCount": {
       "one": "{count} mot",
       "many": "{count} mots",
@@ -185,7 +185,7 @@
     },
     "heatEyebrow": "Rythme",
     "heatTitle": "Quand vous dictez",
-    "heatDesc": "Une case par jour ; plus elle est grande et claire, plus il y a de mots.",
+    "heatDesc": "Un point par jour ; plus il est grand et intense, plus il y a de mots.",
     "less": "moins",
     "more": "plus",
     "colDay": "Jour",

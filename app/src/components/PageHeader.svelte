@@ -1,20 +1,18 @@
 <script lang="ts">
-  // Page header (docs/DESIGN-LANGUAGE.md §6.2): mono breadcrumb, large h1,
-  // a secondary line with " · " separators, actions on the right.
+  // Page header: a large title, a quiet lead line below it, actions at the
+  // end. No breadcrumb, no box: the title carries the screen.
   import type { Snippet } from "svelte";
 
   interface Props {
-    crumb: string;
     title: string;
     sub?: Snippet;
     actions?: Snippet;
   }
-  let { crumb, title, sub, actions }: Props = $props();
+  let { title, sub, actions }: Props = $props();
 </script>
 
 <header class="page-head">
   <div class="left">
-    <p class="crumb">Sayglyph / {crumb}</p>
     <h1 tabindex="-1">{title}</h1>
     {#if sub}<div class="sub">{@render sub()}</div>{/if}
   </div>
@@ -28,7 +26,7 @@
     align-items: flex-end;
     gap: 16px 24px;
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 44px;
   }
   .left {
     min-width: 0;
@@ -37,9 +35,8 @@
     margin: 0;
   }
   .sub {
-    margin-top: 8px;
-    font-size: 14px;
-    color: var(--muted);
+    margin-top: 6px;
+    color: var(--text-2);
     max-width: 68ch;
   }
   .sub :global(p) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liquidSelect } from "../lib/liquid";
   import { save } from "@tauri-apps/plugin-dialog";
   import Modal from "../components/Modal.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -117,7 +118,7 @@
   ]);
 </script>
 
-<PageHeader crumb={t("nav.history")} title={t("history.title")}>
+<PageHeader title={t("history.title")}>
   {#snippet sub()}
     <p>
       <span class="mono">{t("history.count", { count: total })}</span> ·
@@ -148,7 +149,7 @@
       <Search size={16} aria-hidden="true" />
       <label class="sr-only" for="history-search">{t("history.search")}</label>
       <input id="history-search" data-search type="search" bind:value={query} placeholder={t("history.searchPlaceholder")} autocomplete="off" />
-      <kbd aria-hidden="true">⌘K</kbd>
+      <kbd dir="ltr" aria-hidden="true">⌘K</kbd>
     </div>
   </div>
 
@@ -208,7 +209,7 @@
       <span class="mono small dtime">{fmtDateTime(e.created_at)}</span>
     </div>
     <div class="dhead">
-      <div class="segmented" role="group" aria-label={t("history.textVersion")}>
+      <div class="segmented" use:liquidSelect role="group" aria-label={t("history.textVersion")}>
         <button type="button" aria-pressed={!showRaw} onclick={() => (showRaw = false)}>{t("history.final")}</button>
         <button type="button" aria-pressed={showRaw} onclick={() => (showRaw = true)}>{t("history.showOriginal")}</button>
       </div>
@@ -268,21 +269,22 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    max-width: 460px;
-    padding: 0 10px 0 14px;
+    max-width: 420px;
+    height: 30px;
+    padding: 0 6px 0 12px;
     border-radius: 999px;
-    background: var(--card-raised);
-    border: 1px solid var(--line-strong);
-    color: var(--muted);
+    background: var(--seg-bg);
+    color: var(--text-3);
   }
   .search:focus-within {
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--focus);
     outline-offset: 1px;
   }
   .search input {
-    border: none;
+    box-shadow: none;
     background: transparent;
     padding: 0;
+    min-height: 0;
     outline: none;
   }
   .search input:focus-visible {
@@ -297,9 +299,12 @@
   .num-col {
     text-align: end;
   }
+  .badge.cmd {
+    color: var(--command-ink);
+  }
   .badge.cmd::before {
-    background: var(--ph-refound);
-    border-color: var(--ph-refound);
+    background: currentColor;
+    box-shadow: none;
   }
   .htable {
     table-layout: fixed;

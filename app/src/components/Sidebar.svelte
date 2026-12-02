@@ -1,32 +1,45 @@
 <script lang="ts">
-  // Glass sidebar with liquid active tab and white context rail
-  // (DESIGN-LANGUAGE §6.1, ported from 404ME). The liquid tab is one absolutely
-  // positioned shape whose top and bottom edges move at different speeds, so
-  // it stretches towards the new item and settles – it never fades.
-  import { onMount, tick } from "svelte";
-  import type { Component } from "svelte";
-  import { BookA, ChevronLeft, ChevronRight, Cpu, History, House, LifeBuoy, Palette, Search, Settings, TextQuote } from "../lib/icons";
+  // Sidebar, "Tropfen & Raster": a quiet panel with line icons at rest. The
+  // selection is one liquid shape that flows to the new item – the leading
+  // edge first, then a neck, then a snap – and the selected item's icon
+  // re-forms from dots. Frame values go straight to the SVG through the shared
+  // scheduler (lib/anim.ts); under reduced motion the selection jumps and
+  // fades in CSS, with no frame job.
+  import { onMount, tick, untrack } from "svelte";
+  import { ChevronLeft, Search } from "../lib/icons";
   import { api } from "../lib/api";
   import { app, attempt, type Screen } from "../lib/app.svelte";
   import { t } from "../lib/i18n.svelte";
+  import { clamp, reducedMotion, setA, type Run } from "../lib/anim";
+  import { Dots, NAV_DOTS } from "../lib/dots";
+  import { blobRect, boxOf, cssFade, flow, type Box } from "../lib/liquid";
   import ProgressRing from "./ProgressRing.svelte";
   import EnginePill from "./EnginePill.svelte";
 
   interface NavItem {
     route: Screen;
     key: string;
-    icon: Component;
+    /** Line icon at rest: own drawing on an 18×18 grid centred on 0,0. */
+    line: string;
   }
 
   const NAV: NavItem[] = [
-    { route: "home", key: "1", icon: House },
-    { route: "history", key: "2", icon: History },
-    { route: "dictionary", key: "3", icon: BookA },
-    { route: "snippets", key: "4", icon: TextQuote },
-    { route: "styles", key: "5", icon: Palette },
-    { route: "models", key: "6", icon: Cpu },
-    { route: "settings", key: "7", icon: Settings },
-    { route: "help", key: "8", icon: LifeBuoy },
+    { route: "home", key: "1", line: "M-6.5,-.5L0,-6.5L6.5,-.5M-4.5,-2.3V6.2H4.5V-2.3M-1.6,6.2V2.2H1.6V6.2" },
+    { route: "history", key: "2", line: "M0,-6.6A6.6,6.6 0 1 1 0,6.6A6.6,6.6 0 1 1 0,-6.6ZM0,-3.6V0L2.6,2" },
+    { route: "dictionary", key: "3", line: "M0,-4.6C-2,-6.3 -5,-6.3 -7,-5.4V5.6C-5,4.7 -2,4.7 0,6.2C2,4.7 5,4.7 7,5.6V-5.4C5,-6.3 2,-6.3 0,-4.6ZM0,-4.6V6" },
+    { route: "snippets", key: "4", line: "M-6.2,-5H-5.6M-2.6,-5H6.2M-6.2,0H-5.6M-2.6,0H6.2M-6.2,5H-5.6M-2.6,5H3.6" },
+    { route: "styles", key: "5", line: "M0,-7C3,-3.2 5.6,-.6 5.6,2.2A5.6,5.6 0 0 1 -5.6,2.2C-5.6,-.6 -3,-3.2 0,-7Z" },
+    {
+      route: "models",
+      key: "6",
+      line: "M-3,-4.6H3A1.6,1.6 0 0 1 4.6,-3V3A1.6,1.6 0 0 1 3,4.6H-3A1.6,1.6 0 0 1 -4.6,3V-3A1.6,1.6 0 0 1 -3,-4.6ZM-2,-7V-4.6M2,-7V-4.6M-2,4.6V7M2,4.6V7M-7,-2H-4.6M-7,2H-4.6M4.6,-2H7M4.6,2H7",
+    },
+    {
+      route: "settings",
+      key: "7",
+      line: "M-6.5,-4H-3.9M-.3,-4H6.5M-6.5,4H.7M4.3,4H6.5M-2.1,-5.8A1.8,1.8 0 1 1 -2.1,-2.2A1.8,1.8 0 1 1 -2.1,-5.8ZM2.5,2.2A1.8,1.8 0 1 1 2.5,5.8A1.8,1.8 0 1 1 2.5,2.2Z",
+    },
+    { route: "help", key: "8", line: "M0,-6.6A6.6,6.6 0 1 1 0,6.6A6.6,6.6 0 1 1 0,-6.6ZM-2.1,-1.9A2.2,2.2 0 1 1 1,0C.2,.5 0,1 0,1.9M0,4.3V4.35" },
   ];
 
   const STORE = "sayglyph.sidebarCollapsed";
@@ -34,67 +47,78 @@
   $effect(() => localStorage.setItem(STORE, collapsed ? "1" : "0"));
 
   const active = $derived(app.route);
-  const activeItem = $derived(NAV.find((n) => n.route === active));
 
-  let root: HTMLDivElement | undefined = $state();
   let searchInput: HTMLInputElement | undefined = $state();
   let search = $state("");
 
-  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // ------------------------------------------------------------ liquid selection
+  // Plain variables: nothing here is reactive state.
+  let nav: HTMLElement;
+  let hl: SVGSVGElement;
+  let hlPath: SVGPathElement;
+  const dots: Dots[] = [];
+  /** The item buttons, in NAV order (read from the DOM, not bound). */
+  const items = () => [...nav.querySelectorAll<HTMLButtonElement>("button.item[data-route]")];
+  let cur: Box | null = null;
+  let shown: Screen | null = null;
+  let job: Run | null = null;
 
-  // ------------------------------------------------------------ liquid tab
-  let tabTop = $state(0);
-  let tabBottom = $state(0);
-  let tabLeft = $state(0);
-  let tabReady = $state(false);
-  let leadTop = $state(true);
+  const RADIUS = 8;
+  const drawSel = (b: Box, pinch = 0) => setA(hlPath, "d", blobRect(b.x0, b.y0, b.x1, b.y1, RADIUS, pinch, 0));
 
-  async function measure() {
-    await tick();
-    if (!root) return;
-    const btn = root.querySelector<HTMLElement>(`[data-route="${active}"]`);
-    if (!btn) return;
-    const r = root.getBoundingClientRect();
-    const b = btn.getBoundingClientRect();
-    const top = b.top - r.top;
-    leadTop = top < tabTop;
-    tabTop = top;
-    tabBottom = r.bottom - b.bottom;
-    // Distance from the start edge: left, or right in right-to-left languages.
-    tabLeft = getComputedStyle(root).direction === "rtl" ? r.right - b.right : b.left - r.left;
-    if (!tabReady) requestAnimationFrame(() => (tabReady = true));
+  function snap() {
+    job?.stop();
+    job = null;
+    setA(hl, "width", nav.clientWidth);
+    setA(hl, "height", nav.clientHeight);
+    const i = NAV.findIndex((n) => n.route === app.route);
+    if (i < 0) return;
+    cur = boxOf(items()[i]);
+    drawSel(cur);
+    dots[i].snap(NAV_DOTS[NAV[i].route], 0, 0);
+    shown = NAV[i].route;
+  }
+
+  function pick(route: Screen) {
+    if (!dots.length || route === shown) return;
+    const j = NAV.findIndex((n) => n.route === route);
+    if (j < 0) return;
+    shown = route;
+    const to = boxOf(items()[j]);
+    job?.stop();
+    if (!cur || reducedMotion()) {
+      // Reduced motion: the selection jumps and fades in; icons cross-fade in CSS.
+      cur = to;
+      drawSel(to);
+      dots[j].snap(NAV_DOTS[route], 0, 0);
+      cssFade(hlPath);
+      return;
+    }
+    const from = cur;
+    cur = to;
+    const d = dots[j];
+    d.reset();
+    d.begin(NAV_DOTS[route]);
+    // The dots of the new icon swarm out of its centre once the liquid has arrived.
+    job = flow(from, to, "y", 700, (b, p) => drawSel(b, p), (t) => d.frame(clamp((t - 90) / 560), 0, 0, 6, 5));
   }
 
   $effect(() => {
-    void active;
-    void collapsed;
-    measure();
+    const r = active;
+    untrack(() => pick(r));
   });
 
   onMount(() => {
-    const ro = new ResizeObserver(() => measure());
-    if (root) ro.observe(root);
-    return () => ro.disconnect();
+    const icons = [...nav.querySelectorAll<SVGGElement>("g.dt")];
+    NAV.forEach((n, i) => dots.push(new Dots(icons[i], NAV_DOTS[n.route].length, 0.95, 31 + i, "nd")));
+    snap();
+    const ro = new ResizeObserver(() => snap());
+    ro.observe(nav);
+    return () => {
+      ro.disconnect();
+      job?.stop();
+    };
   });
-
-  // ------------------------------------------------------------ hover light + dock
-  let pointerY = $state<number | null>(null);
-  function onItemsMove(e: PointerEvent) {
-    const item = (e.target as HTMLElement).closest<HTMLElement>(".item");
-    if (item) {
-      const b = item.getBoundingClientRect();
-      item.style.setProperty("--mx", `${e.clientX - b.left}px`);
-      item.style.setProperty("--my", `${e.clientY - b.top}px`);
-    }
-    pointerY = e.clientY;
-  }
-  function magnify(el: HTMLElement | undefined, y: number | null): number {
-    if (!collapsed || reduced || y === null || !el) return 1;
-    const b = el.getBoundingClientRect();
-    const d = Math.abs(y - (b.top + b.height / 2));
-    return 1 + 0.25 * Math.max(0, 1 - d / 96);
-  }
-  let itemEls: HTMLElement[] = $state([]);
 
   // ------------------------------------------------------------ keyboard
   function onKey(e: KeyboardEvent) {
@@ -123,6 +147,16 @@
     }
   }
 
+  /** Up and down arrows move between the items, like a macOS source list. */
+  function onNavKey(e: KeyboardEvent) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const btns = items();
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    if (i < 0) return;
+    e.preventDefault();
+    btns[(i + (e.key === "ArrowDown" ? 1 : -1) + NAV.length) % NAV.length].focus();
+  }
+
   function submitSearch(e: SubmitEvent) {
     e.preventDefault();
     app.historyQuery = search.trim();
@@ -137,416 +171,278 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="sidebar glass" class:collapsed bind:this={root}>
-  <!-- Liquid active tab: one shape that flows into the rail. -->
-  {#if activeItem}
-    <div
-      class="liquid"
-      class:ready={tabReady}
-      class:lead-top={leadTop}
-      aria-hidden="true"
-      style:top={`${tabTop}px`}
-      style:bottom={`${tabBottom}px`}
-      style:inset-inline-start={`${tabLeft}px`}
-    ></div>
+<aside class="side" class:collapsed>
+  <header class="head">
+    <button class="brand" type="button" aria-label="Sayglyph – {t('nav.home')}" onclick={() => app.go("home")}>
+      <img src="/logo.svg" alt="" width="22" height="22" />
+      {#if !collapsed}<span class="name">Sayglyph</span>{/if}
+    </button>
+    <button
+      class="collapse"
+      type="button"
+      aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
+      aria-expanded={!collapsed}
+      onclick={() => (collapsed = !collapsed)}
+    >
+      <ChevronLeft size={15} aria-hidden="true" />
+      <span class="tip" aria-hidden="true">{collapsed ? t("nav.expand") : t("nav.collapse")} <kbd dir="ltr">⌘B</kbd></span>
+    </button>
+  </header>
+
+  {#if collapsed}
+    <button class="item search-btn" type="button" aria-label={t("nav.search")} onclick={() => { collapsed = false; tick().then(() => searchInput?.focus()); }}>
+      <Search size={16} aria-hidden="true" />
+      <span class="tip" aria-hidden="true">{t("nav.search")} <kbd dir="ltr">⌘K</kbd></span>
+    </button>
+  {:else}
+    <form class="search" role="search" aria-label={t("nav.search")} onsubmit={submitSearch}>
+      <Search size={14} aria-hidden="true" />
+      <label class="sr-only" for="nav-search">{t("nav.search")}</label>
+      <input id="nav-search" bind:this={searchInput} bind:value={search} type="text" placeholder={t("nav.searchPlaceholder")} autocomplete="off" />
+      <kbd dir="ltr" aria-hidden="true">⌘K</kbd>
+    </form>
   {/if}
 
-  <div class="col">
-    <header class="head">
-      <button class="logo" type="button" aria-label="Sayglyph – {t('nav.home')}" onclick={() => app.go("home")}>
-        <img src="/logo.svg" alt="" width="40" height="40" />
-      </button>
-      {#if !collapsed}
-        <div class="name">
-          <strong>Sayglyph</strong>
-          <span class="tagline">{t("brand.tagline")}<span class="cursor"></span></span>
-        </div>
-      {/if}
-      <button
-        class="collapse"
-        type="button"
-        aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
-        aria-expanded={!collapsed}
-        onclick={() => (collapsed = !collapsed)}
-      >
-        {#if collapsed}<ChevronRight size={16} />{:else}<ChevronLeft size={16} />{/if}
-        <span class="tip" aria-hidden="true">{collapsed ? t("nav.expand") : t("nav.collapse")} <kbd>⌘B</kbd></span>
-      </button>
-    </header>
-
-    {#if collapsed}
-      <button class="item round search-btn" type="button" aria-label={t("nav.search")} onclick={() => { collapsed = false; tick().then(() => searchInput?.focus()); }}>
-        <Search size={18} />
-        <span class="tip" aria-hidden="true">{t("nav.search")} <kbd>⌘K</kbd></span>
-      </button>
-    {:else}
-      <form class="search" role="search" aria-label={t("nav.search")} onsubmit={submitSearch}>
-        <Search size={16} aria-hidden="true" />
-        <label class="sr-only" for="nav-search">{t("nav.search")}</label>
-        <input id="nav-search" bind:this={searchInput} bind:value={search} type="text" placeholder={t("nav.searchPlaceholder")} autocomplete="off" />
-        <kbd aria-hidden="true">⌘K</kbd>
-      </form>
-    {/if}
-
-    <nav aria-label={t("nav.label")}>
-      <ul class="items" onpointermove={onItemsMove} onpointerleave={() => (pointerY = null)}>
-        {#each NAV as item, i (item.route)}
-          {@const Icon = item.icon}
-          <li>
-            <button
-              bind:this={itemEls[i]}
-              class="item"
-              class:round={collapsed}
-              class:active={active === item.route}
-              data-route={item.route}
-              aria-current={active === item.route ? "page" : undefined}
-              aria-label={collapsed ? t(`nav.${item.route}`) : undefined}
-              aria-keyshortcuts={`Meta+${item.key}`}
-              onclick={() => app.go(item.route)}
-              style:transform={collapsed ? `scale(${magnify(itemEls[i], pointerY)})` : undefined}
-            >
-              <span class="ico"><Icon size={collapsed ? 20 : 18} aria-hidden="true" /></span>
-              {#if !collapsed}<span class="text">{t(`nav.${item.route}`)}</span>{/if}
-              {#if item.route === need?.screen && active !== item.route}
-                <span class="count" class:dotonly={collapsed} aria-label={t("nav.needsYou")}>{collapsed ? "" : "!"}</span>
-              {/if}
-              {#if collapsed}<span class="tip" aria-hidden="true">{t(`nav.${item.route}`)} <kbd>⌘{item.key}</kbd></span>{/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </nav>
-
-    <footer class="foot">
-      {#if collapsed}
-        <div class="ring-only" role="img" aria-label={t("nav.todayAria", { count: today })}>
-          <ProgressRing value={avg ? today / avg : 0} size={40} />
-        </div>
-      {:else}
-        <div class="progress-card">
-          <div class="pc-top">
-            <ProgressRing value={avg ? today / avg : 0} size={40} />
-            <div class="pc-text">
-              <div class="pc-title">{t("nav.today")}</div>
-              <div class="pc-sub mono">{t("nav.todayWords", { count: today })}{avg ? ` · ${Math.round((today / avg) * 100)} % ${t("nav.ofAverage")}` : ""}</div>
-            </div>
-          </div>
-          <div class="pc-status"><EnginePill compact /></div>
-          {#if need}
-            <button class="lime" type="button" onclick={() => app.go(need.screen, need.anchor ?? null)}>{t(`needs.${need.id}.action`)}</button>
-          {:else}
-            <button class="glassbtn" type="button" onclick={() => attempt(() => api.pasteLast())} disabled={!app.lastDone && !app.stats?.total_dictations}>
-              {t("nav.pasteLast")}
-            </button>
-          {/if}
-        </div>
-        <p class="local">{t("nav.localOnly")}</p>
-        <p class="ver mono">v{app.info?.version ?? "–"}{app.view?.organization ? ` · ${app.view.organization}` : ""}</p>
-      {/if}
-    </footer>
-  </div>
-
-  {#if !collapsed}
-    <aside class="rail" aria-label={t("nav.railLabel")}>
-      <div class="rail-actions">
-        {#each app.rail as a, i (a.id)}
-          {@const Icon = a.icon}
+  <nav class="nav" aria-label={t("nav.label")} bind:this={nav}>
+    <svg class="hl" bind:this={hl} aria-hidden="true"><path class="hlp" bind:this={hlPath} /></svg>
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <ul onkeydown={onNavKey}>
+      {#each NAV as item (item.route)}
+        <li>
           <button
-            class="rbtn"
-            class:primary={a.primary}
+            class="item"
+            data-route={item.route}
+            aria-current={active === item.route ? "page" : undefined}
+            aria-label={collapsed ? t(`nav.${item.route}`) : undefined}
+            aria-keyshortcuts={`Meta+${item.key}`}
             type="button"
-            aria-label={a.label}
-            disabled={a.disabled}
-            onclick={a.run}
-            style:animation-delay={`${i * 40}ms`}
+            onclick={() => app.go(item.route)}
           >
-            <Icon size={18} aria-hidden="true" />
-            <span class="tip" aria-hidden="true">{a.label}</span>
+            <svg class="ico" viewBox="-9 -9 18 18" aria-hidden="true">
+              <path class="ln" d={item.line} />
+              <g class="dt"></g>
+            </svg>
+            {#if !collapsed}<span class="text">{t(`nav.${item.route}`)}</span>{/if}
+            {#if item.route === need?.screen && active !== item.route}
+              <span class="need" role="img" aria-label={t("nav.needsYou")}></span>
+            {/if}
+            {#if collapsed}<span class="tip" aria-hidden="true">{t(`nav.${item.route}`)} <kbd dir="ltr">⌘{item.key}</kbd></span>{/if}
           </button>
-        {/each}
+        </li>
+      {/each}
+    </ul>
+  </nav>
+
+  <footer class="foot">
+    {#if collapsed}
+      <div class="ring-only" role="img" aria-label={t("nav.todayAria", { count: today })}>
+        <ProgressRing value={avg ? today / avg : 0} size={22} stroke={2.5} />
       </div>
-      {#if activeItem}
-        {#key active}
-          <span class="vlabel" aria-hidden="true">{t(`nav.${activeItem.route}`)}</span>
-        {/key}
+    {:else}
+      <div class="today">
+        <ProgressRing value={avg ? today / avg : 0} size={18} stroke={2.5} />
+        <span class="ttext"
+          ><span class="tt">{t("nav.today")} · {t("nav.todayWords", { count: today })}</span>{#if avg}<span class="ta">{Math.round((today / avg) * 100)} % {t("nav.ofAverage")}</span>{/if}</span
+        >
+      </div>
+      <div class="status"><EnginePill compact /></div>
+      {#if need}
+        <button class="needbtn" type="button" onclick={() => app.go(need.screen, need.anchor ?? null)}>{t(`needs.${need.id}.action`)}</button>
+      {:else}
+        <button class="paste" type="button" onclick={() => attempt(() => api.pasteLast())} disabled={!app.lastDone && !app.stats?.total_dictations}>
+          {t("nav.pasteLast")}
+        </button>
       {/if}
-    </aside>
-  {/if}
-</div>
+      <p class="local">{t("nav.localOnly")}</p>
+      <p class="ver">v{app.info?.version ?? "–"}{app.view?.organization ? ` · ${app.view.organization}` : ""}</p>
+    {/if}
+  </footer>
+</aside>
 
 <style>
-  .sidebar {
-    position: relative;
-    display: flex;
-    height: calc(100vh - 24px);
-    margin: 12px 0 12px 12px;
-    width: 300px;
-    padding: 6px;
-    transition: width var(--t-slow) var(--ease-out);
-    isolation: isolate;
-  }
-  .sidebar.collapsed {
-    width: 76px;
-  }
-
-  /* ---------------------------------------------------------- liquid tab */
-  .liquid {
-    position: absolute;
-    inset-inline-end: 6px;
-    background: var(--pill);
-    border-radius: 999px 0 0 999px;
-    z-index: 0;
-    pointer-events: none;
-  }
-  .liquid.ready {
-    /* The leading edge moves faster than the trailing one: a liquid stretch. */
-    transition:
-      top var(--t-base) var(--ease-out),
-      bottom calc(var(--t-base) + 90ms) var(--ease-out),
-      inset-inline-start var(--t-slow) var(--ease-out);
-  }
-  .liquid.ready.lead-top {
-    transition:
-      top calc(var(--t-base) - 40ms) var(--ease-out),
-      bottom calc(var(--t-base) + 90ms) var(--ease-out),
-      inset-inline-start var(--t-slow) var(--ease-out);
-  }
-  .liquid.ready:not(.lead-top) {
-    transition:
-      top calc(var(--t-base) + 90ms) var(--ease-out),
-      bottom calc(var(--t-base) - 40ms) var(--ease-out),
-      inset-inline-start var(--t-slow) var(--ease-out);
-  }
-  /* Concave inverted corners where the pill joins the rail. */
-  .liquid::before,
-  .liquid::after {
-    content: "";
-    position: absolute;
-    inset-inline-end: 56px;
-    width: 20px;
-    height: 20px;
-  }
-  .liquid::before {
-    top: -20px;
-    background: radial-gradient(circle at 0 0, transparent 19.5px, var(--pill) 20px);
-  }
-  .liquid::after {
-    bottom: -20px;
-    background: radial-gradient(circle at 0 100%, transparent 19.5px, var(--pill) 20px);
-  }
-  /* Right to left: the rail is on the left, so the pill opens the other way. */
-  :global([dir="rtl"]) .liquid {
-    border-radius: 0 999px 999px 0;
-  }
-  :global([dir="rtl"]) .liquid::before {
-    background: radial-gradient(circle at 100% 0, transparent 19.5px, var(--pill) 20px);
-  }
-  :global([dir="rtl"]) .liquid::after {
-    background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--pill) 20px);
-  }
-  .collapsed .liquid {
-    inset-inline-end: auto;
-    width: 44px;
-    border-radius: 50%;
-  }
-  .collapsed .liquid::after {
-    display: none;
-  }
-  /* Collapsed: white circle with a small dot to its left. */
-  .collapsed .liquid::before {
-    top: 50%;
-    inset-inline-end: auto;
-    inset-inline-start: -9px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--pill);
-    transform: translateY(-50%);
-  }
-
-  /* ---------------------------------------------------------- column */
-  .col {
-    position: relative;
-    z-index: 1;
-    flex: 1;
-    min-width: 0;
+  .side {
+    width: 228px;
+    height: calc(100vh - 16px);
+    margin: 8px;
+    margin-inline-end: 0;
+    border-radius: var(--r-l);
+    background: var(--panel);
     display: flex;
     flex-direction: column;
-    padding: 8px 4px 8px 8px;
+    padding: 12px 10px 14px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: none;
+    transition: width var(--t-slow) var(--ease-out);
   }
-  .collapsed .col {
-    padding: 8px 6px;
-    align-items: center;
+  .side.collapsed {
+    width: 60px;
+    padding-inline: 8px;
   }
+
+  /* ---------------------------------------------------------- head */
   .head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 6px;
     margin-bottom: 14px;
-    position: relative;
+    min-height: 30px;
   }
   .collapsed .head {
     flex-direction: column;
   }
-  .logo {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    border-radius: 12px;
-    background: transparent;
-    border: none;
+  .brand {
     box-shadow: none;
-    flex: none;
-  }
-
-  .name {
-    display: flex;
-    flex-direction: column;
+    padding: 0 6px;
+    gap: 8px;
+    min-height: 30px;
+    border-radius: 8px;
+    font-weight: 600;
     min-width: 0;
-    flex: 1;
-    line-height: 1.25;
   }
-  .name strong {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: var(--glass-text);
+  .brand img {
+    display: block;
+    border-radius: 6px;
   }
-  .tagline {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--glass-muted);
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .collapse {
-    width: 28px;
-    height: 28px;
-    min-height: 28px;
-    padding: 0;
-    border-radius: 50%;
-    background: var(--glass-item);
-    border: 1px solid var(--glass-item-border);
-    color: var(--glass-text);
-    box-shadow: none;
-    flex: none;
     position: relative;
+    width: 26px;
+    min-height: 26px;
+    padding: 0;
+    box-shadow: none;
+    color: var(--text-3);
+    flex: none;
+  }
+  .collapse :global(svg) {
+    transition: transform var(--t-slow) var(--ease-out);
+  }
+  .collapsed .collapse :global(svg) {
+    transform: scaleX(-1);
+  }
+  :global([dir="rtl"]) .collapse :global(svg) {
+    transform: scaleX(-1);
+  }
+  :global([dir="rtl"]) .collapsed .collapse :global(svg) {
+    transform: none;
   }
 
   /* ---------------------------------------------------------- search */
   .search {
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 40px;
-    padding: 0 8px 0 14px;
-    margin: 0 6px 14px 0;
-    border-radius: 999px;
-    background: var(--glass-item);
-    border: 1px solid var(--glass-item-border);
-    color: var(--glass-muted);
+    gap: 7px;
+    height: 28px;
+    padding-inline: 10px 6px;
+    margin-bottom: 14px;
+    border-radius: 7px;
+    background: var(--seg-bg);
+    color: var(--text-3);
   }
   .search input {
     background: transparent;
-    border: none;
+    box-shadow: none;
     padding: 0;
     min-height: 0;
-    color: var(--glass-text);
-    font-size: 13px;
-  }
-  .search input::placeholder {
-    color: var(--glass-muted);
+    font-size: 12.5px;
   }
   .search input:focus-visible {
     outline: none;
   }
   .search:focus-within {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 4px rgba(16, 20, 20, 0.6);
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
   }
   .search kbd {
-    color: var(--glass-muted);
+    color: var(--text-3);
+    flex: none;
   }
 
   /* ---------------------------------------------------------- items */
-  nav {
+  .nav {
+    position: relative;
+  }
+  .hl {
+    position: absolute;
+    inset: 0;
     width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .hlp {
+    fill: var(--sel);
   }
   ul {
+    position: relative;
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-  }
-  .collapsed ul {
-    align-items: center;
+    gap: 2px;
   }
   .item {
     position: relative;
-    width: calc(100% - 6px);
-    min-height: 40px;
+    width: 100%;
+    height: 32px;
+    min-height: 32px;
     justify-content: flex-start;
-    gap: 12px;
-    padding: 0 14px;
-    border-radius: 999px;
-    background: var(--glass-item);
-    border: 1px solid var(--glass-item-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    color: var(--glass-text);
-    font-size: 14px;
-    font-weight: 500;
-    transition:
-      color var(--t-base) var(--ease-out),
-      background var(--t-base) var(--ease-out),
-      transform var(--t-fast) var(--ease-out);
-    transform-origin: center;
-  }
-  /* Hover: a soft radial light follows the pointer. */
-  .item::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(64px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.12), transparent 70%);
-    opacity: 0;
-    transition: opacity var(--t-fast) var(--ease-out);
-    pointer-events: none;
-  }
-  .item:hover::before {
-    opacity: 1;
+    gap: 10px;
+    padding-inline: 10px;
+    border-radius: 8px;
+    box-shadow: none;
+    background: transparent;
+    color: var(--text-2);
+    font-weight: 400;
   }
   .item:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.16);
-  }
-  .item.active {
     background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    color: var(--pill-ink);
-    font-weight: 600;
+    color: var(--text);
   }
-  .item.active::before {
-    display: none;
+  .item[aria-current="page"] {
+    color: var(--text);
+    font-weight: 500;
   }
-  .item.round {
+  .item:focus-visible {
+    outline-offset: -2px;
+  }
+  .collapsed .item {
     width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
     justify-content: center;
-    border-radius: 50%;
+    padding: 0;
   }
   .search-btn {
-    margin-bottom: 14px;
+    margin: 0 auto 14px;
   }
   .ico {
-    display: inline-flex;
+    width: 18px;
+    height: 18px;
     flex: none;
+    overflow: visible;
+  }
+  .ln {
+    fill: none;
+    stroke: var(--text-2);
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.2s ease;
+  }
+  .dt {
+    fill: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  [aria-current="page"] .ln {
+    opacity: 0;
+  }
+  [aria-current="page"] .dt {
+    opacity: 1;
   }
   .text {
     flex: 1;
@@ -555,244 +451,117 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .count {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--badge);
-    color: var(--pill-ink);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .need {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
   }
-  .count.dotonly {
+  .collapsed .need {
     position: absolute;
-    top: 8px;
+    top: 6px;
     inset-inline-end: 8px;
-    min-width: 8px;
-    width: 8px;
-    height: 8px;
-    padding: 0;
   }
 
   /* ---------------------------------------------------------- tooltips */
   .tip {
     position: absolute;
-    inset-inline-start: calc(100% + 14px);
+    inset-inline-start: calc(100% + 12px);
     top: 50%;
-    transform: translate(-4px, -50%);
+    transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 8px 6px 12px;
-    border-radius: 999px;
-    background: rgba(21, 30, 45, 0.94);
-    border: 1px solid var(--glass-rim);
-    color: var(--glass-text);
+    padding: 5px 7px 5px 10px;
+    border-radius: var(--r-s);
+    background: var(--pop);
+    box-shadow: var(--pop-shadow);
+    color: var(--text);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
-    transition:
-      opacity var(--t-fast) var(--ease-out),
-      transform var(--t-fast) var(--ease-out);
+    transition: opacity var(--t-fast) ease;
     z-index: 20;
   }
-  .tip kbd {
-    color: var(--glass-muted);
-  }
-  :is(.item, .collapse, .rbtn):is(:hover, :focus-visible) > .tip {
+  :is(.item, .collapse):is(:hover, :focus-visible) > .tip {
     opacity: 1;
-    transform: translate(0, -50%);
   }
-  .sidebar:not(.collapsed) .collapse > .tip {
+  .side:not(.collapsed) .collapse > .tip {
     inset-inline-start: auto;
     inset-inline-end: 0;
-    top: calc(100% + 8px);
-    transform: translateY(-4px);
+    top: calc(100% + 6px);
+    transform: none;
   }
-  .sidebar:not(.collapsed) .collapse:is(:hover, :focus-visible) > .tip {
-    transform: translateY(0);
-  }
-
-  /* ---------------------------------------------------------- profiles */
 
   /* ---------------------------------------------------------- footer */
   .foot {
     margin-top: auto;
-    padding-top: 18px;
-    width: 100%;
+    padding: 18px 10px 0;
+    display: grid;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-3);
   }
-  .progress-card {
-    padding: 14px;
-    margin-inline-end: 6px;
-    border-radius: 20px;
-    background: var(--glass-item);
-    border: 1px solid var(--glass-item-border);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  .collapsed .foot {
+    padding-inline: 0;
   }
-  .pc-top {
+  .today {
     display: flex;
-    gap: 12px;
-    align-items: center;
-    margin-bottom: 12px;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-2);
   }
-  .pc-title {
-    font-weight: 600;
-    font-size: 14px;
+  .ttext {
+    display: grid;
+    min-width: 0;
   }
-  .pc-sub {
-    font-size: 11px;
-    color: var(--glass-text);
+  .tt {
+    color: var(--text);
   }
-  .lime {
-    width: 100%;
-    min-height: 34px;
-    background: var(--lime);
-    border-color: var(--lime);
-    color: var(--lime-ink);
-    font-weight: 600;
+  .ta {
+    color: var(--text-3);
+  }
+  .paste,
+  .needbtn {
+    justify-self: start;
+    min-height: 26px;
+    padding: 0 10px;
+    margin-inline-start: -10px;
+    font-size: 12px;
+    box-shadow: none;
+    color: var(--text-2);
+  }
+  .needbtn {
+    color: var(--accent-ink);
+    margin-inline-start: 0;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
   }
   .local,
   .ver {
-    font-size: 11px;
-    color: var(--glass-text);
-    margin: 10px 6px 0;
+    margin: 0;
     line-height: 1.4;
   }
   .ver {
-    margin-top: 4px;
-    color: var(--glass-muted);
+    font-variant-numeric: tabular-nums;
   }
   .ring-only {
     display: flex;
     justify-content: center;
   }
 
-  /* ---------------------------------------------------------- context rail */
-  .rail {
-    position: relative;
-    z-index: 1;
-    width: 56px;
-    flex: none;
-    background: var(--pill);
-    border-radius: 22px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 10px 0 16px;
-  }
-  .rail-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .rbtn {
-    position: relative;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    padding: 0;
-    border-radius: 12px;
-    background: var(--rail-btn);
-    border: none;
-    box-shadow: none;
-    color: var(--pill-ink);
-    animation: rail-in 180ms var(--ease-out) both;
-  }
-  .rbtn.primary {
-    background: var(--action-blue);
-    color: #fff;
-  }
-  .rbtn:focus-visible {
-    outline: 2px solid var(--pill-ink);
-    outline-offset: 2px;
-  }
-  @keyframes rail-in {
-  from {
-      opacity: 0;
-      filter: blur(4px);
-      transform: translateY(4px);
-    }
-  }
-  .vlabel {
-    margin-top: auto;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--rail-label);
-    white-space: nowrap;
-    animation: rail-in 220ms var(--ease-out) both;
-  }
-
-  /* Focus on glass: white ring with an ink halo. */
-  .sidebar :focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgba(16, 20, 20, 0.7);
-  }
-  .sidebar .item.active:focus-visible {
-    outline-color: var(--pill-ink);
-    box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.8);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-  .liquid.ready,
-  .liquid.ready.lead-top,
-  .liquid.ready:not(.lead-top) {
-      transition: none;
-    }
-  }
   @media (forced-colors: active) {
-  .liquid {
-      background: Highlight;
-      forced-color-adjust: none;
+    .hlp {
+      fill: Highlight;
     }
-  .item.active {
+    .item[aria-current="page"] {
       color: HighlightText;
       forced-color-adjust: none;
     }
-  .rail {
+    .side {
       border: 1px solid CanvasText;
     }
-  }
-
-  .logo img {
-    width: 40px;
-    height: 40px;
-  }
-  .pc-text {
-    min-width: 0;
-  }
-  .pc-status {
-    margin-bottom: 10px;
-  }
-  .pc-status :global(.badge) {
-    color: var(--glass-text);
-    border-color: var(--glass-rim);
-  }
-  .pc-status :global(.badge.attention) {
-    color: var(--lime-ink);
-    border-color: var(--lime);
-  }
-  .glassbtn {
-    width: 100%;
-    min-height: 34px;
-    background: var(--glass-item);
-    border-color: var(--glass-rim);
-    color: var(--glass-text);
-    box-shadow: none;
-  }
-  /* Rail tooltips open to the left (the rail is the right edge of the sidebar). */
-  .rbtn > .tip {
-    inset-inline-start: calc(100% + 12px);
   }
 </style>

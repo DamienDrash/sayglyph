@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liquidSelect } from "../lib/liquid";
   import Locked from "../components/Locked.svelte";
   import Modal from "../components/Modal.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -99,7 +100,7 @@
   useRail(() => [{ id: "refresh", label: t("models.refresh"), icon: RefreshCw, run: () => app.refreshModels() }]);
 </script>
 
-<PageHeader crumb={t("nav.models")} title={t("models.title")}>
+<PageHeader title={t("models.title")}>
   {#snippet sub()}
     <p>{t("models.lead")} · <span class="mono">{t("models.onDisk", { size: fmtBytes(totalInstalled) })}</span></p>
   {/snippet}
@@ -170,7 +171,7 @@
           <h3 id="mk-provider">{t("models.provider.title")}</h3>
           {#if llmLocked}<Locked />{/if}
         </div>
-        <div class="segmented" role="radiogroup" aria-labelledby="mk-provider">
+        <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="mk-provider">
           <button type="button" role="radio" aria-checked={!providerLocal} disabled={llmLocked} onclick={() => { providerLocal = false; setProvider("builtin"); }}>
             {t("models.provider.builtin")}
           </button>
@@ -214,28 +215,31 @@
 
 <style>
   .kind {
-    margin-bottom: 28px;
+    margin-bottom: var(--sp-12);
   }
   .khead h2 {
     margin: 0;
   }
   .khead p {
-    margin: 2px 0 12px;
+    margin: 2px 0 8px;
   }
+  /* Models are rows of a list, separated by hairlines; the one in use is
+     marked by a short accent line at its start. */
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 16px;
+    gap: 0 32px;
   }
   .model {
     margin: 0;
+    padding: 16px 0 18px;
     display: flex;
     flex-direction: column;
-    border: 1px solid transparent;
+    border-top: 1px solid var(--line);
   }
   .model.active {
-    background: var(--card-raised);
-    border-color: var(--line-strong);
+    border-top-color: var(--accent);
+    box-shadow: inset 0 1px 0 var(--accent);
   }
   .model.blocked {
     background-image: repeating-linear-gradient(45deg, var(--line) 0 1px, transparent 1px 7px);
@@ -243,28 +247,40 @@
   .mtop {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
   }
   .mtop h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
+    font-weight: 500;
   }
   .tags {
     display: flex;
-    gap: 6px;
+    align-items: center;
+    gap: 10px;
     flex-wrap: wrap;
   }
   .desc {
-    color: var(--muted);
-    margin: 6px 0 8px;
+    color: var(--text-2);
+    margin: 4px 0 8px;
   }
   .kv {
     margin-bottom: 14px;
+    font-size: 12.5px;
+  }
+  .model :global(dl.kv dt),
+  .model :global(dl.kv dd) {
+    padding-block: 3px;
+    border: 0;
+  }
+  .model :global(dl.kv dt) {
+    color: var(--text-3);
   }
   .kv dd {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: var(--text-2);
   }
   .mact,
   .dl,
@@ -281,10 +297,12 @@
     margin-top: 8px;
   }
   .provider {
-    margin-top: 16px;
+    margin: 24px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
   }
   .provider h3 {
-    margin: 0;
+    margin: 0 0 10px;
   }
   .server {
     margin-top: 14px;
@@ -300,5 +318,6 @@
   }
   .foot {
     max-width: 72ch;
+    color: var(--text-3);
   }
 </style>

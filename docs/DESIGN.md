@@ -1,12 +1,14 @@
 # Design
 
-Sayglyph's interface follows the design language of [404ME](https://github.com/DamienDrash/404me) (`docs/DESIGN-LANGUAGE.md` there), so the two apps feel like one family:
+Sayglyph's main window follows "Tropfen & Raster" (drops and dots), the direction that won the [UI arena of 2 December 2026](research/ui-arena-2026-12-02/README.md). The rule is **liquid first, dots after**: containers move like liquid mercury, and their content is made of dots that scatter and re-assemble.
 
-- **Shell:** a glass sidebar with "liquid" tabs (the active tab flows into a white rail with the screen's actions), a mono tagline with a blinking lime cursor, a "Today" card at the bottom.
-- **Colours:** deep navy glass (`#325a95` → `#151e2d` → `#141620`), mint for voice and progress (`#66d9bc`, `#9cfcde`), lime for things that need you (`#ccf04e`). Light and dark follow the system.
-- **Type:** Manrope for text, JetBrains Mono for numbers, keys and labels (both SIL OFL, bundled).
-- **Icons:** Lucide (ISC), bundled.
-- **Motion:** short, physical, always off with "reduce motion"; transparency off with "reduce transparency"; forced colours respected.
+- **Shell:** a quiet sidebar panel with line icons. The selection flows to the next item like a drop (the leading edge first, then a neck, then a snap) and the selected icon re-forms from dots. A screen's own actions sit as small icon buttons at the top end of the window.
+- **Layout:** no cards. Sections are a small semibold heading, rows and hairlines, with a lot of air; one large number on Home.
+- **Colours:** `#121214` (dark) and `#FBFBFA` (light) backgrounds, one warm accent (`#FFB070` in dark; `#EE7F2D` for shapes and `#B4530F` for text in light). Light and dark follow the system; text pairs reach 4.5:1 and controls 3:1.
+- **Controls:** the switch is a near-white knob on a solid track that stretches into a dumbbell and settles in 480 ms; its dot glyph (I or O) takes the track's colour. Segmented controls use the same liquid selection (`use:liquidSelect`).
+- **Type:** the system font (SF Pro), 13 px body, 26/600 titles; numbers with tabular figures. Monospace only for code, paths and identifiers.
+- **Icons:** own line icons in the sidebar, Lucide (ISC) elsewhere, bundled.
+- **Motion:** one shared scheduler (`app/src/lib/anim.ts`) runs frames only while something moves and keeps per-frame values out of Svelte state; dots are drawn as at most six SVG paths per field (`app/src/lib/dots.ts`). With "reduce motion" the selection jumps and fades in CSS without any frame job; forced colours and increased contrast are respected.
 
 Sayglyph-specific parts:
 

@@ -70,7 +70,7 @@
   ]);
 </script>
 
-<PageHeader crumb={t("nav.dictionary")} title={t("dictionary.title")}>
+<PageHeader title={t("dictionary.title")}>
   {#snippet sub()}
     <p>{t("dictionary.lead")}</p>
   {/snippet}

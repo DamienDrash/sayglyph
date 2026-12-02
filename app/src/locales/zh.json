@@ -149,7 +149,7 @@
     "off": "已在设置中关闭",
     "lineEyebrow": "过去 12 周",
     "lineTitle": "每日字词",
-    "lineDesc": "柱形为单日数据，发光线为 7 日平均值，虚线为总平均值。",
+    "lineDesc": "柱形为单日数据，彩色线为 7 日平均值，虚线为总平均值。",
     "wordsCount": {
       "other": "{count} 个字词"
     },
@@ -167,7 +167,7 @@
     },
     "heatEyebrow": "节奏",
     "heatTitle": "你何时听写",
-    "heatDesc": "每格代表一天；格子越大越亮，字词越多。",
+    "heatDesc": "每个点代表一天；点越大、颜色越深，字词越多。",
     "less": "少",
     "more": "多",
     "colDay": "日期",

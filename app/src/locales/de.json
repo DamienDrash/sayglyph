@@ -155,7 +155,7 @@
     "off": "in den Einstellungen aus",
     "lineEyebrow": "Letzte 12 Wochen",
     "lineTitle": "Wörter pro Tag",
-    "lineDesc": "Balken sind einzelne Tage, die leuchtende Linie ist der 7-Tage-Schnitt, die gestrichelte der Gesamtschnitt.",
+    "lineDesc": "Balken sind einzelne Tage, die farbige Linie ist der 7-Tage-Schnitt, die gestrichelte der Gesamtschnitt.",
     "wordsCount": {
       "one": "{count} Wort",
       "other": "{count} Wörter"
@@ -176,7 +176,7 @@
     },
     "heatEyebrow": "Rhythmus",
     "heatTitle": "Wann du diktierst",
-    "heatDesc": "Eine Kachel pro Tag; größer und heller heißt mehr Wörter.",
+    "heatDesc": "Ein Punkt pro Tag; je größer und kräftiger, desto mehr Wörter.",
     "less": "weniger",
     "more": "mehr",
     "colDay": "Tag",
