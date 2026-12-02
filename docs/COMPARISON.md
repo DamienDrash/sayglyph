@@ -2,14 +2,14 @@
 
 All facts about other products were read on **2 December 2026** from the sources linked below each table, mostly the vendors' own pricing pages, documentation, privacy policies and repositories. Prices are in US dollars as the pages showed them (MacWhisper only showed euros); regional prices, taxes and promotions differ. *unknown* means the sources did not say. Where sources disagree, both are given. If something here is out of date or wrong, please [open an issue](https://github.com/DamienDrash/sayglyph/issues) with a source.
 
-Sayglyph's own column describes version 0.1 on macOS. The Windows and Linux ports are in progress; see [PLATFORMS.md](PLATFORMS.md).
+Sayglyph's own column describes version 0.1 on macOS. Windows and Linux versions are new and in beta (built and tested in CI, not yet tried by hand on real desktops); see [PLATFORMS.md](PLATFORMS.md).
 
 ## AI dictation apps
 
 | | Sayglyph | Wispr Flow | Superwhisper | Aqua Voice | Willow Voice | VoiceInk | MacWhisper |
 |---|---|---|---|---|---|---|---|
 | **Price** | free | free tier with a weekly cap; Pro $15/month or $144/year | free with local models; Pro $8.49/month, $84.99/year or $249.99 once | free for 2,000 words; Pro $12/month or $120/year | free Basic; Pro $15/month or $144/year | $25 once (1 Mac), 7-day trial | free; Pro €64 once |
-| **Platforms** | macOS (Windows, Linux in progress) | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS, Windows, iOS, Android | macOS (iOS app sold separately) | macOS (App Store edition also iOS) |
+| **Platforms** | macOS; Windows, Linux (beta) | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS, Windows, iOS, Android | macOS (iOS app sold separately) | macOS (App Store edition also iOS) |
 | **Audio processed** | on the device | cloud | local or cloud | cloud | cloud; vendor also claims an offline mode | local or cloud | local or cloud |
 | **Open source** | yes, MIT or Apache-2.0 | no | no | no | no | yes, GPL-3.0 | no |
 | **Account** | none | yes | unknown (licence key) | yes | yes | unknown (licence key) | unknown (licence key) |
@@ -60,7 +60,7 @@ To be fair about the gaps, as of version 0.1:
 
 | Feature | Who has it |
 |---|---|
-| Windows and Linux apps | Wispr Flow (Windows), Superwhisper, Aqua Voice, Willow, Handy, OpenWhispr. Sayglyph's port is [in progress](PLATFORMS.md) |
+| Windows and Linux apps | Wispr Flow (Windows), Superwhisper, Aqua Voice, Willow, Handy, OpenWhispr. Sayglyph's Windows and Linux versions are [in beta](PLATFORMS.md) |
 | iOS and Android apps | Wispr Flow, Superwhisper, Aqua Voice, Willow; VoiceInk and OpenWhispr on iOS |
 | Text that appears while you are still speaking | Aqua Voice (Realtime), Superwhisper (Realtime), Talon |
 | Context from the screen or the focused field | Wispr Flow, Aqua Voice, Superwhisper, VoiceInk, Willow |
