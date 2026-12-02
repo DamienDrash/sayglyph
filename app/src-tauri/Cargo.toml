@@ -36,7 +36,9 @@ ctrlc = { version = "3.5", features = ["termination"] }
 tauri-plugin-opener = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
-tauri-plugin-updater = "2"
+# Without the "zip" feature: Sayglyph ships the NSIS installer and the AppImage unpacked, so
+# the updater never extracts zip files (and zip 4.x has open advisories).
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "system-proxy"] }
 env_logger = "0.11"
 
 [target.'cfg(target_os = "macos")'.dependencies]
