@@ -57,12 +57,23 @@ struct Host {
 
 impl Host {
     fn spawn(bin: &PathBuf) -> Result<Self> {
-        let mut child = Command::new(bin)
-            // Least privilege: the host needs no environment at all.
-            .env_clear()
+        let mut cmd = Command::new(bin);
+        // Least privilege: the host needs no environment at all.
+        cmd.env_clear()
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // Windows system DLLs expect SystemRoot; no console window for
+            // the host of a GUI app (CREATE_NO_WINDOW).
+            if let Some(root) = std::env::var_os("SystemRoot") {
+                cmd.env("SystemRoot", root);
+            }
+            cmd.creation_flags(0x0800_0000);
+        }
+        let mut child = cmd
             .spawn()
             .with_context(|| format!("start {}", bin.display()))?;
         let stdin = child.stdin.take().context("host stdin")?;
@@ -122,12 +133,13 @@ pub fn host_binary() -> Result<PathBuf> {
     }
     let exe = std::env::current_exe()?;
     let dir = exe.parent().context("exe dir")?;
-    let mut candidates = vec![dir.join("sayglyph-llm")];
+    let name = format!("sayglyph-llm{}", std::env::consts::EXE_SUFFIX);
+    let mut candidates = vec![dir.join(&name)];
     // `cargo test` runs from target/<profile>/deps.
     if let Some(parent) = dir.parent() {
-        candidates.push(parent.join("sayglyph-llm"));
+        candidates.push(parent.join(&name));
         if let Some(target) = parent.parent() {
-            candidates.push(target.join("release").join("sayglyph-llm"));
+            candidates.push(target.join("release").join(&name));
         }
     }
     candidates

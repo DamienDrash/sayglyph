@@ -1,6 +1,12 @@
-//! Global dictation shortcut through a Quartz event tap.
+//! Global dictation shortcut.
 //!
-//! Needs "Input Monitoring". With "Accessibility" as well the tap is active
+//! macOS: a Quartz event tap (below). Windows: a low-level keyboard hook
+//! (`hotkey_win.rs`). Linux: XInput2 raw key events on X11, the
+//! GlobalShortcuts portal on Wayland, evdev only when the user opts in
+//! (`hotkey_linux.rs`). All of them translate native key codes to the Mac
+//! codes the [`Tracker`] works with (see `keymap`).
+//!
+//! On macOS the tap needs "Input Monitoring". With "Accessibility" as well the tap is active
 //! and swallows the shortcut's own key (so ⌥Space does not also type a space,
 //! and fn+Space does not type one into the app); without it the tap is
 //! listen-only. The tap evaluates modifier changes, the shortcut's key, Space
@@ -10,7 +16,9 @@
 //! tested without a keyboard.
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
+#[cfg(target_os = "macos")]
+use std::sync::atomic::AtomicPtr;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 
 use anyhow::{Result, anyhow};
@@ -173,9 +181,60 @@ impl Tracker {
     }
 }
 
+/// Native key events of Windows and Linux, already translated to Mac key
+/// codes (`keymap`): keeps the held modifiers and pressed keys and turns
+/// them into the flags and auto-repeat information the [`Tracker`] expects.
+#[derive(Debug, Default)]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(crate) struct Translator {
+    held: Vec<Modifier>,
+    down: Vec<u16>,
+}
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+impl Translator {
+    fn flags(&self) -> u64 {
+        self.held
+            .iter()
+            .fold(0, |a, m| a | m.device_bit() | m.kind().flag())
+    }
+
+    /// One key press or release; returns what the tracker decided.
+    pub(crate) fn key(
+        &mut self,
+        t: &mut Tracker,
+        code: u16,
+        down: bool,
+    ) -> (Option<KeyEvent>, Verdict) {
+        if let Some(m) = Modifier::from_keycode(code) {
+            let was = self.held.contains(&m);
+            if down && !was {
+                self.held.push(m);
+            } else if !down && was {
+                self.held.retain(|h| *h != m);
+            } else {
+                return (None, Verdict::Pass); // auto-repeat of a modifier
+            }
+            return t.flags_changed(self.flags());
+        }
+        if down {
+            let repeat = self.down.contains(&code);
+            if !repeat {
+                self.down.push(code);
+            }
+            t.key_down(code, self.flags(), repeat)
+        } else {
+            self.down.retain(|c| *c != code);
+            t.key_up(code)
+        }
+    }
+}
+
 static TRACKER: Mutex<Option<Tracker>> = Mutex::new(None);
 static LISTENING: AtomicBool = AtomicBool::new(false);
 static ACTIVE_TAP: AtomicBool = AtomicBool::new(false);
+/// Bumped on every shortcut change (the X11 listener grabs the new key).
+static SHORTCUT_GEN: AtomicU64 = AtomicU64::new(0);
 
 fn with_tracker<R>(f: impl FnOnce(&mut Tracker) -> R) -> R {
     let mut guard = TRACKER.lock().unwrap_or_else(|e| e.into_inner());
@@ -184,6 +243,18 @@ fn with_tracker<R>(f: impl FnOnce(&mut Tracker) -> R) -> R {
 
 pub fn set_shortcut(s: Shortcut) {
     with_tracker(|t| t.set_shortcut(s));
+    SHORTCUT_GEN.fetch_add(1, Ordering::AcqRel);
+}
+
+/// The shortcut the listener currently acts on.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn current_shortcut() -> Shortcut {
+    with_tracker(|t| t.shortcut.clone())
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn shortcut_generation() -> u64 {
+    SHORTCUT_GEN.load(Ordering::Acquire)
 }
 
 /// True once the key listener runs.
@@ -199,10 +270,18 @@ pub fn can_swallow_keys() -> bool {
 /// Waits for the next key combination the user presses (for the settings).
 /// `Ok(None)`: Esc was pressed, or nothing within `timeout`.
 pub fn record_shortcut(timeout: std::time::Duration) -> Result<Option<Shortcut>> {
-    if !listening() {
+    #[cfg(target_os = "linux")]
+    if linux::uses_portal() {
         return Err(anyhow!(
-            "the key listener is not running: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring"
+            "on Wayland the desktop owns global shortcuts: change \"Dictate\" for Sayglyph in your system keyboard settings"
         ));
+    }
+    if !listening() {
+        return Err(anyhow!(if cfg!(target_os = "macos") {
+            "the key listener is not running: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring"
+        } else {
+            "the key listener is not running"
+        }));
     }
     let (tx, rx) = std::sync::mpsc::channel();
     with_tracker(|t| t.record(tx));
@@ -323,9 +402,21 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
         .map_err(|e| anyhow!(e))
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+#[path = "hotkey_win.rs"]
+mod win;
+#[cfg(windows)]
+pub use win::spawn_listener;
+
+#[cfg(target_os = "linux")]
+#[path = "hotkey_linux.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::{configure_portal_shortcuts, portal_state, spawn_listener};
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 pub fn spawn_listener(_tx: Sender<KeyEvent>) -> Result<()> {
-    Err(anyhow!("global trigger key is only implemented on macOS"))
+    Err(anyhow!("no global key listener on this platform"))
 }
 
 /// Posts a synthetic press or release of a shortcut (self-test and live tests).
@@ -477,6 +568,39 @@ mod tests {
                 .unwrap()
                 .command_modifier(),
             Kind::Option
+        );
+    }
+
+    #[test]
+    fn translator_tracks_modifiers_and_repeat() {
+        let mut t = Tracker::new("right-ctrl".parse().unwrap());
+        let mut tr = Translator::default();
+        let rc = Modifier::RightControl.keycode();
+        assert_eq!(
+            tr.key(&mut t, rc, true).0,
+            Some(KeyEvent::TriggerDown { command: false })
+        );
+        // Windows repeats the held modifier: nothing happens.
+        assert_eq!(tr.key(&mut t, rc, true), (None, Verdict::Pass));
+        assert_eq!(tr.key(&mut t, rc, false).0, Some(KeyEvent::TriggerUp));
+
+        // Command mode: right Ctrl + ⇧ on Windows and Linux.
+        let mut t = Tracker::new("ctrl+shift+space".parse().unwrap());
+        let mut tr = Translator::default();
+        tr.key(&mut t, Modifier::LeftControl.keycode(), true);
+        tr.key(&mut t, Modifier::LeftShift.keycode(), true);
+        assert_eq!(
+            tr.key(&mut t, KEY_SPACE, true),
+            (
+                Some(KeyEvent::TriggerDown { command: false }),
+                Verdict::Swallow
+            )
+        );
+        // Key repeat of Space is swallowed and does not trigger again.
+        assert_eq!(tr.key(&mut t, KEY_SPACE, true), (None, Verdict::Swallow));
+        assert_eq!(
+            tr.key(&mut t, KEY_SPACE, false),
+            (Some(KeyEvent::TriggerUp), Verdict::Swallow)
         );
     }
 

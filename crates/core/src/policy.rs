@@ -5,7 +5,17 @@
 //! `/Library/Managed Preferences/<user>/dev.sayglyph.app.plist` (user). The
 //! user's settings are overlaid with the policy; locked keys are shown as
 //! "managed by your organisation" and cannot be changed in the app.
-//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests, Linux).
+//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests).
+//!
+//! Windows: the registry key `Software\Policies\Sayglyph`, written by Group
+//! Policy or Intune (ADMX template in `packaging/windows/`). Values under
+//! HKEY_LOCAL_MACHINE win over HKEY_CURRENT_USER, value by value, as Group
+//! Policy does. Booleans and numbers are DWORDs, strings REG_SZ, the model
+//! list a REG_MULTI_SZ or a subkey `AllowedModels` with one value per model.
+//!
+//! Linux: `/etc/sayglyph/policy.json` with the same keys. The file and its
+//! folder must belong to root and must not be writable by group or others;
+//! otherwise any user could have written it, and it is refused.
 
 use std::path::PathBuf;
 
@@ -52,8 +62,16 @@ pub struct Effective {
 
 impl Policy {
     pub fn load() -> Result<Self> {
+        #[cfg(windows)]
+        if std::env::var_os("SAYGLYPH_POLICY_FILE").is_none_or(|p| p.is_empty()) {
+            return Ok(registry::load());
+        }
         for path in candidate_files() {
             if path.exists() {
+                #[cfg(target_os = "linux")]
+                if std::env::var_os("SAYGLYPH_POLICY_FILE").is_none_or(|p| p.is_empty()) {
+                    check_linux_file(&path).context("policy refused")?;
+                }
                 return Self::from_file(&path)
                     .with_context(|| format!("read policy {}", path.display()));
             }
@@ -147,6 +165,9 @@ fn candidate_files() -> Vec<PathBuf> {
     if let Some(p) = std::env::var_os("SAYGLYPH_POLICY_FILE").filter(|p| !p.is_empty()) {
         return vec![PathBuf::from(p)];
     }
+    if !cfg!(target_os = "macos") {
+        return vec![PathBuf::from(LINUX_POLICY)];
+    }
     let mut v = Vec::new();
     let file = format!("{}.plist", crate::paths::BUNDLE_ID);
     if let Ok(user) = std::env::var("USER") {
@@ -158,6 +179,155 @@ fn candidate_files() -> Vec<PathBuf> {
     }
     v.push(PathBuf::from("/Library/Managed Preferences").join(file));
     v
+}
+
+/// The machine policy on Linux.
+pub const LINUX_POLICY: &str = "/etc/sayglyph/policy.json";
+
+/// A policy file and its folder must be owned by root and writable by no one
+/// else (`uid`, `mode` as `stat` reports them).
+pub fn trusted_owner_and_mode(uid: u32, mode: u32) -> bool {
+    uid == 0 && mode & 0o022 == 0
+}
+
+#[cfg(target_os = "linux")]
+fn check_linux_file(path: &std::path::Path) -> Result<()> {
+    use std::os::unix::fs::MetadataExt;
+    for p in [Some(path), path.parent()].into_iter().flatten() {
+        let m = std::fs::metadata(p).with_context(|| p.display().to_string())?;
+        anyhow::ensure!(
+            trusted_owner_and_mode(m.uid(), m.mode()),
+            "{} must belong to root and must not be writable by group or others (chown root:root, chmod 644 or 755)",
+            p.display()
+        );
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+mod registry {
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_MULTI_SZ,
+        RRF_RT_REG_SZ, RegGetValueW,
+    };
+    use windows::core::HSTRING;
+
+    use super::Policy;
+    use crate::settings::CleanupLevel;
+
+    const KEY: &str = r"Software\Policies\Sayglyph";
+
+    fn raw(root: HKEY, key: &str, name: &str, flags: u32) -> Option<Vec<u8>> {
+        let (k, n) = (HSTRING::from(key), HSTRING::from(name));
+        let mut size = 0u32;
+        let flags = windows::Win32::System::Registry::REG_ROUTINE_FLAGS(flags);
+        unsafe { RegGetValueW(root, &k, &n, flags, None, None, Some(&mut size)) }
+            .ok()
+            .ok()?;
+        let mut buf = vec![0u8; size as usize];
+        unsafe {
+            RegGetValueW(
+                root,
+                &k,
+                &n,
+                flags,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        }
+        .ok()
+        .ok()?;
+        buf.truncate(size as usize);
+        Some(buf)
+    }
+
+    fn utf16(bytes: &[u8]) -> Vec<u16> {
+        bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .collect()
+    }
+
+    /// HKLM first, then HKCU.
+    fn get(name: &str, flags: u32) -> Option<Vec<u8>> {
+        [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
+            .into_iter()
+            .find_map(|root| raw(root, KEY, name, flags))
+    }
+
+    fn dword(name: &str) -> Option<u32> {
+        let b = get(name, RRF_RT_REG_DWORD.0)?;
+        Some(u32::from_le_bytes(b.get(..4)?.try_into().ok()?))
+    }
+
+    fn boolean(name: &str) -> Option<bool> {
+        dword(name).map(|v| v != 0)
+    }
+
+    fn string(name: &str) -> Option<String> {
+        let b = get(name, RRF_RT_REG_SZ.0)?;
+        let s = String::from_utf16_lossy(&utf16(&b));
+        let s = s.trim_end_matches('\0').trim().to_string();
+        (!s.is_empty()).then_some(s)
+    }
+
+    fn list(name: &str) -> Option<Vec<String>> {
+        if let Some(b) = get(name, RRF_RT_REG_MULTI_SZ.0) {
+            let s = String::from_utf16_lossy(&utf16(&b));
+            let v: Vec<String> = s
+                .split('\0')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .map(String::from)
+                .collect();
+            return Some(v);
+        }
+        // ADMX <list> element: a subkey with values "1", "2", … per model.
+        let sub = format!(r"{KEY}\{name}");
+        for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
+            let v: Vec<String> = (1..=64)
+                .map_while(|i| raw(root, &sub, &i.to_string(), RRF_RT_REG_SZ.0))
+                .map(|b| {
+                    String::from_utf16_lossy(&utf16(&b))
+                        .trim_end_matches('\0')
+                        .trim()
+                        .to_string()
+                })
+                .filter(|s| !s.is_empty())
+                .collect();
+            if !v.is_empty() {
+                return Some(v);
+            }
+        }
+        None
+    }
+
+    pub fn load() -> Policy {
+        Policy {
+            history_enabled: boolean("HistoryEnabled"),
+            max_history_retention_days: dword("MaxHistoryRetentionDays"),
+            allow_model_download: boolean("AllowModelDownload"),
+            allowed_models: list("AllowedModels"),
+            allow_local_endpoint: boolean("AllowLocalEndpoint"),
+            cleanup_level: string("CleanupLevel").and_then(|s| match s.as_str() {
+                "none" => Some(CleanupLevel::None),
+                "light" => Some(CleanupLevel::Light),
+                "full" => Some(CleanupLevel::Full),
+                other => {
+                    log::error!("policy CleanupLevel {other:?}: use none, light or full");
+                    None
+                }
+            }),
+            language: string("Language"),
+            command_mode_enabled: boolean("CommandModeEnabled"),
+            context_from_selection: boolean("ContextFromSelection"),
+            audit_log: boolean("AuditLog"),
+            organization: string("Organization"),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -207,6 +377,16 @@ mod tests {
         let e = p.apply(Settings::default());
         assert_eq!(e.settings.speech_model, "whisper-small");
         assert!(p.model_allowed("whisper-small") && !p.model_allowed("whisper-base"));
+    }
+
+    #[test]
+    fn linux_policy_must_be_root_only() {
+        assert!(trusted_owner_and_mode(0, 0o100644));
+        assert!(trusted_owner_and_mode(0, 0o40755));
+        assert!(!trusted_owner_and_mode(1000, 0o100644));
+        assert!(!trusted_owner_and_mode(0, 0o100664));
+        assert!(!trusted_owner_and_mode(0, 0o100666));
+        assert!(!trusted_owner_and_mode(0, 0o40777));
     }
 
     #[test]

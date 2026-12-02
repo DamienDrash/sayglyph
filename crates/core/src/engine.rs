@@ -837,7 +837,8 @@ impl Worker {
 }
 
 /// Transcribes and cleans a file without inserting (CLI, MCP, app import).
-/// Long audio files go through `afconvert` (part of macOS) to 16 kHz WAV.
+/// Other formats than WAV go through `afconvert` (part of macOS) or, on
+/// Windows and Linux, `ffmpeg` (if installed) to 16 kHz WAV.
 pub fn transcribe_file(
     path: &std::path::Path,
     settings: &Settings,
@@ -894,12 +895,22 @@ fn to_wav(path: &std::path::Path) -> Result<(PathBuf, Option<TempDir>)> {
     }
     let dir = TempDir::new()?;
     let out = dir.0.join("audio.wav");
+    #[cfg(target_os = "macos")]
     let status = std::process::Command::new("/usr/bin/afconvert")
         .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
         .arg(path)
         .arg(&out)
         .status()
         .map_err(|e| anyhow!("afconvert: {e}"))?;
+    // Windows and Linux have no converter built in: ffmpeg, if installed.
+    #[cfg(not(target_os = "macos"))]
+    let status = std::process::Command::new("ffmpeg")
+        .args(["-nostdin", "-loglevel", "error", "-y", "-i"])
+        .arg(path)
+        .args(["-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le"])
+        .arg(&out)
+        .status()
+        .map_err(|e| anyhow!("only WAV files can be read without ffmpeg ({e})"))?;
     anyhow::ensure!(
         status.success(),
         "could not convert {} (unsupported format?)",
