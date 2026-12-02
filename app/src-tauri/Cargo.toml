@@ -1,6 +1,6 @@
 [package]
 name = "sayglyph-app"
-description = "Sayglyph desktop app: local dictation for macOS"
+description = "Sayglyph desktop app: local dictation for macOS, Windows and Linux"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -15,6 +15,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [[bin]]
 name = "sayglyph-app"
 path = "src/main.rs"
+
+[features]
+# GPU speech recognition on Windows and Linux (see crates/core/Cargo.toml).
+vulkan = ["sayglyph-core/vulkan"]
+cuda = ["sayglyph-core/cuda"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -38,3 +43,10 @@ objc2-av-foundation = { version = "0.3", features = ["AVCaptureDevice", "AVMedia
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSDictionary", "NSGeometry", "NSString", "NSValue"] }
 objc2-app-kit = { version = "0.3", features = ["NSAccessibilityConstants", "NSApplication", "NSEvent", "NSGraphics", "NSResponder", "NSScreen", "NSWindow"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+sys-locale = "0.3"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"]

@@ -226,3 +226,50 @@ pub fn insert_via_accessibility(_: &str) -> bool {
 pub fn focused_value() -> Option<String> {
     None
 }
+
+/// "Let desktop apps access your microphone" and the switches above it:
+/// `Some(false)` when Windows blocks the microphone for the device, the user
+/// or desktop apps, `None` when the settings are not there (older Windows).
+pub fn microphone_consent() -> Option<bool> {
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW,
+    };
+    use windows::core::HSTRING;
+
+    const BASE: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
+    let read = |root: HKEY, key: &str| -> Option<String> {
+        let (k, n) = (HSTRING::from(key), HSTRING::from("Value"));
+        let mut buf = [0u16; 32];
+        let mut size = (buf.len() * 2) as u32;
+        unsafe {
+            RegGetValueW(
+                root,
+                &k,
+                &n,
+                RRF_RT_REG_SZ,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        }
+        .ok()
+        .ok()?;
+        let len = buf.iter().position(|c| *c == 0).unwrap_or(buf.len());
+        Some(String::from_utf16_lossy(&buf[..len]))
+    };
+    let non_packaged = format!(r"{BASE}\NonPackaged");
+    let mut known = false;
+    for (root, key) in [
+        (HKEY_LOCAL_MACHINE, BASE),
+        (HKEY_CURRENT_USER, BASE),
+        (HKEY_CURRENT_USER, non_packaged.as_str()),
+    ] {
+        if let Some(v) = read(root, key) {
+            known = true;
+            if v.eq_ignore_ascii_case("Deny") {
+                return Some(false);
+            }
+        }
+    }
+    known.then_some(true)
+}

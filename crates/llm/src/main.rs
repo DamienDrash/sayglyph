@@ -1,5 +1,6 @@
 //! `sayglyph-llm`: a small process that hosts a local GGUF model with
-//! llama.cpp (Metal on Apple Silicon).
+//! llama.cpp (Metal on Apple Silicon; CPU, or Vulkan/CUDA when built with the
+//! feature, on Windows and Linux).
 //!
 //! It lives in its own process for three reasons: whisper.cpp and llama.cpp
 //! each bundle their own copy of ggml and must not be linked into one binary;
