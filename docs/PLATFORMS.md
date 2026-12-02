@@ -1,0 +1,122 @@
+# Platforms
+
+Sayglyph runs on macOS, Windows and Linux. Recognition and clean-up run on your computer on every platform: no account, no cloud, no telemetry. This page lists what differs between them.
+
+| | macOS | Windows | Linux |
+|---|---|---|---|
+| Versions | macOS 13 or later, Apple silicon | Windows 10 or 11, x64 | X11 or Wayland desktops with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 38 and later) |
+| Download | `.dmg` | `.exe` (NSIS, per user) or `.msi` | `.deb`, `.rpm` or `.AppImage` |
+| Dictation shortcut (default) | hold **fn** | hold **right Ctrl** | hold **right Ctrl** (X11); **Ctrl+Shift+Space** on Wayland, set by the desktop |
+| Command mode | shortcut + the first of ⌃, ⌥, ⇧ it does not use | shortcut + **Shift** (right Ctrl+Shift) | as Windows; on Wayland a second shortcut of the desktop |
+| Speech model on | GPU (Metal) | processor (CPU); GPU builds optional | processor (CPU); GPU builds optional |
+| Lives in | menu bar | notification area (system tray) | system tray (needs AppIndicator support, see below) |
+| Database key in | Keychain | Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
+| Organisation policy | configuration profile | Group Policy / registry | `/etc/sayglyph/policy.json` |
+
+## Install
+
+### macOS
+
+Open the `.dmg` and drag Sayglyph into Applications. macOS asks once for the microphone, Input Monitoring and Accessibility; the onboarding walks you through them.
+
+### Windows
+
+Run `Sayglyph_<version>_x64-setup.exe` (installs for your user, no administrator rights) or deploy `Sayglyph_<version>_x64_en-US.msi` with your software distribution tool. Sayglyph needs the WebView2 runtime, which Windows 11 includes; on Windows 10 the installer downloads it once.
+
+**The Windows builds are not signed.** Windows SmartScreen therefore warns the first time you run the installer:
+
+1. "Windows protected your PC" appears. Click **More info**.
+2. Check that the publisher reads "Unknown publisher" and the file name is the one you downloaded, then click **Run anyway**.
+
+If the download was blocked by the browser, choose **Keep** (Edge: "…" → Keep → Show more → Keep anyway). Alternatively right-click the downloaded file → **Properties** → tick **Unblock** → OK before running it. Compare the file with `SHA256SUMS` from the release first (`Get-FileHash .\Sayglyph_<version>_x64-setup.exe` in PowerShell) and check its provenance with `gh attestation verify <file> --repo DamienDrash/sayglyph`.
+
+The only permission Windows asks for is the microphone: Settings → Privacy & security → Microphone → "Let desktop apps access your microphone" must be on. The onboarding opens that page when it is off.
+
+### Linux
+
+- Debian, Ubuntu: `sudo apt install ./sayglyph_<version>_amd64.deb`
+- Fedora, openSUSE: `sudo dnf install ./sayglyph-<version>-1.x86_64.rpm`
+- Any distribution: `chmod +x Sayglyph_<version>_amd64.AppImage` and run it (needs FUSE 2: `libfuse2`).
+
+The packages pull in the tray library (libayatana-appindicator), xkbcommon, ALSA and xdg-desktop-portal. On GNOME, the tray icon needs the "AppIndicator and KStatusNotifierItem Support" extension (preinstalled on Ubuntu). The database key needs a running Secret Service (GNOME Keyring or KWallet; most desktops start one at login).
+
+Sayglyph never asks for root and never changes device permissions.
+
+## The shortcut
+
+Hold the shortcut, speak, let go: the text is inserted where you type. Double-tap it for hands-free; press it again to stop.
+
+**Rules on Windows and Linux.** Up to three keys with at least one of Ctrl, Alt or Shift. Refused, with the reason: the fn key (handled by the keyboard itself, never seen by the computer), the Windows/Super key alone or with a key, Shift alone or left Ctrl alone (typing and app shortcuts), Ctrl or Ctrl+Shift with a letter or digit (app commands), Esc, Return, Tab, Delete, Caps Lock, arrows, Home, End, Page Up/Down, and shortcuts the system uses: Alt+F4, Alt+Space, Alt+\`, Ctrl+Space (input method), Alt+Shift (input language); on Windows Alt alone (menu) and Ctrl+Alt with a character (that is AltGr); on Linux Super alone (overview), Alt+F1 … F3, F7, F8, F10, Ctrl+Alt+T/L/D/Space and Ctrl+Alt with a function key (virtual terminals). Suggestions: right Ctrl, Ctrl+Alt, Ctrl+Shift+Space. The macOS rules are unchanged.
+
+A settings file copied from a Mac that still says fn switches to right Ctrl on Windows and Linux.
+
+### Windows
+
+A low-level keyboard hook sees key codes only (never characters), keeps nothing, and needs no permission. It stops the shortcut's own key (for example the space of Ctrl+Shift+Space) from also reaching the app.
+
+Windows keeps the keys typed into apps that run **as administrator** away from normal apps: in those windows the shortcut does nothing unless Sayglyph also runs as administrator. On the secure desktop (lock screen, UAC prompt, Ctrl+Alt+Del) nothing reaches Sayglyph at all, and it inserts nothing there.
+
+### Linux with X11
+
+XInput2 raw key events: every shortcut works, including modifier keys alone (right Ctrl). A shortcut with a key (Ctrl+Shift+Space) is grabbed, so the key does not also reach the app.
+
+### Linux with Wayland
+
+Wayland gives no app the keyboard, by design. Sayglyph registers two shortcuts with the desktop through the xdg-desktop-portal **GlobalShortcuts** interface: "Dictate" and "Command mode". The desktop asks once and owns the key: change it in the desktop's keyboard settings (GNOME 48 or later, KDE Plasma 5.27 or later, Hyprland). Sayglyph suggests your chosen shortcut; a modifier key alone (right Ctrl) cannot be a portal shortcut, so it suggests Ctrl+Shift+Space instead. Esc and Space while holding are not available there: cancel from the tray menu, double-tap for hands-free.
+
+**evdev (opt-in, for compositors without the portal).** `SAYGLYPH_KEYS=evdev` reads `/dev/input/event*` directly. It works on any compositor but only for members of the `input` group — a group that can read every keystroke of the machine, so add yourself (`sudo usermod -aG input $USER`, log in again) only if you accept that. `SAYGLYPH_KEYS=x11` and `SAYGLYPH_KEYS=portal` force the other listeners.
+
+## Inserting text
+
+The default is paste: the text goes onto the clipboard, Sayglyph presses the paste key and puts your previous clipboard back.
+
+- **Windows**: Ctrl+V. Every clipboard format is saved and restored (text, rich text, HTML, files, images). The dictated text is marked so that it stays out of clipboard history (Win+V), the cloud clipboard and clipboard monitors. "Type" sends the text as Unicode key events instead.
+- **Linux, X11**: Ctrl+V through XTest (Ctrl+Shift+V in terminals). The previous clipboard is restored when it was text or an image; other formats (rich text, file lists) are not. The dictated text carries the password-manager hint that Klipper, GPaste and CopyQ use to keep it out of their history.
+- **Linux, Wayland**: the clipboard works through the data-control protocol (or XWayland). For the paste key Sayglyph tries, in this order, `wtype` (Sway, Hyprland and other wlroots compositors), `ydotool` (needs its daemon) and the **RemoteDesktop** portal (GNOME, KDE: the desktop asks once whether Sayglyph may send keyboard input; the onboarding shows this as "Keyboard input"). If none works, the text stays on the clipboard and Sayglyph tells you to paste it. "Type" needs `wtype`.
+
+Sayglyph inserts nothing into password fields on macOS and Windows (UI Automation `IsPassword`) and nothing while the screen is locked. **Linux does not tell apps which field is a password field**, so there Sayglyph only refuses while the session is locked (logind `LockedHint`); do not dictate into password fields on Linux.
+
+## Per-app styles and command mode
+
+Styles per app use the focused app: its executable on Windows (for example `outlook.exe` → Email, `slack.exe` → Work) and its window class on Linux with X11. **Wayland does not tell apps which window has the focus**, so per-app styles fall back to "Other" there.
+
+Command mode reads the selected text through UI Automation on Windows and from the primary selection on Linux. On Linux the primary selection may still hold an earlier selection when nothing is selected now; select the text you want changed right before you speak.
+
+## Recording indicator
+
+The pill appears at the top centre of the monitor under the mouse pointer (or at the bottom, per Settings), above other windows, without taking the focus and letting clicks through. On Wayland the desktop decides where windows go; most compositors put it at the top centre, some (GNOME) in the centre of the screen.
+
+Sounds: macOS plays system sounds; Windows and Linux play short generated tones through the default output device.
+
+Screen reader announcements of the result ("Inserted 12 words") exist on macOS only; on Windows and Linux the indicator shows them visually.
+
+## Files
+
+| | Windows | Linux |
+|---|---|---|
+| Data (settings, history, models) | `%APPDATA%\Sayglyph\Sayglyph\data` | `~/.local/share/sayglyph` |
+| Database key | Credential Manager, entry "Sayglyph" | Secret Service, service "Sayglyph" |
+
+`SAYGLYPH_HOME` moves the data folder on every platform.
+
+Transcribing a file accepts WAV everywhere; other formats need `ffmpeg` on the `PATH` on Windows and Linux (macOS converts them itself).
+
+## GPU builds
+
+The released Windows and Linux builds run the speech and language models on the processor, which works on every computer. Faster builds for a graphics card can be built from source:
+
+```sh
+scripts/sidecars.sh --features sayglyph-model-host/vulkan    # language model on Vulkan
+cd app && npx tauri build -- --features vulkan                # speech model on Vulkan
+```
+
+`cuda` instead of `vulkan` builds for NVIDIA CUDA (needs the CUDA toolkit). Vulkan needs the Vulkan SDK when building and a Vulkan driver when running.
+
+## Organisation policy
+
+The same eleven keys as on macOS ([Deploying Sayglyph](enterprise/DEPLOYMENT.md#policy-keys)) are read from:
+
+- **Windows**: `HKLM\Software\Policies\Sayglyph`, then `HKCU\Software\Policies\Sayglyph` (machine values win). Booleans and numbers are DWORDs, strings REG_SZ, `AllowedModels` a REG_MULTI_SZ or a subkey with one value per model. Import [`packaging/windows/Sayglyph.admx`](../packaging/windows/Sayglyph.admx) and `en-US/Sayglyph.adml` into `C:\Windows\PolicyDefinitions` (or the central store) to set them with Group Policy; Intune can ingest the same ADMX.
+- **Linux**: `/etc/sayglyph/policy.json` with the same keys ([example](../packaging/linux/policy.example.json)). The file and `/etc/sayglyph` must belong to root and must not be writable by group or others (`chown -R root:root /etc/sayglyph; chmod 755 /etc/sayglyph; chmod 644 /etc/sayglyph/policy.json`); otherwise any user could have written it, and Sayglyph refuses it and says so.
+
+`SAYGLYPH_POLICY_FILE` is honoured on Windows and Linux only by debug builds, so users cannot replace the organisation's policy with their own file.
