@@ -576,6 +576,8 @@
       "soundsText": "Un son discret au début et à la fin de l’enregistrement.",
       "overlay": "Indicateur d’enregistrement",
       "overlayText": "S’affiche à l’encoche pendant la dictée : écoute, écriture, inséré. Sur les écrans sans encoche, en haut au centre.",
+      "liveText": "Texte en direct",
+      "liveTextText": "Affiche les derniers mots dans l’indicateur d’enregistrement pendant que vous parlez. Affichage seulement : le texte inséré vient de la reconnaissance complète après avoir relâché la touche. Ne fonctionne que si l’ordinateur est assez rapide.",
       "insert": "Mode d’insertion du texte",
       "insertText": {
         "paste": "Coller est instantané et fonctionne presque partout.",

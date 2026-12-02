@@ -895,7 +895,8 @@ fn listen(json_out: bool) -> Result<()> {
             Event::Done(d) if json_out => println!("{}", json!({"text": d.text})),
             Event::Done(d) => println!("{}", d.text),
             Event::Notice { message, .. } => eprintln!("{message}"),
-            Event::Level { .. } => {}
+            // Live text is for the indicator; stdout carries results only.
+            Event::Level { .. } | Event::Partial { .. } => {}
         }),
     )?;
     let (tx, rx) = std::sync::mpsc::channel();

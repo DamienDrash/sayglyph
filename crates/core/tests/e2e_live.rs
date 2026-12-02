@@ -133,6 +133,7 @@ fn dictation_end_to_end() {
         engine::Options {
             listen_keys: true,
             audio_override: Some(audio),
+            live_text: false,
         },
         Arc::new(move |e| {
             let _ = tx.lock().unwrap().send(e);

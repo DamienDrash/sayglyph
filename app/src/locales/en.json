@@ -554,6 +554,8 @@
       "soundsText": "A soft sound when recording starts and stops.",
       "overlay": "Recording indicator",
       "overlayText": "Shows at the notch while you dictate: listening, writing, inserted. On screens without a notch it sits at the top centre.",
+      "liveText": "Live text",
+      "liveTextText": "Shows the last words in the recording indicator while you speak. Display only: the text that is inserted comes from the full recognition after you let go. Runs only where the computer is fast enough.",
       "insert": "How text is inserted",
       "insertText": {
         "paste": "Paste is instant and works almost everywhere.",

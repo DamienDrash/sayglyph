@@ -576,6 +576,8 @@
       "soundsText": "Un sonido suave al empezar y al terminar la grabación.",
       "overlay": "Indicador de grabación",
       "overlayText": "Aparece en la muesca mientras dictas: escuchando, escribiendo, insertado. En pantallas sin muesca, arriba en el centro.",
+      "liveText": "Texto en directo",
+      "liveTextText": "Muestra las últimas palabras en el indicador de grabación mientras hablas. Solo se muestra: el texto que se inserta viene del reconocimiento completo al soltar la tecla. Solo funciona si el ordenador es lo bastante rápido.",
       "insert": "Cómo se inserta el texto",
       "insertText": {
         "paste": "Pegar es instantáneo y funciona casi en todas partes.",

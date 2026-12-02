@@ -67,11 +67,14 @@ fn policy_fallbacks() {
 }
 
 /// The settings file with every default. The shortcut differs per system
-/// (fn on macOS, right Ctrl elsewhere) and is shown for macOS.
+/// (fn on macOS, right Ctrl elsewhere), and so do the speech model and the
+/// clean-up level (GPU builds and CPU-only builds); all are shown for macOS.
 #[test]
 fn settings_defaults() {
     let mut v = serde_json::to_value(Settings::default()).unwrap();
     v["trigger"] = json!({"modifiers": ["fn"], "key": null});
+    v["speech_model"] = json!("whisper-large-v3-turbo-q5");
+    v["cleanup"] = json!("full");
     snapshot("settings-default.json", &pretty(&v));
 }
 

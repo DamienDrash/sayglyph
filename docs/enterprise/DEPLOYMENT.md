@@ -57,6 +57,7 @@ Models live in `~/Library/Application Support/dev.Sayglyph.Sayglyph/models/`. On
 | Model id | File | SHA-256 and revision |
 |---|---|---|
 | `whisper-large-v3-turbo-q5` | `ggml-large-v3-turbo-q5_0.bin` | `sayglyph models list --json` |
+| `whisper-small-q5` | `ggml-small-q5_1.bin` (default of the released Windows and Linux builds, which run on the processor) | |
 | `silero-vad-v5` | `ggml-silero-v5.1.2.bin` | |
 | `qwen3-4b` | `Qwen3-4B-Q4_K_M.gguf` | |
 | `qwen2.5-1.5b` | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | |

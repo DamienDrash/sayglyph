@@ -61,6 +61,7 @@ export interface Settings {
   insert: InsertMethod;
   restore_clipboard: boolean;
   overlay: OverlayPosition;
+  live_text: boolean;
   history: boolean;
   history_retention_days: number;
   context_from_selection: boolean;

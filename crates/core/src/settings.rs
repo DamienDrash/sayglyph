@@ -154,6 +154,10 @@ pub struct Settings {
     pub insert: InsertMethod,
     pub restore_clipboard: bool,
     pub overlay: OverlayPosition,
+    /// Show the words recognised so far in the recording indicator while
+    /// speaking (display only; see `live`). Runs only where the device is
+    /// fast enough.
+    pub live_text: bool,
     pub history: bool,
     pub history_retention_days: u32,
     /// Opt-in: read the selected text of the focused app for command mode.
@@ -201,13 +205,21 @@ impl Default for Settings {
             sounds: true,
             speech_model: crate::models::DEFAULT_SPEECH.into(),
             language: "auto".into(),
-            cleanup: CleanupLevel::Full,
+            // The clean-up model takes 7–15 s per dictation on the processor
+            // alone (docs/research/2026-12-02-latency.md): CPU-only builds
+            // start with the rules and offer the model in Settings.
+            cleanup: if crate::stt::GPU_BUILD {
+                CleanupLevel::Full
+            } else {
+                CleanupLevel::Light
+            },
             llm: LlmProvider::default(),
             styles,
             app_categories: BTreeMap::new(),
             insert: InsertMethod::Paste,
             restore_clipboard: true,
             overlay: OverlayPosition::Top,
+            live_text: true,
             history: true,
             history_retention_days: 30,
             context_from_selection: true,

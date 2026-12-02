@@ -21,12 +21,15 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Windows: results of a dictation ("Inserted", "Copied to clipboard", "Nothing heard", errors) are announced to Narrator and NVDA through UI Automation; Linux: through a live region in the indicator (best effort). The tray icon's tooltip names the current state.
 - `npm run a11y` checks every screen and state with axe-core, the keyboard, 200 % zoom and the contrast of the colour tokens, light and dark, left to right and right to left; it runs in CI. A scripted [VoiceOver test plan](docs/research/2026-12-02-voiceover-test-plan.md) for the release.
 - [Verifying downloads](docs/VERIFYING.md) (signature, notarization, provenance, checksums, updater signatures), [security requirements and assurance case](docs/SECURITY-ASSURANCE.md), [governance](GOVERNANCE.md) and the [direction for the next year](docs/DIRECTION.md). Response times for vulnerability reports in [SECURITY.md](SECURITY.md#response-times). Contributions are signed off under the Developer Certificate of Origin ([CONTRIBUTING.md](CONTRIBUTING.md#developer-certificate-of-origin)).
+- Live text: while you speak, the recording indicator shows the last words recognised so far (display only: the inserted text still comes from the full recognition after you let go, and screen readers do not read it). On by default where the computer is fast enough (Metal, Vulkan, CUDA, or a measured recognition speed of under 0.3 × real time); Settings → Dictation → *Live text*. Measured: no added wait after release ([latency notes](docs/research/2026-12-02-latency.md)).
+- `latency` example (`cargo run --release -p sayglyph-core --example latency`) measures recognition and clean-up times from WAV files, with or without live text and on the processor only.
 
 ### Fixed
 - The model host answers with an error instead of crashing when asked to load a model file that does not exist.
 - Linux release builds compile whisper.cpp for a fixed x86-64 baseline (AVX2) instead of the build machine's processor, so they no longer depend on the CPU of the CI runner.
 
 ### Changed
+- Windows and Linux (the CPU-only release builds): new installations start with the new speech model *Whisper Small (Q5)* (190 MB, about ten times faster than Large v3 Turbo on the processor) and clean-up by rules, because the clean-up model takes 7–15 s per dictation on the processor; both can be changed under Models and Settings. Recognition there uses half the logical cores (4–8), which stays fast when other programs are busy. Saved settings keep their values; GPU builds and macOS are unchanged ([Platforms](docs/PLATFORMS.md#speed-on-the-processor)). New catalogue entries `whisper-small-q5` and `whisper-base-q5`.
 - Better contrast: darker accent text in light mode, text fields and selects with a visible edge (3:1), key caps in search fields.
 - The engine status in the sidebar is no longer read out while it changes, so a screen reader never speaks while the microphone is open.
 - The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.

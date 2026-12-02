@@ -130,6 +130,20 @@ impl Recorder {
         resample_linear(&mono, self.rate.max(1), TARGET_RATE)
     }
 
+    /// The last `secs` seconds recorded so far as 16 kHz mono, without
+    /// stopping (live text).
+    pub fn snapshot(&self, secs: usize) -> Vec<f32> {
+        let ch = self.channels.max(1) as usize;
+        let raw = {
+            let b = self.buffer.lock().unwrap();
+            let want = secs * self.rate.max(1) as usize * ch;
+            // Whole frames only, so channels stay in step.
+            let start = b.len().saturating_sub(want) / ch * ch;
+            b[start..b.len() / ch * ch].to_vec()
+        };
+        resample_linear(&downmix(&raw, ch as u16), self.rate.max(1), TARGET_RATE)
+    }
+
     /// Stops and discards everything recorded.
     pub fn cancel(&mut self) {
         self.stream = None;
@@ -227,6 +241,30 @@ mod tests {
         let out = resample_linear(&input, 48_000, 16_000);
         assert_eq!(out.len(), 16_000);
         assert_eq!(out[1], 3.0);
+    }
+
+    #[test]
+    fn snapshot_keeps_the_last_seconds_in_whole_frames() {
+        let r = Recorder {
+            channels: 2,
+            rate: 48_000,
+            ..Recorder::default()
+        };
+        // 3 s of stereo at 48 kHz: left 1.0, right 0.0, plus half a frame.
+        {
+            let mut b = r.buffer.lock().unwrap();
+            for _ in 0..48_000 * 3 {
+                b.extend([1.0, 0.0]);
+            }
+            b.push(1.0);
+        }
+        let s = r.snapshot(2);
+        assert_eq!(s.len(), 32_000);
+        assert!(s.iter().all(|&v| (v - 0.5).abs() < 1e-6));
+        assert_eq!(r.snapshot(10).len(), 48_000);
+        // Recording goes on: nothing was taken out.
+        assert_eq!(r.buffer.lock().unwrap().len(), 48_000 * 6 + 1);
+        assert_eq!(Recorder::default().snapshot(5), Vec::<f32>::new());
     }
 
     #[test]

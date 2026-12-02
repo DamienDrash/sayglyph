@@ -16,7 +16,7 @@ From version 1.0, Sayglyph follows [Semantic Versioning](https://semver.org): a 
 | **Audit log** (`audit.jsonl`) | one JSON object per line with `ts`, `event` and `version`; event names and their fields | – |
 | **Data folder and variables** | where the files live ([PLATFORMS.md](PLATFORMS.md#files)); `SAYGLYPH_HOME` and `SAYGLYPH_DB_KEY` | – |
 
-The snapshots list every current name, including the learning dictionary's policy keys (`LearnFromCorrections`, `ContextFromField`), settings and MCP tools (`list_dictionary_suggestions`, `accept_dictionary_suggestion`, `dismiss_dictionary_suggestion`), and the updater's policy key `UpdatesEnabled`, setting `update_check` and audit event `update_installed`.
+The snapshots list every current name, including the learning dictionary's policy keys (`LearnFromCorrections`, `ContextFromField`), settings and MCP tools (`list_dictionary_suggestions`, `accept_dictionary_suggestion`, `dismiss_dictionary_suggestion`), and the updater's policy key `UpdatesEnabled`, setting `update_check` and audit event `update_installed`, and the live-text setting `live_text`.
 
 Adding is not breaking: a new command, flag, MCP tool, optional argument, result key, policy key, settings key or audit event can come in any minor release. Clients should ignore keys they do not know. A new MCP tool can appear in `tools/list`; a client that pins the list should expect that.
 

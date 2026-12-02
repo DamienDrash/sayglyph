@@ -35,6 +35,24 @@ function textWidth(s: string): number {
   return measureCtx.measureText(s).width;
 }
 
+/**
+ * `s` cut at the start so it fits `max` pixels, with "…" in front: live text
+ * keeps the newest words. Whole words where there are spaces, characters
+ * otherwise (Chinese). "…" is a neutral character, so right-to-left text
+ * keeps its direction under `dir="auto"`.
+ */
+export function fitStart(s: string, max: number, width: (s: string) => number = textWidth): string {
+  if (width(s) <= max) return s;
+  let rest = s.replace(/^…/, "").trim();
+  while (rest) {
+    const next = rest.replace(/^\S+\s+/, "");
+    // One word left, or no spaces at all: drop single characters.
+    rest = next !== rest ? next : [...rest].slice(1).join("");
+    if (rest && width(`…${rest}`) <= max) return `…${rest}`;
+  }
+  return "";
+}
+
 /** The notch outline grown into a pill: shoulders on the top edge, a droplet bud below. */
 function notchPath(cx: number, W: number, H: number, b: number): string {
   const L = cx - W / 2;
@@ -75,6 +93,8 @@ export class NotchPill {
   private geo: Geometry = DEFAULT_GEOMETRY;
   private state: NotchState = "idle";
   private label = "";
+  /** Live text shown instead of the label while recording ("" for none). */
+  private live = "";
   private words = 0;
   private W: number;
   private H: number;
@@ -217,8 +237,9 @@ export class NotchPill {
   go(st: NotchState, label: string, words = 0, frozenT?: number) {
     if (st === this.state && words === this.words) {
       if (label !== this.label) {
-        // Same state, new words (language changed): no motion.
-        this.labB.textContent = label;
+        // Same state, new words (language changed): no motion. Live text
+        // stays until the next pass replaces it.
+        if (!this.live) this.labB.textContent = label;
         this.label = label;
       }
       return;
@@ -238,6 +259,8 @@ export class NotchPill {
     this.A.begin(this.target(S.a[0]), S.c);
     this.B.begin(this.target(S.b[0]), S.c);
     // The old label fades out while the new one fades in.
+    this.labB.dir = "";
+    this.live = "";
     this.labA.textContent = this.label;
     setS(this.labA, "max-width", this.labB.style.getPropertyValue("max-width") || "none");
     this.labB.textContent = label;
@@ -265,6 +288,28 @@ export class NotchPill {
   }
 
   /** Renders the state at rest (previews of a state's predecessor). */
+  /**
+   * Live text while recording: replaces the label without motion, cut at
+   * the start to fit the pill. "" brings the state's label back.
+   */
+  liveText(text: string) {
+    let max = parseFloat(this.labB.style.maxWidth) || this.maxW() - 40;
+    this.live = text;
+    this.labB.dir = text ? "auto" : "";
+    if (!text) {
+      this.labB.textContent = this.label;
+      return;
+    }
+    this.labB.textContent = fitStart(text, max);
+    // The canvas measures with the label font; a fallback font (Chinese,
+    // Bengali) can run wider. Trim until the label really fits.
+    const n = this.labB;
+    for (let i = 0; i < 30 && n.clientWidth > 0 && n.scrollWidth > n.clientWidth + 0.5; i++) {
+      max -= 8;
+      n.textContent = fitStart(text, max);
+    }
+  }
+
   snap(st: NotchState, label: string, words = 0, t = 1200) {
     this.go(st, label, words, 1e5);
     this.anim(1e5, t);

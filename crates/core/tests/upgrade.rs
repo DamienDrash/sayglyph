@@ -194,7 +194,7 @@ fn settings_of_a_newer_version_lose_nothing() {
     let s = Settings::load().unwrap();
     // Readable values stay, unreadable ones take their default.
     assert_eq!(s.language, "fr");
-    assert_eq!(s.cleanup, CleanupLevel::default());
+    assert_eq!(s.cleanup, Settings::default().cleanup);
     assert_eq!(s.min_press_ms, Settings::default().min_press_ms);
     assert_eq!(s.version, SETTINGS_VERSION + 1, "the newer version is kept");
     assert_eq!(

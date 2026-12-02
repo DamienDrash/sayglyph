@@ -47,7 +47,18 @@ pub struct ModelInfo {
     pub recommended: bool,
 }
 
-pub const DEFAULT_SPEECH: &str = "whisper-large-v3-turbo-q5";
+/// Builds that recognise speech on a GPU (see [`crate::stt::GPU_BUILD`]).
+const GPU: bool = crate::stt::GPU_BUILD;
+
+/// The speech model of a new installation. Large v3 Turbo with a GPU; on the
+/// processor alone it takes 10–20 s for 10 s of speech, so CPU-only builds
+/// (the released Windows and Linux builds) start with Small (Q5), about ten
+/// times faster. See docs/research/2026-12-02-latency.md.
+pub const DEFAULT_SPEECH: &str = if GPU {
+    "whisper-large-v3-turbo-q5"
+} else {
+    "whisper-small-q5"
+};
 pub const DEFAULT_LLM: &str = "qwen3-4b";
 pub const VAD: &str = "silero-vad-v5";
 
@@ -65,7 +76,7 @@ pub const MODELS: &[ModelInfo] = &[
         size: 574_041_195,
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         license: "MIT",
-        recommended: true,
+        recommended: GPU,
     },
     ModelInfo {
         id: "whisper-large-v3-turbo",
@@ -77,6 +88,32 @@ pub const MODELS: &[ModelInfo] = &[
         revision: WHISPER_REV,
         size: 1_624_555_275,
         sha256: "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69",
+        license: "MIT",
+        recommended: false,
+    },
+    ModelInfo {
+        id: "whisper-small-q5",
+        kind: Kind::Speech,
+        name: "Whisper Small (Q5)",
+        description: "Fast without a graphics card (Windows, Linux); less accurate with names and rare words.",
+        file: "ggml-small-q5_1.bin",
+        repo: "ggerganov/whisper.cpp",
+        revision: WHISPER_REV,
+        size: 190_085_487,
+        sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
+        license: "MIT",
+        recommended: !GPU,
+    },
+    ModelInfo {
+        id: "whisper-base-q5",
+        kind: Kind::Speech,
+        name: "Whisper Base (Q5)",
+        description: "Fastest on older processors; noticeably less accurate.",
+        file: "ggml-base-q5_1.bin",
+        repo: "ggerganov/whisper.cpp",
+        revision: WHISPER_REV,
+        size: 59_707_625,
+        sha256: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
         license: "MIT",
         recommended: false,
     },
@@ -582,6 +619,15 @@ mod tests {
             assert!(m.url().starts_with("https://huggingface.co/"));
         }
         assert_eq!(find(DEFAULT_SPEECH).unwrap().kind, Kind::Speech);
+        assert!(find(DEFAULT_SPEECH).unwrap().recommended);
+        let recommended = |k| {
+            MODELS
+                .iter()
+                .filter(|m| m.kind == k && m.recommended)
+                .count()
+        };
+        assert_eq!(recommended(Kind::Speech), 1);
+        assert_eq!(recommended(Kind::Language), 1);
         assert_eq!(find(DEFAULT_LLM).unwrap().kind, Kind::Language);
         assert_eq!(find(VAD).unwrap().kind, Kind::Vad);
     }

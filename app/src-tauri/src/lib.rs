@@ -87,6 +87,7 @@ pub fn run() {
             let engine = engine::spawn(
                 engine::Options {
                     listen_keys: false,
+                    live_text: true,
                     ..Default::default()
                 },
                 Arc::new(move |e| on_engine_event(&handle, e)),
@@ -462,6 +463,11 @@ fn on_engine_event(app: &AppHandle, e: Event) {
                 "level",
                 serde_json::json!({"level": level, "seconds": seconds}),
             );
+        }
+        // Live text: the indicator only. Never announced (it would be read
+        // aloud into the microphone) and never sent to the main window.
+        Event::Partial { text } => {
+            let _ = app.emit_to("overlay", "partial", text);
         }
         Event::Done(d) => {
             let _ = app.emit("done", d);
