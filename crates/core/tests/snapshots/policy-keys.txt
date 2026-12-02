@@ -1,0 +1,12 @@
+AllowLocalEndpoint
+AllowModelDownload
+AllowedModels
+AuditLog
+BlockedApps
+CleanupLevel
+CommandModeEnabled
+ContextFromSelection
+HistoryEnabled
+Language
+MaxHistoryRetentionDays
+Organization

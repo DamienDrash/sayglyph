@@ -18,10 +18,10 @@ use sayglyph_core::{engine, llm::Llm, models, pipeline, text};
 
 const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
-const INSTRUCTIONS: &str = "Sayglyph is the person's local dictation app on this Mac. \
+const INSTRUCTIONS: &str = "Sayglyph is the person's local dictation app on this computer. \
 These tools manage its dictionary (correct spellings of names and terms) and snippets \
 (spoken cues that expand to stored text), clean up dictated text with the local model, \
-transcribe audio files and read usage statistics. Everything runs on this Mac. \
+transcribe audio files and read usage statistics. Everything runs on this computer. \
 You cannot start the microphone or type into other apps.";
 
 pub struct Server {
@@ -143,7 +143,7 @@ impl Server {
             ),
             tool(
                 "transcribe_file",
-                "Transcribe an audio file on this Mac (wav, m4a, mp3, aiff, caf) with the local speech model.",
+                "Transcribe an audio file on this computer (wav, m4a, mp3, aiff, caf) with the local speech model.",
                 obj(
                     json!({
                         "path": {"type": "string", "description": "Absolute path of the audio file"},
@@ -545,5 +545,42 @@ mod tests {
             json!({"name": "transcribe_file", "arguments": {"path": "relative.wav"}}),
         );
         assert_eq!(r["result"]["isError"], true);
+    }
+
+    /// Tool names, descriptions, argument schemas and hints, and the
+    /// handshake (without the version).
+    #[test]
+    fn tools_contract() {
+        let mut s = Server::with_store(Store::open_in_memory().unwrap(), false);
+        let mut init = rpc(&mut s, 1, "initialize", json!({}))["result"].clone();
+        init["serverInfo"]["version"] = json!("<version>");
+        let tools = rpc(&mut s, 2, "tools/list", json!({}))["result"].clone();
+        let v = json!({"initialize": init, "tools/list": tools});
+        crate::snapshot(
+            "mcp.json",
+            &(serde_json::to_string_pretty(&v).unwrap() + "\n"),
+        );
+        // --read-only offers no writing tool; --no-history no history tool.
+        let names = |s: &Server| -> Vec<String> {
+            s.tools()
+                .iter()
+                .map(|t| t["name"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let ro = Server::with_store(Store::open_in_memory().unwrap(), true);
+        assert!(
+            ro.tools()
+                .iter()
+                .all(|t| t["annotations"]["readOnlyHint"] == true),
+            "{:?}",
+            names(&ro)
+        );
+        let mut nh = Server::with_store(Store::open_in_memory().unwrap(), false);
+        nh.history_tools = false;
+        assert!(
+            !names(&nh)
+                .iter()
+                .any(|n| n.contains("history") || n.contains("raw"))
+        );
     }
 }

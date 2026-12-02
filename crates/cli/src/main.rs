@@ -203,6 +203,8 @@ enum SnippetCmd {
 enum StyleArg {
     Formal,
     Casual,
+    /// Also `very_casual`, as in the settings file and the MCP tool.
+    #[value(alias = "very_casual")]
     VeryCasual,
     Excited,
     Verbatim,
@@ -304,7 +306,7 @@ fn main() -> Result<()> {
                 Ok(())
             }
         }
-        Cmd::Listen => listen(),
+        Cmd::Listen => listen(json_out),
         Cmd::History { cmd } => history(
             cmd.unwrap_or(HistoryCmd::List {
                 limit: 20,
@@ -415,7 +417,11 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Audit { tail } => {
-            for line in audit::tail(tail) {
+            let lines = audit::tail(tail);
+            if json_out {
+                return print_json(&lines);
+            }
+            for line in lines {
                 println!("{line}");
             }
             Ok(())
@@ -435,6 +441,9 @@ fn main() -> Result<()> {
             }
             secrets::delete_database_key()?;
             audit::log("reset", json!({}));
+            if json_out {
+                return print_json(&json!({"reset": true}));
+            }
             println!("Deleted the encrypted store and its key.");
             Ok(())
         }
@@ -479,16 +488,19 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
             ));
         }
     }
-    checks.push((
-        "Accessibility (insert text)".into(),
-        context::accessibility_trusted(),
-        "System Settings → Privacy & Security → Accessibility".into(),
-    ));
-    checks.push((
-        "Input Monitoring (trigger key)".into(),
-        context::input_monitoring_granted(),
-        "System Settings → Privacy & Security → Input Monitoring".into(),
-    ));
+    // The two macOS permissions; Windows and Linux ask for nothing comparable.
+    if cfg!(target_os = "macos") {
+        checks.push((
+            "Accessibility (insert text)".into(),
+            context::accessibility_trusted(),
+            "System Settings → Privacy & Security → Accessibility".into(),
+        ));
+        checks.push((
+            "Input Monitoring (trigger key)".into(),
+            context::input_monitoring_granted(),
+            "System Settings → Privacy & Security → Input Monitoring".into(),
+        ));
+    }
     let store = Store::open_default();
     checks.push((
         "Encrypted store".into(),
@@ -574,18 +586,33 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
                 "model_downloaded",
                 json!({"model": m.id, "sha256": m.sha256}),
             );
-            println!("{}", path.display());
             let _ = eff;
+            if json_out {
+                return print_json(&json!({"id": m.id, "path": path, "sha256": m.sha256}));
+            }
+            println!("{}", path.display());
             Ok(())
         }
         ModelsCmd::Verify => {
+            let mut results = Vec::new();
             for m in models::MODELS.iter().filter(|m| models::installed(m)) {
-                println!("{} {}", mark(models::verify(m)?), m.id);
+                let ok = models::verify(m)?;
+                if !json_out {
+                    println!("{} {}", mark(ok), m.id);
+                }
+                results.push(json!({"id": m.id, "ok": ok}));
+            }
+            if json_out {
+                return print_json(&results);
             }
             Ok(())
         }
         ModelsCmd::Remove { id } => {
-            models::remove(models::find(&id)?)?;
+            let m = models::find(&id)?;
+            models::remove(m)?;
+            if json_out {
+                return print_json(&json!({"id": m.id, "removed": true}));
+            }
             println!("Removed {id}.");
             Ok(())
         }
@@ -633,7 +660,7 @@ fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
             if !store.delete_history(id)? {
                 bail!("no history entry {id}");
             }
-            Ok(())
+            removed(id, json_out)
         }
         HistoryCmd::Clear { yes } => {
             if !yes {
@@ -641,6 +668,9 @@ fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
             }
             let n = store.clear_history()?;
             audit::log("history_cleared", json!({"entries": n}));
+            if json_out {
+                return print_json(&json!({"deleted": n}));
+            }
             println!("Deleted {n} entries.");
             Ok(())
         }
@@ -664,15 +694,13 @@ fn dict(cmd: DictCmd, json_out: bool) -> Result<()> {
             Ok(())
         }
         DictCmd::Add { term, heard_as } => {
-            let id = store.add_dictionary(&term, heard_as.as_deref())?;
-            println!("#{id}");
-            Ok(())
+            added(store.add_dictionary(&term, heard_as.as_deref())?, json_out)
         }
         DictCmd::Remove { id } => {
             if !store.delete_dictionary(id)? {
                 bail!("no dictionary entry {id}");
             }
-            Ok(())
+            removed(id, json_out)
         }
         DictCmd::Import { file } => {
             let text = std::fs::read_to_string(&file)
@@ -695,8 +723,7 @@ fn dict(cmd: DictCmd, json_out: bool) -> Result<()> {
                     n += 1;
                 }
             }
-            println!("Imported {n} entries.");
-            Ok(())
+            imported(n, "entries", json_out)
         }
         DictCmd::Export => print_json(&store.dictionary()?),
     }
@@ -720,36 +747,62 @@ fn snippets(cmd: SnippetCmd, json_out: bool) -> Result<()> {
             }
             Ok(())
         }
-        SnippetCmd::Add { cue, text } => {
-            println!("#{}", store.upsert_snippet(&cue, &text)?);
-            Ok(())
-        }
+        SnippetCmd::Add { cue, text } => added(store.upsert_snippet(&cue, &text)?, json_out),
         SnippetCmd::Remove { id } => {
             if !store.delete_snippet(id)? {
                 bail!("no snippet {id}");
             }
-            Ok(())
+            removed(id, json_out)
         }
         SnippetCmd::Import { file } => {
-            let v: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(&file)?)?;
+            let text = std::fs::read_to_string(&file)
+                .with_context(|| format!("read {}", file.display()))?;
+            let v: Vec<serde_json::Value> = serde_json::from_str(&text)?;
             let mut n = 0;
             for e in v {
-                if let (Some(cue), Some(text)) = (e["trigger"].as_str(), e["expansion"].as_str()) {
+                // `snippets export` writes trigger/expansion; `cue`/`text`
+                // (the names of `snippets add` and the MCP tool) work as well.
+                let cue = e["trigger"].as_str().or(e["cue"].as_str());
+                let text = e["expansion"].as_str().or(e["text"].as_str());
+                if let (Some(cue), Some(text)) = (cue, text) {
                     store.upsert_snippet(cue, text)?;
                     n += 1;
                 }
             }
-            println!("Imported {n} snippets.");
-            Ok(())
+            imported(n, "snippets", json_out)
         }
         SnippetCmd::Export => print_json(&store.snippets()?),
     }
 }
 
-fn listen() -> Result<()> {
+fn added(id: i64, json_out: bool) -> Result<()> {
+    if json_out {
+        return print_json(&json!({"id": id}));
+    }
+    println!("#{id}");
+    Ok(())
+}
+
+fn removed(id: i64, json_out: bool) -> Result<()> {
+    if json_out {
+        return print_json(&json!({"id": id, "removed": true}));
+    }
+    Ok(())
+}
+
+fn imported(n: usize, what: &str, json_out: bool) -> Result<()> {
+    if json_out {
+        return print_json(&json!({"imported": n}));
+    }
+    println!("Imported {n} {what}.");
+    Ok(())
+}
+
+/// `--json`: one JSON object per finished dictation and line.
+fn listen(json_out: bool) -> Result<()> {
     let handle = engine::spawn(
         engine::Options::default(),
-        std::sync::Arc::new(|e| match e {
+        std::sync::Arc::new(move |e| match e {
             Event::Phase(Phase::Idle) => {
                 eprintln!("ready – hold the trigger key and speak (Ctrl+C quits)")
             }
@@ -759,6 +812,7 @@ fn listen() -> Result<()> {
             Event::Phase(Phase::Processing { .. }) => eprintln!("transcribing …"),
             Event::Phase(Phase::Loading { what }) => eprintln!("loading {what} …"),
             Event::Phase(Phase::Unavailable { message }) => eprintln!("unavailable: {message}"),
+            Event::Done(d) if json_out => println!("{}", json!({"text": d.text})),
             Event::Done(d) => println!("{}", d.text),
             Event::Notice { message, .. } => eprintln!("{message}"),
             Event::Level { .. } => {}
@@ -772,4 +826,70 @@ fn listen() -> Result<()> {
     eprintln!("stopping …");
     handle.shutdown();
     Ok(())
+}
+
+/// Snapshot of a public interface (see crates/core/tests/contract.rs).
+#[cfg(test)]
+pub(crate) fn snapshot(name: &str, actual: &str) {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/snapshots")
+        .join(name);
+    if std::env::var_os("SAYGLYPH_BLESS").is_some() {
+        std::fs::write(&path, actual).unwrap();
+        return;
+    }
+    let expected = std::fs::read_to_string(&path).unwrap_or_else(|_| {
+        panic!(
+            "missing snapshot {}; run with SAYGLYPH_BLESS=1",
+            path.display()
+        )
+    });
+    assert_eq!(
+        expected.replace("\r\n", "\n"),
+        actual,
+        "{} changed: a public interface changed (docs/STABILITY.md). If intended, run with SAYGLYPH_BLESS=1",
+        path.display()
+    );
+}
+
+#[cfg(test)]
+mod contract {
+    use clap::CommandFactory;
+
+    fn walk(cmd: &clap::Command, path: &str, out: &mut Vec<String>) {
+        let mut args: Vec<String> = cmd
+            .get_arguments()
+            .filter(|a| !["help", "version"].contains(&a.get_id().as_str()))
+            .map(|a| {
+                let name = match a.get_long() {
+                    Some(l) => format!("--{l}"),
+                    None => format!("<{}>", a.get_id()),
+                };
+                let values: Vec<String> = a
+                    .get_possible_values()
+                    .iter()
+                    .map(|v| v.get_name().to_string())
+                    .collect();
+                if values.is_empty() || a.get_id() == "json" || !a.get_action().takes_values() {
+                    name
+                } else {
+                    format!("{name}={}", values.join("|"))
+                }
+            })
+            .collect();
+        args.sort();
+        out.push(format!("{path} {}", args.join(" ")).trim_end().to_string());
+        for sub in cmd.get_subcommands().filter(|s| s.get_name() != "help") {
+            walk(sub, &format!("{path} {}", sub.get_name()), out);
+        }
+    }
+
+    /// Every command, subcommand, flag and positional argument.
+    #[test]
+    fn command_line() {
+        let mut out = Vec::new();
+        walk(&super::Cli::command(), "sayglyph", &mut out);
+        super::snapshot("cli.txt", &(out.join("\n") + "\n"));
+        super::Cli::command().debug_assert();
+    }
 }

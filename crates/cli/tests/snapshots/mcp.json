@@ -1,0 +1,290 @@
+{
+  "initialize": {
+    "capabilities": {
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "instructions": "Sayglyph is the person's local dictation app on this computer. These tools manage its dictionary (correct spellings of names and terms) and snippets (spoken cues that expand to stored text), clean up dictated text with the local model, transcribe audio files and read usage statistics. Everything runs on this computer. You cannot start the microphone or type into other apps.",
+    "protocolVersion": "2025-11-25",
+    "serverInfo": {
+      "name": "sayglyph",
+      "title": "Sayglyph",
+      "version": "<version>"
+    }
+  },
+  "tools/list": {
+    "tools": [
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Sayglyph version, installed models and the active settings that matter for dictation.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_status"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Dictation statistics: words today, this week and in total, words per minute, streaks, top apps.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_stats"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Terms Sayglyph spells exactly, and misrecognised spellings it replaces.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_dictionary"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Spoken cues and the text each expands to.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "list_snippets"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Clean up dictated text like Sayglyph does before inserting it: fillers, self-corrections, punctuation, dictionary spellings, snippets.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "style": {
+              "description": "Default: formal",
+              "enum": [
+                "formal",
+                "casual",
+                "very_casual",
+                "excited",
+                "verbatim"
+              ],
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 20000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "name": "clean_text"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Transcribe an audio file on this computer (wav, m4a, mp3, aiff, caf) with the local speech model.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "cleanup": {
+              "description": "Also clean up the text (default true)",
+              "type": "boolean"
+            },
+            "path": {
+              "description": "Absolute path of the audio file",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "type": "object"
+        },
+        "name": "transcribe_file"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Search the person's recent dictations (text as inserted, app, time).",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "limit": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "query": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "name": "search_history"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "The person's last dictation as recognised, before clean-up (with their dictionary spellings), next to the cleaned text. Returns text only; it never pastes.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "get_last_raw_text"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Teach Sayglyph a term. With `heard_as`, that misrecognised spelling is replaced by the term.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "heard_as": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "term": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "term"
+          ],
+          "type": "object"
+        },
+        "name": "add_dictionary_term"
+      },
+      {
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Remove a dictionary entry by id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "remove_dictionary_term"
+      },
+      {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Add or replace a snippet: saying `cue` inserts `text`.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "cue": {
+              "maxLength": 80,
+              "minLength": 2,
+              "type": "string"
+            },
+            "text": {
+              "maxLength": 10000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "cue",
+            "text"
+          ],
+          "type": "object"
+        },
+        "name": "add_snippet"
+      },
+      {
+        "annotations": {
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Remove a snippet by id.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "remove_snippet"
+      }
+    ]
+  }
+}

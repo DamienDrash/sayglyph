@@ -1,0 +1,39 @@
+{
+  "app_categories": {},
+  "cleanup": "full",
+  "command_mode": true,
+  "context_from_selection": true,
+  "hands_free_double_tap": true,
+  "history": true,
+  "history_retention_days": 30,
+  "input_device": null,
+  "insert": "paste",
+  "language": "auto",
+  "launch_at_login": false,
+  "llm": {
+    "kind": "builtin",
+    "model": "qwen3-4b"
+  },
+  "max_recording_secs": 600,
+  "min_press_ms": 300,
+  "onboarding_done": false,
+  "overlay": "top",
+  "restore_clipboard": true,
+  "sounds": true,
+  "speech_model": "whisper-large-v3-turbo-q5",
+  "styles": {
+    "code": "verbatim",
+    "email": "formal",
+    "other": "casual",
+    "personal": "casual",
+    "work": "formal"
+  },
+  "trigger": {
+    "key": null,
+    "modifiers": [
+      "fn"
+    ]
+  },
+  "ui_language": "system",
+  "version": 1
+}

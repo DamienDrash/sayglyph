@@ -183,6 +183,15 @@ impl Store {
             .query_row("PRAGMA user_version", [], |r| r.get(0))?)
     }
 
+    /// The schema as SQL, sorted by name (contract test, `doctor`).
+    pub fn schema_sql(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Brings the schema to `steps.len()`. A database of a newer version is
     /// refused untouched. Before an existing database is changed, a copy of
     /// it (still encrypted) is kept as `<file>.bak-v<old version>`; each
