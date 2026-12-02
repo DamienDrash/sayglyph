@@ -7,7 +7,8 @@
 //! it at the top centre just below the menu bar; "bottom" keeps the old place
 //! above the Dock.
 //!
-//! On macOS the window sits at the status-bar level (above the menu bar),
+//! On macOS the window sits at the screen-saver level, above the menu bar and
+//! above the notch overlays other apps draw (a lower level got covered),
 //! joins every Space and full-screen apps, never becomes key and lets every
 //! click through. State changes that matter after the fact (inserted, copied,
 //! an error) are announced to VoiceOver from here, because an unfocused panel
@@ -121,7 +122,7 @@ mod mac {
     use objc2_app_kit::{
         NSAccessibilityAnnouncementKey, NSAccessibilityAnnouncementRequestedNotification,
         NSAccessibilityPostNotificationWithUserInfo, NSAccessibilityPriorityKey,
-        NSAccessibilityPriorityLevel, NSApplication, NSEvent, NSScreen, NSStatusWindowLevel,
+        NSAccessibilityPriorityLevel, NSApplication, NSEvent, NSScreen, NSScreenSaverWindowLevel,
         NSWindow, NSWindowCollectionBehavior,
     };
     use objc2_foundation::{NSDictionary, NSNumber, NSPoint, NSRect, NSSize, NSString};
@@ -176,7 +177,7 @@ mod mac {
             return;
         }
         let Some(ns) = ns_window(w) else { return };
-        ns.setLevel(NSStatusWindowLevel);
+        ns.setLevel(NSScreenSaverWindowLevel);
         ns.setCollectionBehavior(
             NSWindowCollectionBehavior::CanJoinAllSpaces
                 | NSWindowCollectionBehavior::Stationary

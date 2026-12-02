@@ -1,32 +1,109 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#325a95"/>
-      <stop offset="0.45" stop-color="#151e2d"/>
-      <stop offset="1" stop-color="#141620"/>
+      <stop offset="0" stop-color="#1d1e23"/>
+      <stop offset="1" stop-color="#0c0d10"/>
     </linearGradient>
-    <radialGradient id="light" cx="0.78" cy="0.18" r="0.7">
-      <stop offset="0" stop-color="#9cfcde" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#9cfcde" stop-opacity="0"/>
+    <radialGradient id="warm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ee7f2d" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#ee7f2d" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c9fff0"/>
-      <stop offset="1" stop-color="#66d9bc"/>
+    <linearGradient id="dot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc48f"/>
+      <stop offset="1" stop-color="#ee7f2d"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="1" stop-color="#ee7f2d" stop-opacity="0.35"/>
     </linearGradient>
     <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="14" result="b"/>
+      <feGaussianBlur stdDeviation="16" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
   <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#light)"/>
-  <rect x="65.5" y="65.5" width="893" height="893" rx="198.5" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="3"/>
-  <g filter="url(#glow)" fill="url(#bar)">
-    <rect x="250" y="430" width="64" height="164" rx="32"/>
-    <rect x="352" y="330" width="64" height="364" rx="32"/>
-    <rect x="454" y="250" width="64" height="524" rx="32"/>
-    <rect x="556" y="360" width="64" height="304" rx="32"/>
-    <rect x="658" y="450" width="64" height="124" rx="32"/>
+  <ellipse cx="512" cy="512" rx="360" ry="360" fill="url(#warm)"/>
+  <rect x="66" y="66" width="892" height="892" rx="198" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  <g fill="#ffffff" fill-opacity="0.06">
+    <circle cx="216" cy="290" r="21"/>
+    <circle cx="216" cy="364" r="21"/>
+    <circle cx="216" cy="660" r="21"/>
+    <circle cx="216" cy="734" r="21"/>
+    <circle cx="290" cy="216" r="21"/>
+    <circle cx="290" cy="290" r="21"/>
+    <circle cx="290" cy="364" r="21"/>
+    <circle cx="290" cy="438" r="21"/>
+    <circle cx="290" cy="512" r="21"/>
+    <circle cx="290" cy="586" r="21"/>
+    <circle cx="290" cy="660" r="21"/>
+    <circle cx="290" cy="734" r="21"/>
+    <circle cx="290" cy="808" r="21"/>
+    <circle cx="364" cy="216" r="21"/>
+    <circle cx="364" cy="808" r="21"/>
+    <circle cx="438" cy="216" r="21"/>
+    <circle cx="438" cy="290" r="21"/>
+    <circle cx="438" cy="364" r="21"/>
+    <circle cx="438" cy="438" r="21"/>
+    <circle cx="438" cy="512" r="21"/>
+    <circle cx="438" cy="586" r="21"/>
+    <circle cx="438" cy="660" r="21"/>
+    <circle cx="438" cy="734" r="21"/>
+    <circle cx="438" cy="808" r="21"/>
+    <circle cx="586" cy="216" r="21"/>
+    <circle cx="586" cy="290" r="21"/>
+    <circle cx="586" cy="364" r="21"/>
+    <circle cx="586" cy="438" r="21"/>
+    <circle cx="586" cy="512" r="21"/>
+    <circle cx="586" cy="586" r="21"/>
+    <circle cx="586" cy="660" r="21"/>
+    <circle cx="586" cy="734" r="21"/>
+    <circle cx="586" cy="808" r="21"/>
+    <circle cx="660" cy="216" r="21"/>
+    <circle cx="660" cy="290" r="21"/>
+    <circle cx="660" cy="734" r="21"/>
+    <circle cx="660" cy="808" r="21"/>
+    <circle cx="734" cy="216" r="21"/>
+    <circle cx="734" cy="290" r="21"/>
+    <circle cx="734" cy="364" r="21"/>
+    <circle cx="734" cy="438" r="21"/>
+    <circle cx="734" cy="512" r="21"/>
+    <circle cx="734" cy="586" r="21"/>
+    <circle cx="734" cy="660" r="21"/>
+    <circle cx="734" cy="734" r="21"/>
+    <circle cx="734" cy="808" r="21"/>
+    <circle cx="808" cy="290" r="21"/>
+    <circle cx="808" cy="364" r="21"/>
+    <circle cx="808" cy="660" r="21"/>
+    <circle cx="808" cy="734" r="21"/>
   </g>
-  <rect x="740" y="700" width="96" height="36" rx="18" fill="#ccf04e"/>
+  <g fill="url(#dot)" filter="url(#glow)">
+    <circle cx="216" cy="438" r="21"/>
+    <circle cx="216" cy="512" r="21"/>
+    <circle cx="216" cy="586" r="21"/>
+    <circle cx="364" cy="290" r="21"/>
+    <circle cx="364" cy="364" r="21"/>
+    <circle cx="364" cy="438" r="21"/>
+    <circle cx="364" cy="512" r="21"/>
+    <circle cx="364" cy="586" r="21"/>
+    <circle cx="364" cy="660" r="21"/>
+    <circle cx="364" cy="734" r="21"/>
+    <circle cx="512" cy="216" r="21"/>
+    <circle cx="512" cy="290" r="21"/>
+    <circle cx="512" cy="364" r="21"/>
+    <circle cx="512" cy="438" r="21"/>
+    <circle cx="512" cy="512" r="21"/>
+    <circle cx="512" cy="586" r="21"/>
+    <circle cx="512" cy="660" r="21"/>
+    <circle cx="512" cy="734" r="21"/>
+    <circle cx="512" cy="808" r="21"/>
+    <circle cx="660" cy="364" r="21"/>
+    <circle cx="660" cy="438" r="21"/>
+    <circle cx="660" cy="512" r="21"/>
+    <circle cx="660" cy="586" r="21"/>
+    <circle cx="660" cy="660" r="21"/>
+    <circle cx="808" cy="438" r="21"/>
+    <circle cx="808" cy="512" r="21"/>
+    <circle cx="808" cy="586" r="21"/>
+  </g>
 </svg>
