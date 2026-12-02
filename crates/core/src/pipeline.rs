@@ -50,6 +50,14 @@ fn replacements(dict: &[DictionaryEntry]) -> Vec<Replacement> {
         .collect()
 }
 
+/// The text "Insert raw text" puts in: the transcript as recognised, with
+/// the dictionary's corrections of misheard words (they fix recognition, not
+/// wording), but without snippets, filler removal, spoken commands or the
+/// language model.
+pub fn raw_with_dictionary(raw: &str, dict: &[DictionaryEntry]) -> String {
+    text::apply_replacements(raw.trim(), &replacements(dict))
+}
+
 fn finish_style(text: String, style: Style, category: Category) -> String {
     // Chat styles end without a full stop, as people type in messengers.
     let drop_final_stop = matches!(style, Style::VeryCasual)
@@ -173,6 +181,14 @@ mod tests {
             created_at: Utc::now(),
             uses: 0,
         }]
+    }
+
+    #[test]
+    fn raw_text_keeps_wording_but_fixes_dictionary_spellings() {
+        assert_eq!(
+            raw_with_dictionary("  ähm Seigliff ist fertig, äh, meine Signatur ", &dict()),
+            "ähm Sayglyph ist fertig, äh, meine Signatur"
+        );
     }
 
     fn input<'a>(

@@ -108,12 +108,27 @@ pub enum Command {
     Stop,
     Cancel,
     PasteLast,
+    /// Insert the last dictation's raw transcript (no clean-up) at the
+    /// cursor, replacing the selection if there is one.
+    InsertRaw,
     ReloadSettings,
     ReloadModels,
     Shutdown,
 }
 
 pub type Callback = Arc<dyn Fn(Event) + Send + Sync>;
+
+/// The text would have gone to an app the organisation blocks.
+#[derive(Debug)]
+struct AppBlocked;
+
+impl std::fmt::Display for AppBlocked {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("dictation is not allowed in this app")
+    }
+}
+
+impl std::error::Error for AppBlocked {}
 
 /// Shared state the UI reads directly.
 #[derive(Clone)]
@@ -301,6 +316,9 @@ struct Worker {
     llm: Llm,
     rec: Option<Recording>,
     last_text: Option<String>,
+    /// Raw transcript of the last dictation (not command mode), kept in
+    /// memory so it works with the history switched off.
+    last_raw: Option<String>,
 }
 
 impl Worker {
@@ -314,6 +332,7 @@ impl Worker {
             llm: Llm::default(),
             rec: None,
             last_text: None,
+            last_raw: None,
         }
     }
 
@@ -534,6 +553,7 @@ impl Worker {
                         .map(|h| h.final_text)
                 });
                 match last {
+                    Some(_) if self.target_blocked("paste_last") => {}
                     Some(t) => {
                         let t = insert::with_smart_space(&t);
                         if let Err(e) = insert::insert(&t, s.insert, s.restore_clipboard) {
@@ -552,6 +572,7 @@ impl Worker {
                     ),
                 }
             }
+            Command::InsertRaw => self.insert_raw(&s),
             Command::ReloadSettings | Command::ReloadModels => {
                 crate::hotkey::set_shortcut(s.trigger.clone());
                 if self.rec.is_none() {
@@ -560,6 +581,59 @@ impl Worker {
             }
             Command::Shutdown => {}
         }
+    }
+
+    fn insert_raw(&self, s: &Settings) {
+        let (stored, dictionary) = {
+            let guard = self.shared.store.lock().unwrap();
+            match guard.as_ref() {
+                Some(st) => (
+                    st.last_dictation().ok().flatten().map(|h| h.raw_text),
+                    st.dictionary().unwrap_or_default(),
+                ),
+                None => (None, Vec::new()),
+            }
+        };
+        let Some(raw) = self.last_raw.clone().or(stored) else {
+            self.notice(
+                NoticeLevel::Info,
+                "nothing_dictated",
+                "Nothing dictated yet.",
+            );
+            return;
+        };
+        if self.target_blocked("insert_raw") {
+            return;
+        }
+        let text = pipeline::raw_with_dictionary(&raw, &dictionary);
+        let inserted = match insert::insert(
+            &insert::with_smart_space(&text),
+            s.insert,
+            s.restore_clipboard,
+        ) {
+            Ok(()) => {
+                self.notice(
+                    NoticeLevel::Info,
+                    "raw_inserted",
+                    "Inserted the last dictation without clean-up. It replaces the selection, so select the cleaned text first to swap it.",
+                );
+                true
+            }
+            Err(e) => {
+                insert::copy_to_clipboard(&text);
+                self.notice_with(
+                    NoticeLevel::Warning,
+                    "copied_instead",
+                    format!("{e}. The text was copied to the clipboard."),
+                    Some(e.to_string()),
+                );
+                false
+            }
+        };
+        audit::log(
+            "raw_inserted",
+            json!({"words": text::word_count(&text), "inserted": inserted}),
+        );
     }
 
     fn tick(&mut self) {
@@ -602,6 +676,12 @@ impl Worker {
         }
         let s = self.settings();
         let app = context::frontmost_app();
+        if self.refuse_blocked_app(&app, "start") {
+            if s.sounds {
+                sounds::play(Cue::Error);
+            }
+            return;
+        }
         if self.options.audio_override.is_none()
             && let Err(e) = self.recorder.start(s.input_device.as_deref())
         {
@@ -629,6 +709,44 @@ impl Worker {
         self.phase(Phase::Recording { mode, hands_free });
     }
 
+    /// The organisation's `BlockedApps`: tells the user and writes an audit
+    /// entry (app id and stage, never text) when `app` is one of them.
+    fn refuse_blocked_app(&self, app: &AppInfo, stage: &str) -> bool {
+        if !self.shared.policy.app_blocked(app.bundle_id.as_deref()) {
+            return false;
+        }
+        let label = app
+            .name
+            .clone()
+            .or_else(|| app.bundle_id.clone())
+            .unwrap_or_else(|| "this app".into());
+        self.notice_with(
+            NoticeLevel::Warning,
+            "app_blocked",
+            format!("Your organisation does not allow dictation in {label}."),
+            Some(label),
+        );
+        audit::log(
+            "dictation_blocked",
+            json!({"app": app.bundle_id, "stage": stage}),
+        );
+        true
+    }
+
+    /// Checks the app that would receive text right before inserting.
+    fn target_blocked(&self, stage: &str) -> bool {
+        if self
+            .shared
+            .policy
+            .blocked_apps
+            .as_ref()
+            .is_none_or(Vec::is_empty)
+        {
+            return false;
+        }
+        self.refuse_blocked_app(&context::frontmost_app(), stage)
+    }
+
     fn cancel(&mut self, audible: bool) {
         self.recorder.cancel();
         self.rec = None;
@@ -653,9 +771,18 @@ impl Worker {
         match result {
             Ok(Some(done)) => {
                 self.last_text = Some(done.text.clone());
+                if done.mode == Mode::Dictate {
+                    self.last_raw = Some(done.raw.clone());
+                }
                 (self.cb)(Event::Done(done));
             }
             Ok(None) => self.notice(NoticeLevel::Info, "nothing_heard", "Nothing was heard."),
+            // Already reported and audited; the text is dropped.
+            Err(e) if e.is::<AppBlocked>() => {
+                if s.sounds {
+                    sounds::play(Cue::Error);
+                }
+            }
             Err(e) => {
                 if s.sounds {
                     sounds::play(Cue::Error);
@@ -756,6 +883,11 @@ impl Worker {
             Mode::Dictate => insert::with_smart_space(&final_text),
             Mode::Command => final_text.as_str().into(),
         };
+        // The user may have switched to a blocked app while speaking or
+        // while the text was prepared: drop the text, do not even copy it.
+        if self.target_blocked("insert") {
+            return Err(AppBlocked.into());
+        }
         let inserted = match insert::insert(&to_insert, s.insert, s.restore_clipboard) {
             Ok(()) => true,
             Err(e) => {

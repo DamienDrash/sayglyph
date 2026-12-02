@@ -242,6 +242,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
     return null;
   },
   paste_last: () => null,
+  insert_raw: () => null,
   copy_text: () => null,
   clean_text: async (a) => {
     await sleep(450);

@@ -31,12 +31,13 @@ use notch::{OVERLAY_H, OVERLAY_W};
 /// Notices the recording indicator shows (coral) and announces: the ones
 /// about the dictation that was just tried. Keep in step with
 /// `INDICATOR_NOTICES` in app/src/lib/notch/states.ts.
-const INDICATOR_NOTICES: [&str; 5] = [
+const INDICATOR_NOTICES: [&str; 6] = [
     "nothing_heard",
     "dictation_failed",
     "microphone",
     "not_ready",
     "still_loading",
+    "app_blocked",
 ];
 
 /// How long the indicator stays after the dictation ended: the pill shows
@@ -141,6 +142,7 @@ pub fn run() {
             commands::toggle_dictation,
             commands::cancel_dictation,
             commands::paste_last,
+            commands::insert_raw,
             commands::copy_text,
             commands::clean_text,
             commands::transcribe_file,
@@ -505,6 +507,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", t("tray.status"), false, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "toggle", t("tray.startHandsFree"), true, None::<&str>)?;
     let paste = MenuItem::with_id(app, "paste_last", t("tray.pasteLast"), true, None::<&str>)?;
+    let raw = MenuItem::with_id(app, "insert_raw", t("tray.insertRaw"), true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", t("tray.open"), true, None::<&str>)?;
     let history = MenuItem::with_id(app, "history", t("tray.history"), true, None::<&str>)?;
     let settings = MenuItem::with_id(
@@ -522,6 +525,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &toggle,
             &paste,
+            &raw,
             &PredefinedMenuItem::separator(app)?,
             &open,
             &history,
@@ -550,6 +554,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
                 },
             ),
             "paste_last" => send(app, Command::PasteLast),
+            "insert_raw" => send(app, Command::InsertRaw),
             "open" => navigate(app, "home"),
             "history" => navigate(app, "history"),
             "settings" => navigate(app, "settings"),
@@ -566,6 +571,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         status,
         toggle,
         paste,
+        raw,
         open,
         history,
         settings,
@@ -578,6 +584,7 @@ struct TrayItems {
     status: MenuItem<tauri::Wry>,
     toggle: MenuItem<tauri::Wry>,
     paste: MenuItem<tauri::Wry>,
+    raw: MenuItem<tauri::Wry>,
     open: MenuItem<tauri::Wry>,
     history: MenuItem<tauri::Wry>,
     settings: MenuItem<tauri::Wry>,
@@ -601,6 +608,7 @@ pub(crate) fn update_tray(app: &AppHandle) {
     });
     // The language may have changed since the menu was built.
     let _ = items.paste.set_text(t("tray.pasteLast"));
+    let _ = items.raw.set_text(t("tray.insertRaw"));
     let _ = items.open.set_text(t("tray.open"));
     let _ = items.history.set_text(t("tray.history"));
     let _ = items.settings.set_text(t("tray.settings"));

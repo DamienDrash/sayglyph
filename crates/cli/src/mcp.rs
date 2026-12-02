@@ -167,6 +167,12 @@ impl Server {
                 ),
                 true,
             ));
+            t.push(tool(
+                "get_last_raw_text",
+                "The person's last dictation as recognised, before clean-up (with their dictionary spellings), next to the cleaned text. Returns text only; it never pastes.",
+                obj(json!({}), &[]),
+                true,
+            ));
         }
         if !self.read_only {
             t.extend([
@@ -224,6 +230,18 @@ impl Server {
                 Ok(json!({"entries": rows.iter().map(|h| json!({
                     "id": h.id, "at": h.created_at, "app": h.app_name, "mode": h.mode, "text": h.final_text, "words": h.words
                 })).collect::<Vec<_>>()}))
+            }
+            "get_last_raw_text" => {
+                let store = self.store()?;
+                let Some(h) = store.last_dictation().map_err(e)? else {
+                    return Ok(json!({"entry": null}));
+                };
+                let dict = store.dictionary().map_err(e)?;
+                Ok(json!({"entry": {
+                    "id": h.id, "at": h.created_at, "app": h.app_name,
+                    "raw": pipeline::raw_with_dictionary(&h.raw_text, &dict),
+                    "text": h.final_text,
+                }}))
             }
             "clean_text" => {
                 let text = str_arg(args, "text")?;
@@ -421,6 +439,55 @@ mod tests {
             "no microphone tools"
         );
         assert_eq!(rpc(&mut s, 3, "nope", json!({}))["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn last_raw_text_skips_commands_and_never_pastes() {
+        let store = Store::open_in_memory().unwrap();
+        store.add_dictionary("Sayglyph", Some("Seigliff")).unwrap();
+        let entry = |mode: &str, raw: &str, text: &str| sayglyph_core::store::HistoryEntry {
+            created_at: chrono::Utc::now(),
+            mode: mode.into(),
+            category: "other".into(),
+            style: "formal".into(),
+            raw_text: raw.into(),
+            final_text: text.into(),
+            ..Default::default()
+        };
+        let mut s = Server::with_store(store, true);
+        let empty = rpc(
+            &mut s,
+            1,
+            "tools/call",
+            json!({"name": "get_last_raw_text", "arguments": {}}),
+        );
+        assert!(
+            empty["result"]["structuredContent"]["entry"].is_null(),
+            "{empty}"
+        );
+        s.store
+            .as_ref()
+            .unwrap()
+            .add_history(&entry(
+                "dictate",
+                "ähm Seigliff ist fertig",
+                "Sayglyph ist fertig.",
+            ))
+            .unwrap();
+        s.store
+            .as_ref()
+            .unwrap()
+            .add_history(&entry("command", "make it shorter", "Fertig."))
+            .unwrap();
+        let r = rpc(
+            &mut s,
+            2,
+            "tools/call",
+            json!({"name": "get_last_raw_text", "arguments": {}}),
+        );
+        let e = &r["result"]["structuredContent"]["entry"];
+        assert_eq!(e["raw"], "ähm Sayglyph ist fertig", "{r}");
+        assert_eq!(e["text"], "Sayglyph ist fertig.");
     }
 
     #[test]

@@ -92,6 +92,13 @@
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
+    <policy name="BlockedApps" class="Both" displayName="$(string.BlockedApps)" explainText="$(string.BlockedApps_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.BlockedApps)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <list id="BlockedApps" key="Software\Policies\Sayglyph\BlockedApps" valuePrefix="" />
+      </elements>
+    </policy>
     <policy name="Organization" class="Both" displayName="$(string.Organization)" explainText="$(string.Organization_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.Organization)">
       <parentCategory ref="Sayglyph" />
       <supportedOn ref="SUPPORTED_Sayglyph" />

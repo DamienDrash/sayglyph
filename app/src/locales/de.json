@@ -63,6 +63,7 @@
     },
     "ofAverage": "vom Schnitt",
     "pasteLast": "Letztes Diktat einfügen",
+    "insertRaw": "Ohne Glättung einfügen",
     "localOnly": "Alles bleibt auf diesem Mac. Kein Konto, keine Cloud."
   },
   "phase": {
@@ -811,6 +812,7 @@
     "startHandsFree": "Freihändig diktieren",
     "stop": "Diktat beenden",
     "pasteLast": "Letztes Diktat einfügen",
+    "insertRaw": "Letztes Diktat ohne Glättung einfügen",
     "open": "Sayglyph öffnen",
     "history": "Verlauf",
     "settings": "Einstellungen …",
@@ -825,6 +827,7 @@
     "key_listener": "Sayglyph kann nicht auf dein Tastenkürzel achten: {detail}",
     "paste_failed": "Einfügen ging nicht: {detail}",
     "nothing_dictated": "Noch nichts diktiert.",
+    "raw_inserted": "Letztes Diktat ohne Glättung eingefügt. Es ersetzt die Auswahl – markiere vorher den geglätteten Text, um ihn auszutauschen.",
     "max_length": "Maximale Aufnahmelänge erreicht.",
     "not_ready": "Sayglyph ist noch nicht bereit: {detail}",
     "still_loading": "Das Spracherkennungsmodell lädt noch – versuch es gleich noch einmal.",
@@ -832,7 +835,8 @@
     "nothing_heard": "Es war nichts zu hören.",
     "dictation_failed": "Das Diktat ist fehlgeschlagen: {detail}",
     "copied_instead": "Der Text ließ sich nicht einfügen und liegt jetzt in der Zwischenablage. Füge ihn mit ⌘V ein.",
-    "cleanup_unavailable": "Das Glättungsmodell startet nicht; bis dahin glätten nur die Regeln. ({detail})"
+    "cleanup_unavailable": "Das Glättungsmodell startet nicht; bis dahin glätten nur die Regeln. ({detail})",
+    "app_blocked": "Deine Organisation erlaubt kein Diktieren in {detail}."
   },
   "pc": {
     "nav": {

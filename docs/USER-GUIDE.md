@@ -44,6 +44,7 @@ Sayglyph lives in the menu bar. The window can be closed; dictation keeps workin
 | Hold Fn and press another key (such as Fn+F5) | the recording is cancelled; the key does what it always does |
 | Tap Fn shorter than 0.3 s | nothing – accidental presses are ignored |
 | Menu bar → **Paste last** | inserts the last dictation again |
+| Menu bar → **Insert last dictation without clean-up** (also on Home) | inserts what you said as it was recognised: no clean-up and no snippets, only your dictionary spellings. It replaces the selection, so select the cleaned text first to swap it, or undo the insertion (⌘Z) and then choose it. `sayglyph history raw` prints the same text |
 
 Fn is the default. Everything here works the same with the shortcut you choose (next section).
 

@@ -420,6 +420,12 @@ pub fn paste_last(state: State<AppState>) {
     state.engine.send(Command::PasteLast);
 }
 
+/// Inserts the last dictation without clean-up (replaces the selection).
+#[tauri::command]
+pub fn insert_raw(state: State<AppState>) {
+    state.engine.send(Command::InsertRaw);
+}
+
 #[tauri::command]
 pub fn copy_text(text: String) {
     sayglyph_core::insert::copy_to_clipboard(&text);

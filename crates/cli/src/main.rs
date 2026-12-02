@@ -136,6 +136,11 @@ enum HistoryCmd {
     },
     /// Print the whole history as JSON.
     Export,
+    /// Print a dictation as recognised, before clean-up (with dictionary spellings).
+    Raw {
+        /// Entry id from `history list`; default: the last dictation.
+        id: Option<i64>,
+    },
     /// Delete one entry.
     Delete {
         /// Entry id from `history list`.
@@ -400,6 +405,12 @@ fn main() -> Result<()> {
                 println!("No organisation policy installed.");
             } else {
                 println!("{}", serde_json::to_string_pretty(&p)?);
+                if let Some(apps) = p.blocked_apps.as_ref().filter(|a| !a.is_empty()) {
+                    println!(
+                        "# dictation refused in: {} (and in apps Sayglyph cannot identify)",
+                        apps.join(", ")
+                    );
+                }
             }
             Ok(())
         }
@@ -603,6 +614,21 @@ fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
             Ok(())
         }
         HistoryCmd::Export => print_json(&store.history(None, u32::MAX, 0)?),
+        HistoryCmd::Raw { id } => {
+            let entry = match id {
+                Some(id) => store.history_entry(id)?,
+                None => store.last_dictation()?,
+            };
+            let Some(h) = entry else {
+                bail!("no dictation in the history");
+            };
+            let raw = pipeline::raw_with_dictionary(&h.raw_text, &store.dictionary()?);
+            if json_out {
+                return print_json(&json!({"id": h.id, "raw": raw, "text": h.final_text}));
+            }
+            println!("{raw}");
+            Ok(())
+        }
         HistoryCmd::Delete { id } => {
             if !store.delete_history(id)? {
                 bail!("no history entry {id}");

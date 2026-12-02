@@ -5,9 +5,9 @@
 //! `/Library/Managed Preferences/<user>/dev.sayglyph.app.plist` (user). The
 //! user's settings are overlaid with the policy; locked keys are shown as
 //! "managed by your organisation" and cannot be changed in the app.
-//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests; on
-//! Windows and Linux only in debug builds, so a user cannot step around the
-//! organisation's policy by setting it).
+//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file. It is
+//! honoured only by debug builds (tests) on every platform, so a user cannot
+//! step around the organisation's policy by setting it.
 //!
 //! Windows: the registry key `Software\Policies\Sayglyph`, written by Group
 //! Policy or Intune (ADMX template in `packaging/windows/`). Values under
@@ -51,6 +51,11 @@ pub struct Policy {
     pub audit_log: Option<bool>,
     /// Organisation name shown in the app.
     pub organization: Option<String>,
+    /// Apps in which dictation is refused: macOS bundle ids
+    /// (`com.apple.Terminal`), Windows executables (`notepad.exe`) and
+    /// Linux window classes (`WM_CLASS`, e.g. `org.gnome.terminal`). Exact
+    /// match, case-insensitive; `.exe` may be left out.
+    pub blocked_apps: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -91,6 +96,20 @@ impl Policy {
 
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// Whether dictation is refused in the app with this identifier (bundle
+    /// id, exe name or window class). With a block list in force, an app that
+    /// cannot be identified (Wayland, a failed lookup) is refused as well:
+    /// Sayglyph cannot tell that it is not one of the blocked apps.
+    pub fn app_blocked(&self, app_id: Option<&str>) -> bool {
+        let Some(list) = self.blocked_apps.as_ref().filter(|l| !l.is_empty()) else {
+            return false;
+        };
+        let Some(id) = app_id.map(normalize_app_id).filter(|i| !i.is_empty()) else {
+            return true;
+        };
+        list.iter().any(|b| normalize_app_id(b) == id)
     }
 
     pub fn model_allowed(&self, id: &str) -> bool {
@@ -163,10 +182,17 @@ impl Policy {
     }
 }
 
-/// `SAYGLYPH_POLICY_FILE`: always on macOS (as before), on Windows and
-/// Linux only in debug builds (tests).
+/// Lower case, trimmed, without a trailing `.exe`.
+fn normalize_app_id(id: &str) -> String {
+    let id = id.trim().to_lowercase();
+    id.strip_suffix(".exe").map(str::to_string).unwrap_or(id)
+}
+
+/// `SAYGLYPH_POLICY_FILE`: only in debug builds (tests), on every platform.
+/// A release build ignores it, so a user cannot replace the organisation's
+/// policy with a file of their own.
 fn env_override() -> Option<PathBuf> {
-    if !cfg!(target_os = "macos") && !cfg!(debug_assertions) {
+    if !cfg!(debug_assertions) {
         return None;
     }
     std::env::var_os("SAYGLYPH_POLICY_FILE")
@@ -339,6 +365,7 @@ mod registry {
             context_from_selection: boolean("ContextFromSelection"),
             audit_log: boolean("AuditLog"),
             organization: string("Organization"),
+            blocked_apps: list("BlockedApps"),
         }
     }
 }
@@ -400,6 +427,49 @@ mod tests {
         assert!(!trusted_owner_and_mode(0, 0o100664));
         assert!(!trusted_owner_and_mode(0, 0o100666));
         assert!(!trusted_owner_and_mode(0, 0o40777));
+    }
+
+    #[test]
+    fn blocked_apps_match_ids_of_every_platform() {
+        let p: Policy = serde_json::from_str(
+            r#"{"BlockedApps":["com.apple.Terminal","Notepad.exe","keepassxc","org.gnome.Terminal"]}"#,
+        )
+        .unwrap();
+        assert!(p.app_blocked(Some("com.apple.terminal")));
+        assert!(p.app_blocked(Some("notepad.exe")));
+        assert!(p.app_blocked(Some("KeePassXC.exe")));
+        assert!(p.app_blocked(Some("org.gnome.terminal")));
+        assert!(!p.app_blocked(Some("com.apple.Terminal2")));
+        assert!(!p.app_blocked(Some("com.apple.mail")));
+        // An app that cannot be identified is refused while a list is set.
+        assert!(p.app_blocked(None));
+        assert!(p.app_blocked(Some("  ")));
+        // No list, or an empty one: nothing is blocked.
+        assert!(!Policy::default().app_blocked(None));
+        let empty = Policy {
+            blocked_apps: Some(vec![]),
+            ..Policy::default()
+        };
+        assert!(!empty.app_blocked(Some("notepad.exe")) && !empty.app_blocked(None));
+    }
+
+    #[test]
+    fn blocked_apps_from_plist() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.plist");
+        std::fs::write(
+            &path,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>BlockedApps</key><array><string>com.apple.Terminal</string></array>
+</dict></plist>"#,
+        )
+        .unwrap();
+        let p = Policy::from_file(&path).unwrap();
+        assert_eq!(p.blocked_apps, Some(vec!["com.apple.Terminal".to_string()]));
+        assert!(!p.is_empty());
+        // Blocking apps fixes no setting.
+        assert!(p.apply(Settings::default()).locked.is_empty());
     }
 
     #[test]
