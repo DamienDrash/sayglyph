@@ -23,3 +23,9 @@ export const PLATFORM: Platform = detect();
 
 /** Windows or Linux: no fn key, Ctrl+V, tray instead of menu bar. */
 export const IS_PC = PLATFORM !== "macos";
+
+/** The modifier of the app's own shortcuts as shown on key caps: "⌘" or "Ctrl+". */
+export const MOD = IS_PC ? "Ctrl+" : "⌘";
+
+/** The same modifier for `aria-keyshortcuts` ("Meta+1", "Control+1"). */
+export const ARIA_MOD = IS_PC ? "Control" : "Meta";

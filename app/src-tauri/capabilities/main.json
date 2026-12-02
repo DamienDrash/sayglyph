@@ -8,6 +8,7 @@
   "local": true,
   "permissions": [
     "core:default",
+    "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",
@@ -55,6 +56,7 @@
     "allow-show-main",
     "allow-shortcut-presets",
     "allow-record-shortcut",
+    "allow-cancel-record-shortcut",
     "allow-update-status",
     "allow-check-update",
     "allow-install-update"

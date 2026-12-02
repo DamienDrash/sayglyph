@@ -74,6 +74,8 @@ class AppState {
   /** Section of the settings screen to scroll to after navigation. */
   anchor = $state<string | null>(null);
   private nextToast = 1;
+  private toastTimers = new Map<number, { left: number; since: number; handle: ReturnType<typeof setTimeout> | undefined }>();
+  private toastsHeld = false;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private edits = 0;
 
@@ -132,11 +134,35 @@ class AppState {
     const id = this.nextToast++;
     this.toasts = [...this.toasts.slice(-3), { id, text, kind }];
     // Long enough to read a warning or an error; info goes sooner.
-    setTimeout(() => this.dismiss(id), kind === "error" ? 10000 : kind === "warning" ? 8000 : 4500);
+    const ms = kind === "error" ? 10000 : kind === "warning" ? 8000 : 4500;
+    const timer = { left: ms, since: Date.now(), handle: undefined as ReturnType<typeof setTimeout> | undefined };
+    this.toastTimers.set(id, timer);
+    if (!this.toastsHeld) timer.handle = setTimeout(() => this.dismiss(id), ms);
   }
 
   dismiss(id: number) {
+    clearTimeout(this.toastTimers.get(id)?.handle);
+    this.toastTimers.delete(id);
     this.toasts = this.toasts.filter((x) => x.id !== id);
+  }
+
+  /**
+   * Stop the toasts from going while the pointer is over them or the focus is
+   * in them (WCAG 2.2.1: enough time to read; the dismiss button stays reachable).
+   */
+  holdToasts(hold: boolean) {
+    if (hold === this.toastsHeld) return;
+    this.toastsHeld = hold;
+    for (const [id, tm] of this.toastTimers) {
+      if (hold) {
+        clearTimeout(tm.handle);
+        tm.handle = undefined;
+        tm.left -= Date.now() - tm.since;
+      } else {
+        tm.since = Date.now();
+        tm.handle = setTimeout(() => this.dismiss(id), Math.max(2000, tm.left));
+      }
+    }
   }
 
   error(e: unknown) {

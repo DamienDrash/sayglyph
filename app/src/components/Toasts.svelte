@@ -5,8 +5,26 @@
 </script>
 
 <!-- Glass pills bottom right (DESIGN-LANGUAGE §10): info with a green tick,
-     warnings and errors with a dot and a word. -->
-<div class="toasts" role="status" aria-live="polite">
+     warnings and errors with a dot and a word. Screen readers get the texts
+     from two live regions that are always present: info politely, warnings
+     and errors at once (role="alert"). The pills stay while hovered or
+     focused. -->
+<div class="sr-only" role="status">
+  {#each app.toasts.filter((x) => x.kind === "info") as toast (toast.id)}<p>{toast.text}</p>{/each}
+</div>
+<div class="sr-only" role="alert">
+  {#each app.toasts.filter((x) => x.kind !== "info") as toast (toast.id)}<p>{toast.kind === "error" ? t("toast.error") : t("toast.warning")} {toast.text}</p>{/each}
+</div>
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+  class="toasts"
+  onmouseenter={() => app.holdToasts(true)}
+  onmouseleave={() => app.holdToasts(false)}
+  onfocusin={() => app.holdToasts(true)}
+  onfocusout={(e) => {
+    if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) app.holdToasts(false);
+  }}
+>
   {#each app.toasts as toast (toast.id)}
     <div class="toast pop" class:error={toast.kind === "error"}>
       {#if toast.kind === "info"}
@@ -14,10 +32,10 @@
       {:else}
         <span class="dot" class:err={toast.kind === "error"} class:warn={toast.kind === "warning"} aria-hidden="true"></span>
       {/if}
-      <span class="text">
+      <span class="text" aria-hidden="true">
         {#if toast.kind === "error"}<strong>{t("toast.error")}</strong>{" "}{:else if toast.kind === "warning"}<strong>{t("toast.warning")}</strong>{" "}{/if}{toast.text}
       </span>
-      <button class="x" type="button" aria-label={t("toast.dismiss")} onclick={() => app.dismiss(toast.id)}><X size={14} aria-hidden="true" /></button>
+      <button class="x" type="button" aria-label={t("toast.dismissText", { text: toast.text })} onclick={() => app.dismiss(toast.id)}><X size={14} aria-hidden="true" /></button>
     </div>
   {/each}
 </div>

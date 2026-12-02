@@ -7,6 +7,7 @@
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import { api } from "./lib/api";
+  import { PLATFORM } from "./lib/platform";
   import { t } from "./lib/i18n.svelte";
   import { noticeText, useView } from "./lib/keys";
   import NotchPill from "./lib/notch/NotchPill.svelte";
@@ -71,6 +72,11 @@
     }
   });
 
+  // Linux (best effort, see docs/ACCESSIBILITY.md): what the screen reader should read – results only, never
+  // "listening" (speech while the microphone is open would be dictated).
+  // macOS and Windows announce from Rust (VoiceOver, UI Automation).
+  const announcement = $derived(PLATFORM === "linux" && (shown === "done" || shown === "error") ? label : "");
+
   onMount(() => {
     // The overlay may not call commands in the app (Rust sends the settings
     // with every show); the preview's mock answers this.
@@ -126,7 +132,13 @@
   });
 </script>
 
-<NotchPill bind:this={pill} current={shown} {label} words={done?.words ?? 0} {geometry} {frozenAt} {previous} {simulate} />
+<main>
+  <h1 class="sr-only">Sayglyph</h1>
+  <!-- Inserted fresh per result: WebKitGTK exposes role="alert" as an AT-SPI
+       notification, which Orca reads also from a window without focus. -->
+  {#key announcement}{#if announcement}<p class="sr-only" role="alert">{announcement}</p>{/if}{/key}
+  <NotchPill bind:this={pill} current={shown} {label} words={done?.words ?? 0} {geometry} {frozenAt} {previous} {simulate} />
+</main>
 
 <style>
   :global(html.overlay-doc),

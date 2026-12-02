@@ -7,7 +7,8 @@
 </script>
 
 {#if app.rail.length}
-  <div class="bar" role="toolbar" aria-label={t("nav.railLabel")}>
+  <!-- A landmark of its own (not a toolbar: the buttons are plain tab stops). -->
+  <aside class="bar" aria-label={t("nav.railLabel")}>
     {#each app.rail as a (a.id)}
       {@const Icon = a.icon}
       <button class="ibtn" class:primary={a.primary} type="button" aria-label={a.label} disabled={a.disabled} onclick={a.run}>
@@ -15,7 +16,7 @@
         <span class="tip" aria-hidden="true">{a.label}</span>
       </button>
     {/each}
-  </div>
+  </aside>
 {/if}
 
 <style>

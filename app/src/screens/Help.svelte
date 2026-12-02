@@ -3,6 +3,7 @@
   import PageHeader from "../components/PageHeader.svelte";
   import { app } from "../lib/app.svelte";
   import { t } from "../lib/i18n.svelte";
+  import { MOD } from "../lib/platform";
 
   const sc = $derived(app.view?.shortcut);
   const TROUBLE = ["noText", "nothingHeard", "wrongWords", "noPaste", "password", "emoji"] as const;
@@ -26,9 +27,13 @@
       <tr><th scope="row">{#if sc}<Keys caps={sc.caps} twice />{#if sc.space_hands_free} · <Keys caps={[...sc.caps, "space"]} />{/if}{/if}</th><td>{t("help.k.handsFree")}</td></tr>
       <tr><th scope="row">{#if sc}<Keys caps={sc.command_caps} />{/if}</th><td>{t("help.k.command")}</td></tr>
       <tr><th scope="row"><kbd class="key">esc</kbd></th><td>{t("help.k.cancel")}</td></tr>
-      <tr><th scope="row"><kbd class="key">⌘1</kbd> – <kbd class="key">⌘8</kbd></th><td>{t("help.k.screens")}</td></tr>
-      <tr><th scope="row"><kbd class="key">⌘K</kbd></th><td>{t("help.k.search")}</td></tr>
-      <tr><th scope="row"><kbd class="key">⌘B</kbd></th><td>{t("help.k.sidebar")}</td></tr>
+      <tr><th scope="row"><span class="keys" dir="ltr"><kbd class="key">{MOD}1</kbd> – <kbd class="key">{MOD}8</kbd></span></th><td>{t("help.k.screens")}</td></tr>
+      <tr><th scope="row"><kbd class="key" dir="ltr">{MOD}K</kbd></th><td>{t("help.k.search")}</td></tr>
+      <tr><th scope="row"><kbd class="key" dir="ltr">{MOD}B</kbd></th><td>{t("help.k.sidebar")}</td></tr>
+      <tr><th scope="row"><span class="keys" dir="ltr"><kbd class="key">tab</kbd> · <kbd class="key">⇧</kbd>+<kbd class="key">tab</kbd></span></th><td>{t("help.k.tab")}</td></tr>
+      <tr><th scope="row"><span class="keys" dir="ltr"><kbd class="key">↑</kbd><kbd class="key">↓</kbd><kbd class="key">←</kbd><kbd class="key">→</kbd></span></th><td>{t("help.k.arrows")}</td></tr>
+      <tr><th scope="row"><kbd class="key">esc</kbd></th><td>{t("help.k.dialogs")}</td></tr>
+      <tr><th scope="row"><span class="keys" dir="ltr"><kbd class="key">{MOD}+</kbd> <kbd class="key">{MOD}−</kbd> <kbd class="key">{MOD}0</kbd></span></th><td>{t("help.k.zoom")}</td></tr>
     </tbody>
   </table>
   <p class="small muted">{t("help.otherKey")}</p>
@@ -43,6 +48,15 @@
     </section>
   {/each}
 </div>
+
+<section class="card" aria-labelledby="hp-a11y">
+  <h2 id="hp-a11y">{t("help.a11yTitle")}</h2>
+  <ul class="plain">
+    <li>{t("help.a11y1")}</li>
+    <li>{t("help.a11y2")}</li>
+    <li>{t("help.a11y3")}</li>
+  </ul>
+</section>
 
 <section class="card" aria-labelledby="hp-privacy">
   <h2 id="hp-privacy">{t("help.privacyTitle")}</h2>
@@ -115,7 +129,9 @@
     border-radius: var(--r-m);
     padding: 10px 14px;
     margin: 0 0 10px;
-    overflow-x: auto;
+    /* Wraps instead of scrolling: no hidden part at 200 % zoom. */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .trouble {
     margin: 0 0 16px;

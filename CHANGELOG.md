@@ -15,8 +15,13 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Signed automatic updates for the macOS app, the Windows installer and the Linux AppImage. Sayglyph looks for a new version at most once a day (and on *Check for updates* in the menu bar menu or Settings → Updates), shows the release notes, and installs only after you confirm. Every update is signed; the signature binds the version, and an older version is never installed. The check sends no identifier and can be switched off ([Privacy](docs/PRIVACY.md#update-check)).
 - Policy key `UpdatesEnabled` (managed preferences, Group Policy, `/etc/sayglyph/policy.json`): `false` stops every update request, `true` keeps the daily check on ([Deploying](docs/enterprise/DEPLOYMENT.md#updates)).
 - [Releasing](docs/RELEASING.md): release procedure, updater key set-up, rotation and leak handling; `scripts/release-macos.sh` builds, notarizes and adds macOS to the draft release.
+- Accessibility ([conformance statement](docs/ACCESSIBILITY.md)): segmented controls and the sidebar work with the arrow keys, Home and End; the shortcut recorder has a *Cancel recording* button, keeps the focus and says what it waits for (Esc still cancels); toasts are announced (errors at once) and stay while hovered or focused; ⌘/Ctrl with + − 0 zoom the window, and at 200 % nothing scrolls sideways; Help lists every keyboard shortcut with the platform's modifier and has a section on screen readers.
+- Windows: results of a dictation ("Inserted", "Copied to clipboard", "Nothing heard", errors) are announced to Narrator and NVDA through UI Automation; Linux: through a live region in the indicator (best effort). The tray icon's tooltip names the current state.
+- `npm run a11y` checks every screen and state with axe-core, the keyboard, 200 % zoom and the contrast of the colour tokens, light and dark, left to right and right to left; it runs in CI. A scripted [VoiceOver test plan](docs/research/2026-12-02-voiceover-test-plan.md) for the release.
 
 ### Changed
+- Better contrast: darker accent text in light mode, text fields and selects with a visible edge (3:1), key caps in search fields.
+- The engine status in the sidebar is no longer read out while it changes, so a screen reader never speaks while the microphone is open.
 - The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.
 
 ### Changed

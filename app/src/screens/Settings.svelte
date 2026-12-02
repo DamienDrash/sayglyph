@@ -1,5 +1,6 @@
 <script lang="ts">
   import { liquidSelect } from "../lib/liquid";
+  import { radioGroup } from "../lib/radios";
   import { listen } from "@tauri-apps/api/event";
   import { onMount, tick } from "svelte";
   import Keys from "../components/Keys.svelte";
@@ -55,13 +56,25 @@
     if (p) useShortcut(p);
   }
 
+  // Recording: the next key combination pressed anywhere becomes the
+  // shortcut (the backend listens, not this window). Esc cancels, so does the
+  // button for pointer users; a key press on the button would be recorded.
+  // The button keeps the focus and its state is announced.
+  let recordNote = $state("");
   async function recordShortcut() {
+    if (recording) {
+      await attempt(() => api.cancelRecordShortcut());
+      return;
+    }
     recording = true;
     shortcutError = "";
+    recordNote = "";
     try {
       const v = await api.recordShortcut();
       if (v) useShortcut(v);
+      recordNote = v ? "" : t("shortcut.cancelled");
     } catch (e) {
+      recordNote = "";
       app.error(e);
     } finally {
       recording = false;
@@ -101,6 +114,8 @@
   });
 
   // ---------------------------------------------------------------- updates
+  // While busy the buttons are aria-disabled, not disabled: the focus stays
+  // on them (a disabled button drops it) and the status line is announced.
   let upd = $state<UpdateView | null>(null);
   const updBusy = $derived(["checking", "downloading", "installing"].includes(upd?.status.state ?? ""));
   const updText = $derived.by(() => {
@@ -206,6 +221,7 @@
       {#if sc?.swallows_key && !sc.can_swallow}<p class="rdesc hint warn">{t("shortcut.swallowHint")}</p>{/if}
       {#if sc && !sc.space_hands_free}<p class="rdesc hint">{t("shortcut.noSpaceHint")}</p>{/if}
       {#if shortcutError}<p class="rdesc err" role="alert">{shortcutError}</p>{/if}
+      <p class="rdesc rec-note" class:sr-only={!recording} id="rec-note" role="status">{recording ? t("shortcut.recording") : recordNote}</p>
       <p class="rdesc small muted">{t("shortcut.rules")}</p>
     </div>
     <div class="rctl">
@@ -217,8 +233,8 @@
         </optgroup>
         {#if presetValue === "custom" && sc}<option value="custom">{t("shortcut.own")}: {keysText(sc.caps)}</option>{/if}
       </select>
-      <button type="button" disabled={L("trigger") || recording} aria-label={t("shortcut.recordAria")} onclick={recordShortcut}>
-        {#if recording}<span class="spin" aria-hidden="true"></span> {t("shortcut.recording")}{:else}<Keyboard size={16} aria-hidden="true" />{t("shortcut.record")}{/if}
+      <button type="button" disabled={L("trigger")} aria-describedby="rec-note" aria-pressed={recording} onclick={recordShortcut}>
+        {#if recording}<span class="spin" aria-hidden="true"></span>{t("shortcut.cancelRecording")}{:else}<Keyboard size={16} aria-hidden="true" />{t("shortcut.record")}{/if}
       </button>
     </div>
   </div>
@@ -265,7 +281,7 @@
     <div class="rtext"><p class="rtitle" id="l-overlay">{t("settings.dictation.overlay")}</p><p class="rdesc">{t("settings.dictation.overlayText")}</p></div>
     <div class="rctl">
       {#if L("overlay")}<Locked />{/if}
-      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="l-overlay">
+      <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="l-overlay">
         {#each OVERLAYS as o (o)}
           <button type="button" role="radio" aria-checked={s.overlay === o} disabled={L("overlay")} onclick={() => app.patch({ overlay: o })}>{t(`overlayPos.${o}`)}</button>
         {/each}
@@ -277,7 +293,7 @@
     <div class="rtext"><p class="rtitle" id="l-insert">{t("settings.dictation.insert")}</p><p class="rdesc">{t(`settings.dictation.insertText.${s.insert}`)}</p></div>
     <div class="rctl">
       {#if L("insert")}<Locked />{/if}
-      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="l-insert">
+      <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="l-insert">
         {#each INSERTS as o (o)}
           <button type="button" role="radio" aria-checked={s.insert === o} disabled={L("insert")} onclick={() => app.patch({ insert: o })}>{t(`insert.${o}`)}</button>
         {/each}
@@ -420,9 +436,9 @@
     </div>
     <div class="rctl">
       {#if upd?.status.state === "available" || upd?.status.state === "downloading" || upd?.status.state === "installing"}
-        <button type="button" class="primary" disabled={updBusy || !!upd?.blocked} onclick={installUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.install")}</button>
+        <button type="button" class="primary" disabled={!!upd?.blocked} aria-disabled={updBusy} onclick={() => !updBusy && installUpdate()}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.install")}</button>
       {:else}
-        <button type="button" disabled={updBusy || !!upd?.blocked} onclick={checkUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.check")}</button>
+        <button type="button" disabled={!!upd?.blocked} aria-disabled={updBusy} onclick={() => !updBusy && checkUpdate()}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.check")}</button>
       {/if}
     </div>
   </div>
@@ -513,6 +529,10 @@
 <style>
   .shortcut .rdesc.err {
     color: var(--danger);
+    font-weight: 600;
+  }
+  .shortcut .rec-note {
+    color: var(--accent-ink);
     font-weight: 600;
   }
   .shortcut .rdesc.warn {
