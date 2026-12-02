@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="t d">
+<title id="t">Sayglyph cleans up what you say</title>
+<desc id="d">The raw transcript 'um so the cooper netties upgrade ships on tuesday no wednesday uh at nine' is cleaned up on the device: the fillers um and uh are removed, the self-correction keeps only Wednesday, the dictionary turns 'cooper netties' into Kubernetes, and punctuation is added: 'So the Kubernetes upgrade ships on Wednesday at nine.'</desc>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c0d10"/><stop offset="0.6" stop-color="#15161a"/><stop offset="1" stop-color="#1c1712"/></linearGradient>
+<radialGradient id="warm" cx="0.5" cy="0.1" r="0.6"><stop offset="0" stop-color="#ee7f2d" stop-opacity="0.14"/><stop offset="1" stop-color="#ee7f2d" stop-opacity="0"/></radialGradient>
+<linearGradient id="amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc48f"/><stop offset="1" stop-color="#ee7f2d"/></linearGradient>
+<linearGradient id="amberH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc48f"/><stop offset="1" stop-color="#ee7f2d"/></linearGradient>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.2" fill="#fff" fill-opacity="0.045"/></pattern>
+<filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.5"/></filter>
+<clipPath id="frame"><rect width="960" height="400" rx="22"/></clipPath>
+</defs>
+<style>
+text{font-family:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;}
+.m{font-family:ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;}
+@keyframes k1{0%{opacity:1}91.82%{opacity:1}96.36%{opacity:0}99.91%{opacity:0}100%{opacity:1}}
+@keyframes k2{0%{opacity:1}91.82%{opacity:1}96.36%{opacity:0}99.91%{opacity:0}100%{opacity:1}}
+@keyframes k3{0%{opacity:0}2.73%{opacity:0}4.55%{opacity:1}50%{opacity:1}54.55%{opacity:0.3}100%{opacity:0.3}}
+@keyframes k4{0%{transform:scaleX(0)}27.27%{transform:scaleX(0)}30.45%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k5{0%{opacity:0}4.27%{opacity:0}6.09%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k6{0%{opacity:0}5.82%{opacity:0}7.64%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k7{0%{opacity:0}7.36%{opacity:0}9.18%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k8{0%{transform:scaleX(0)}40%{transform:scaleX(0)}43.18%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k9{0%{opacity:0}8.91%{opacity:0}10.73%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k10{0%{transform:scaleX(0)}40%{transform:scaleX(0)}43.18%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k11{0%{opacity:0}10.45%{opacity:0}12.27%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k12{0%{opacity:0}12%{opacity:0}13.82%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k13{0%{opacity:0}13.55%{opacity:0}15.36%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k14{0%{opacity:0}15.09%{opacity:0}16.91%{opacity:1}50%{opacity:1}54.55%{opacity:0.3}100%{opacity:0.3}}
+@keyframes k15{0%{transform:scaleX(0)}33.64%{transform:scaleX(0)}36.82%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k16{0%{opacity:0}16.64%{opacity:0}18.45%{opacity:1}50%{opacity:1}54.55%{opacity:0.3}100%{opacity:0.3}}
+@keyframes k17{0%{transform:scaleX(0)}33.64%{transform:scaleX(0)}36.82%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k18{0%{opacity:0}18.18%{opacity:0}20%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k19{0%{transform:scaleX(0)}35.45%{transform:scaleX(0)}38.64%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k20{0%{opacity:0}19.73%{opacity:0}21.55%{opacity:1}50%{opacity:1}54.55%{opacity:0.3}100%{opacity:0.3}}
+@keyframes k21{0%{transform:scaleX(0)}27.27%{transform:scaleX(0)}30.45%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes k22{0%{opacity:0}21.27%{opacity:0}23.09%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k23{0%{opacity:0}22.82%{opacity:0}24.64%{opacity:1}50%{opacity:1}54.55%{opacity:0.45}100%{opacity:0.45}}
+@keyframes k24{0%{opacity:0}27.27%{opacity:0}30%{opacity:1}100%{opacity:1}}
+@keyframes k25{0%{opacity:0}27.27%{opacity:0}30%{opacity:1}100%{opacity:1}}
+@keyframes k26{0%{opacity:0}35.45%{opacity:0}38.18%{opacity:1}100%{opacity:1}}
+@keyframes k27{0%{opacity:0}40%{opacity:0}42.73%{opacity:1}100%{opacity:1}}
+@keyframes k28{0%{transform:translate(32.4px,-174px)}50%{transform:translate(32.4px,-174px)}56.82%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k29{0%{opacity:0}50%{opacity:0}51.36%{opacity:1}100%{opacity:1}}
+@keyframes k30{0%{transform:translate(28.8px,-174px)}50.45%{transform:translate(28.8px,-174px)}57.27%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k31{0%{opacity:0}50.45%{opacity:0}51.82%{opacity:1}100%{opacity:1}}
+@keyframes k32{0%{transform:translate(24px,-174px)}50.91%{transform:translate(24px,-174px)}57.73%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k33{0%{opacity:0}50.91%{opacity:0}52.27%{opacity:1}100%{opacity:1}}
+@keyframes k34{0%{transform:translate(54px,-174px)}51.36%{transform:translate(54px,-174px)}58.18%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k35{0%{opacity:0}51.36%{opacity:0}52.73%{opacity:1}100%{opacity:1}}
+@keyframes k36{0%{transform:translate(44.4px,-174px)}51.82%{transform:translate(44.4px,-174px)}58.64%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k37{0%{opacity:0}51.82%{opacity:0}53.18%{opacity:1}100%{opacity:1}}
+@keyframes k38{0%{transform:translate(37.2px,-174px)}52.27%{transform:translate(37.2px,-174px)}59.09%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k39{0%{opacity:0}52.27%{opacity:0}53.64%{opacity:1}100%{opacity:1}}
+@keyframes k40{0%{transform:translate(152.4px,-174px)}52.73%{transform:translate(152.4px,-174px)}59.55%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k41{0%{opacity:0}52.73%{opacity:0}54.09%{opacity:1}100%{opacity:1}}
+@keyframes k42{0%{transform:translate(172.8px,-174px)}53.18%{transform:translate(172.8px,-174px)}60%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k43{0%{opacity:0}53.18%{opacity:0}54.55%{opacity:1}100%{opacity:1}}
+@keyframes k44{0%{transform:translate(169.2px,-174px)}53.64%{transform:translate(169.2px,-174px)}60.45%{transform:translate(0px,0px)}100%{transform:translate(0px,0px)}}
+@keyframes k45{0%{opacity:0}53.64%{opacity:0}55%{opacity:1}100%{opacity:1}}
+@keyframes k46{0%{opacity:0}58.18%{opacity:0}61.82%{opacity:1}91.82%{opacity:1}96.36%{opacity:0}100%{opacity:0}}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;}}
+</style>
+<g clip-path="url(#frame)">
+<rect width="960" height="400" fill="url(#bg)"/>
+<rect width="960" height="400" fill="url(#grid)"/>
+<rect width="960" height="400" fill="url(#warm)"/>
+<text x="86" y="84" font-size="13" font-weight="600" letter-spacing="0.6" fill="#8d8d96">WHAT YOU SAID</text>
+<text x="86" y="266" font-size="13" font-weight="600" letter-spacing="0.6" fill="#8d8d96">WHAT GETS TYPED</text>
+<path d="M52.3,121.6a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,121.6a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,121.6a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M49.7,124.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M52.3,124.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,124.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,124.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M60.1,124.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M49.7,126.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M52.3,126.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,126.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,126.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M60.1,126.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M49.7,129.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M52.3,129.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,129.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,129.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M60.1,129.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M47.1,132a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M52.3,132a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,132a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,132a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M62.7,132a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M47.1,134.6a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M62.7,134.6a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M49.7,137.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M60.1,137.2a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M52.3,139.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,139.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M57.5,139.8a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0M54.9,142.4a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0" fill="#ffb070"/>
+<g transform="translate(56 306)"><rect x="-9" y="-12" width="3" height="22" rx="1.5" fill="#ffb070"/></g>
+<g opacity="1" style="animation:k1 11s ease-in-out infinite">
+<text class="m" x="86" y="138" font-size="18" fill="#e9e9ee" opacity="0.3" style="animation:k3 11s ease-in-out infinite">um</text>
+<g transform="translate(84 132)"><rect width="25.6" height="2.4" rx="1.2" fill="#FF7A6B" style="animation:k4 11s ease-in-out infinite"/></g>
+<text class="m" x="118.4" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k5 11s ease-in-out infinite">so</text>
+<text class="m" x="150.8" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k6 11s ease-in-out infinite">the</text>
+<text class="m" x="194" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k7 11s ease-in-out infinite">cooper</text>
+<g transform="translate(194 145)"><rect width="64.8" height="2.4" rx="1.2" fill="#FFB070" style="animation:k8 11s ease-in-out infinite"/></g>
+<text class="m" x="269.6" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k9 11s ease-in-out infinite">netties</text>
+<g transform="translate(269.6 145)"><rect width="75.6" height="2.4" rx="1.2" fill="#FFB070" style="animation:k10 11s ease-in-out infinite"/></g>
+<text class="m" x="356" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k11 11s ease-in-out infinite">upgrade</text>
+<text class="m" x="442.4" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k12 11s ease-in-out infinite">ships</text>
+<text class="m" x="507.2" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k13 11s ease-in-out infinite">on</text>
+<text class="m" x="539.6" y="138" font-size="18" fill="#e9e9ee" opacity="0.3" style="animation:k14 11s ease-in-out infinite">tuesday</text>
+<g transform="translate(537.6 132)"><rect width="79.6" height="2.4" rx="1.2" fill="#FF7A6B" style="animation:k15 11s ease-in-out infinite"/></g>
+<text class="m" x="626" y="138" font-size="18" fill="#e9e9ee" opacity="0.3" style="animation:k16 11s ease-in-out infinite">no</text>
+<g transform="translate(624 132)"><rect width="25.6" height="2.4" rx="1.2" fill="#FF7A6B" style="animation:k17 11s ease-in-out infinite"/></g>
+<text class="m" x="658.4" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k18 11s ease-in-out infinite">wednesday</text>
+<g transform="translate(658.4 145)"><rect width="97.2" height="2.4" rx="1.2" fill="#7FE0A8" style="animation:k19 11s ease-in-out infinite"/></g>
+<text class="m" x="766.4" y="138" font-size="18" fill="#e9e9ee" opacity="0.3" style="animation:k20 11s ease-in-out infinite">uh</text>
+<g transform="translate(764.4 132)"><rect width="25.6" height="2.4" rx="1.2" fill="#FF7A6B" style="animation:k21 11s ease-in-out infinite"/></g>
+<text class="m" x="798.8" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k22 11s ease-in-out infinite">at</text>
+<text class="m" x="831.2" y="138" font-size="18" fill="#e9e9ee" opacity="0.45" style="animation:k23 11s ease-in-out infinite">nine</text>
+</g>
+<g opacity="1" style="animation:k24 11s ease-in-out infinite"><g transform="translate(80 160)"><rect width="63.2" height="24" rx="12" fill="#FF7A6B" fill-opacity="0.12" stroke="#FF7A6B" stroke-opacity="0.5"/><text x="31.6" y="16.5" text-anchor="middle" font-size="12.5" fill="#FF7A6B">filler</text></g></g>
+<g opacity="1" style="animation:k25 11s ease-in-out infinite"><g transform="translate(760.4 160)"><rect width="63.2" height="24" rx="12" fill="#FF7A6B" fill-opacity="0.12" stroke="#FF7A6B" stroke-opacity="0.5"/><text x="31.6" y="16.5" text-anchor="middle" font-size="12.5" fill="#FF7A6B">filler</text></g></g>
+<g opacity="1" style="animation:k26 11s ease-in-out infinite"><g transform="translate(539.6 190)"><rect width="243.2" height="24" rx="12" fill="#7FE0A8" fill-opacity="0.12" stroke="#7FE0A8" stroke-opacity="0.5"/><text x="121.6" y="16.5" text-anchor="middle" font-size="12.5" fill="#7FE0A8">self-correction: keep Wednesday</text></g></g>
+<g opacity="1" style="animation:k27 11s ease-in-out infinite"><g transform="translate(194 190)"><rect width="185.6" height="24" rx="12" fill="#FFB070" fill-opacity="0.12" stroke="#FFB070" stroke-opacity="0.5"/><text x="92.8" y="16.5" text-anchor="middle" font-size="12.5" fill="#FFB070">dictionary → Kubernetes</text></g></g>
+<g opacity="1" style="animation:k2 11s ease-in-out infinite">
+<g opacity="1" style="animation:k29 11s ease-in-out infinite"><text class="m" x="86" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k28 11s cubic-bezier(.3,.7,.2,1) infinite">So</text></g>
+<g opacity="1" style="animation:k31 11s ease-in-out infinite"><text class="m" x="122" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k30 11s cubic-bezier(.3,.7,.2,1) infinite">the</text></g>
+<g opacity="1" style="animation:k33 11s ease-in-out infinite"><text class="m" x="170" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k32 11s cubic-bezier(.3,.7,.2,1) infinite">Kubernetes</text></g>
+<g opacity="1" style="animation:k35 11s ease-in-out infinite"><text class="m" x="302" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k34 11s cubic-bezier(.3,.7,.2,1) infinite">upgrade</text></g>
+<g opacity="1" style="animation:k37 11s ease-in-out infinite"><text class="m" x="398" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k36 11s cubic-bezier(.3,.7,.2,1) infinite">ships</text></g>
+<g opacity="1" style="animation:k39 11s ease-in-out infinite"><text class="m" x="470" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k38 11s cubic-bezier(.3,.7,.2,1) infinite">on</text></g>
+<g opacity="1" style="animation:k41 11s ease-in-out infinite"><text class="m" x="506" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k40 11s cubic-bezier(.3,.7,.2,1) infinite">Wednesday</text></g>
+<g opacity="1" style="animation:k43 11s ease-in-out infinite"><text class="m" x="626" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k42 11s cubic-bezier(.3,.7,.2,1) infinite">at</text></g>
+<g opacity="1" style="animation:k45 11s ease-in-out infinite"><text class="m" x="662" y="312" font-size="20" font-weight="600" fill="#fff" transform="translate(0 0)" style="animation:k44 11s cubic-bezier(.3,.7,.2,1) infinite">nine.</text></g>
+</g>
+<g opacity="1" style="animation:k46 11s ease-in-out infinite"><rect x="86" y="326" width="636" height="2" rx="1" fill="url(#amberH)"/><text x="86" y="356" font-size="13" fill="#8d8d96">Whisper and a local language model, on your device · no audio stored</text></g></g>
+</svg>
