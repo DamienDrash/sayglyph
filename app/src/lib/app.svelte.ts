@@ -76,6 +76,8 @@ class AppState {
   private nextToast = 1;
   private toastTimers = new Map<number, { left: number; since: number; handle: ReturnType<typeof setTimeout> | undefined }>();
   private toastsHeld = false;
+  /** The notice about unusable policy values was shown in this run. */
+  private policyValuesNoticed = false;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private edits = 0;
 
@@ -174,6 +176,12 @@ class AppState {
       const [info, view, models] = await Promise.all([api.appInfo(), api.getSettings(), api.listModels()]);
       this.info = info;
       this.phase = info.phase;
+      // Once per run: the policy is in force, a few values got a fallback.
+      // Details stay in Settings → About.
+      if (info.policy_invalid_values?.length && !this.policyValuesNoticed) {
+        this.policyValuesNoticed = true;
+        this.toast(t("settings.about.invalidValuesToast"), "warning");
+      }
       this.setView(view);
       this.models = models;
     } catch (e) {

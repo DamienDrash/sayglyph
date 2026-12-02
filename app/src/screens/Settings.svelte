@@ -479,6 +479,19 @@
     <dd>Sayglyph {app.info?.version ?? "–"}</dd>
     <dt>{t("settings.about.organisation")}</dt>
     <dd>{app.view?.organization ?? t("settings.about.none")}{app.view?.locked.length ? ` · ${t("settings.about.lockedCount", { count: app.view.locked.length })}` : ""}</dd>
+  </dl>
+  {#if app.info?.policy_invalid_values?.length}
+    <!-- Not blocking: the policy is in force, these values got a fallback. -->
+    <div class="notice warn">
+      <p>{t("settings.about.invalidValues", { keys: app.info.policy_invalid_values.map((v) => v.key).join(", ") })}</p>
+      <ul class="small muted">
+        {#each app.info.policy_invalid_values as v (v.key)}
+          <li><span class="mono">{v.key}</span>: {v.reason} → {v.applied}</li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+  <dl class="kv">
     <dt>{t("settings.about.licence")}</dt>
     <dd>MIT OR Apache-2.0</dd>
     <dt>{t("settings.about.engine")}</dt>

@@ -658,6 +658,8 @@
         "one": "{count} Einstellung gesperrt",
         "other": "{count} Einstellungen gesperrt"
       },
+      "invalidValues": "Einige Werte der Richtlinie der Organisation können nicht verwendet werden. Für jeden gilt ein sicherer Ersatzwert, bis deine Administration sie korrigiert: {keys}.",
+      "invalidValuesToast": "Einige Werte der Richtlinie der Organisation können nicht verwendet werden; es gelten sichere Ersatzwerte. Details unter Einstellungen → Über.",
       "licence": "Lizenz",
       "engine": "Engines",
       "thirdParty": "Lizenzen Dritter",

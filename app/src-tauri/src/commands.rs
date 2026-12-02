@@ -91,6 +91,8 @@ pub fn app_info(state: State<AppState>) -> R<Value> {
         "organization": eff.organization,
         "policy_active": !state.engine.shared.policy.is_empty() || state.engine.shared.policy_error.is_some(),
         "policy_error": state.engine.shared.policy_error.as_deref(),
+        // Values that cannot be used; each got its key's fallback.
+        "policy_invalid_values": &state.engine.shared.policy.invalid,
         "data_folder": paths::home().map(|p| p.display().to_string()).unwrap_or_default(),
         "permissions": crate::permissions::current(),
         "platform": sayglyph_core::platform::CURRENT,

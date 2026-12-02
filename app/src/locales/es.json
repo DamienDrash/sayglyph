@@ -682,6 +682,8 @@
         "many": "{count} ajustes bloqueados",
         "other": "{count} ajustes bloqueados"
       },
+      "invalidValues": "Algunos valores de la directiva de la organización no se pueden usar. Se aplica un valor de reserva seguro a cada uno hasta que tu administrador los corrija: {keys}.",
+      "invalidValuesToast": "Algunos valores de la directiva de la organización no se pueden usar; se aplican valores de reserva seguros. Detalles en Ajustes → Acerca de.",
       "licence": "Licencia",
       "engine": "Motores",
       "thirdParty": "Licencias de terceros",

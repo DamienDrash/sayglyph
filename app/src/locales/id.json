@@ -634,6 +634,8 @@
       "lockedCount": {
         "other": "{count} pengaturan dikunci"
       },
+      "invalidValues": "Beberapa nilai kebijakan organisasi tidak dapat digunakan. Nilai cadangan yang aman berlaku untuk masing-masing hingga administrator Anda memperbaikinya: {keys}.",
+      "invalidValuesToast": "Beberapa nilai kebijakan organisasi tidak dapat digunakan; nilai cadangan yang aman berlaku. Detail di Pengaturan → Tentang.",
       "licence": "Lisensi",
       "engine": "Mesin",
       "thirdParty": "Lisensi pihak ketiga",

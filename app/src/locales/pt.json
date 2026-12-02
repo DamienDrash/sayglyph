@@ -682,6 +682,8 @@
         "many": "{count} ajustes bloqueados",
         "other": "{count} ajustes bloqueados"
       },
+      "invalidValues": "Alguns valores da política da organização não podem ser usados. Um valor alternativo seguro se aplica a cada um até que o administrador os corrija: {keys}.",
+      "invalidValuesToast": "Alguns valores da política da organização não podem ser usados; valores alternativos seguros se aplicam. Detalhes em Ajustes → Sobre.",
       "licence": "Licença",
       "engine": "Motores",
       "thirdParty": "Licenças de terceiros",

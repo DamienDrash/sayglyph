@@ -658,6 +658,8 @@
         "one": "{count} setting locked",
         "other": "{count} settings locked"
       },
+      "invalidValues": "Some values of the organisation policy cannot be used. A safe fallback applies to each until your administrator fixes them: {keys}.",
+      "invalidValuesToast": "Some values of the organisation policy cannot be used; safe fallbacks apply. Details in Settings → About.",
       "licence": "Licence",
       "engine": "Engines",
       "thirdParty": "Third-party licences",
