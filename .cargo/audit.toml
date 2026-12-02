@@ -12,9 +12,11 @@
 [advisories]
 ignore = [
     # RUSTSEC-2024-0429 – glib 0.18.5: unsound Iterator impls on `glib::VariantStrIter`.
-    # In Cargo.lock only because Tauri 2 declares gtk-rs 0.18 for Linux; Sayglyph ships
-    # for macOS only, so this code is never compiled into a release. Re-check when Tauri
-    # moves off gtk-rs 0.18.
+    # Comes with Tauri 2 / wry, which use gtk-rs 0.18 on Linux, so the Linux packages contain
+    # it (macOS and Windows builds do not). Sayglyph's own code never touches glib
+    # variants; the unsound iterator is only reachable through `glib::VariantStrIter`, which
+    # neither Tauri nor wry use for anything Sayglyph feeds from outside. No fixed 0.18 exists;
+    # re-check with every Tauri release and drop this once Tauri moves to gtk-rs 0.20+.
     "RUSTSEC-2024-0429",
 ]
 informational_warnings = ["unmaintained", "unsound", "notice"]
