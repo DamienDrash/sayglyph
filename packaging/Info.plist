@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>Sayglyph</string>
+	<key>CFBundleDisplayName</key><string>Sayglyph</string>
+	<key>CFBundleIdentifier</key><string>dev.sayglyph.app</string>
+	<key>CFBundleExecutable</key><string>sayglyph</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
+	<key>CFBundleVersion</key><string>__VERSION__</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSMicrophoneUsageDescription</key><string>Sayglyph records while you hold the Fn key and transcribes on this Mac. Audio never leaves your computer.</string>
+</dict>
+</plist>
