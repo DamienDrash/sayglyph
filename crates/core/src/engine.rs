@@ -444,7 +444,10 @@ impl Worker {
             } else {
                 0
             };
-            if !s.history {
+            // A valid policy or the user switched the history off: delete
+            // it. A policy value that cannot be used only suspends it: the
+            // entries are kept until a valid policy decides.
+            if !s.history && !self.shared.policy.history_suspended {
                 let _ = store.clear_history();
             } else if days > 0 {
                 let _ = store.purge_older_than(days);
@@ -631,6 +634,11 @@ impl Worker {
         let (stored, dictionary) = {
             let guard = self.shared.store.lock().unwrap();
             match guard.as_ref() {
+                // A suspended history is not read (policy value that cannot
+                // be used); this run's own last dictation still is.
+                Some(st) if self.shared.policy.history_suspended => {
+                    (None, st.dictionary().unwrap_or_default())
+                }
                 Some(st) => (
                     st.last_dictation().ok().flatten().map(|h| h.raw_text),
                     st.dictionary().unwrap_or_default(),

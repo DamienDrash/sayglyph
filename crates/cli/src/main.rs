@@ -442,6 +442,11 @@ fn main() -> Result<()> {
                     ),
                     None => {}
                 }
+                if p.history_suspended {
+                    println!(
+                        "# history suspended: nothing new is stored, stored entries are kept but not shown until the policy is fixed"
+                    );
+                }
                 if p.block_all_apps {
                     println!("# dictation refused in every app: BlockedApps cannot be read");
                 }
@@ -686,6 +691,14 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
 }
 
 fn history(cmd: HistoryCmd, json_out: bool) -> Result<()> {
+    // A policy value about the history that cannot be used suspends it: the
+    // entries are kept, but neither shown nor changed until a valid policy
+    // decides.
+    if Policy::load().is_ok_and(|p| p.history_suspended) {
+        bail!(
+            "the history is suspended: the organisation policy sets it with a value that cannot be used (see sayglyph policy); stored entries are kept"
+        );
+    }
     let store = Store::open_default()?;
     match cmd {
         HistoryCmd::List { limit, search } => {

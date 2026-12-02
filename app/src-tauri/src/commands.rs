@@ -260,6 +260,15 @@ pub fn list_running_apps(state: State<AppState>) -> Vec<Value> {
     apps
 }
 
+/// A policy value about the history that cannot be used suspends it: the
+/// stored entries are kept but neither shown nor changed.
+fn history_suspended(state: &AppState) -> R<()> {
+    if state.engine.shared.policy.history_suspended {
+        return Err("The history is suspended by your organisation's policy.".into());
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn get_history(
     state: State<AppState>,
@@ -267,6 +276,10 @@ pub fn get_history(
     limit: u32,
     offset: u32,
 ) -> R<Value> {
+    if state.engine.shared.policy.history_suspended {
+        // Hidden, not an error: the screen shows an empty history.
+        return Ok(json!({"entries": [], "total": 0}));
+    }
     state
         .engine
         .with_store(|st| {
@@ -279,6 +292,7 @@ pub fn get_history(
 
 #[tauri::command]
 pub fn delete_history(state: State<AppState>, id: i64) -> R<()> {
+    history_suspended(&state)?;
     state
         .engine
         .with_store(|st| st.delete_history(id).map(|_| ()))
@@ -287,6 +301,7 @@ pub fn delete_history(state: State<AppState>, id: i64) -> R<()> {
 
 #[tauri::command]
 pub fn clear_history(state: State<AppState>) -> R<u64> {
+    history_suspended(&state)?;
     let n = state
         .engine
         .with_store(|st| st.clear_history())
@@ -302,6 +317,7 @@ fn write_json(path: &str, v: &impl Serialize) -> R<()> {
 
 #[tauri::command]
 pub fn export_history(state: State<AppState>, path: String) -> R<usize> {
+    history_suspended(&state)?;
     let rows = state
         .engine
         .with_store(|st| st.history(None, u32::MAX, 0))

@@ -88,6 +88,12 @@ pub struct Policy {
     /// apps are blocked, so dictation is refused in every app.
     #[serde(skip)]
     pub block_all_apps: bool,
+    /// `HistoryEnabled` or `MaxHistoryRetentionDays` is set but cannot be
+    /// used: no new history entries and no access to the history, but the
+    /// stored entries are kept (not deleted, not pruned) until a valid policy
+    /// decides. A valid `HistoryEnabled = false` deletes them instead.
+    #[serde(skip)]
+    pub history_suspended: bool,
 }
 
 /// What Sayglyph does instead of a policy value it cannot use.
@@ -147,13 +153,15 @@ pub enum ValueType {
 pub enum OnInvalid {
     /// Restrictive: this boolean applies and is locked.
     Bool(bool),
-    /// Restrictive: this retention limit applies and is locked.
-    Days(u32),
     /// Restrictive: the list is empty (`AllowedModels`: no model may be
     /// chosen or downloaded).
     EmptyList,
     /// Restrictive: dictation is refused in every app (`BlockedApps`).
     BlockAllApps,
+    /// Restrictive but not destructive: no new history entries and no
+    /// access to the history; stored entries are kept, neither deleted nor
+    /// pruned ([`Policy::history_suspended`]).
+    SuspendHistory,
     /// The value is ignored; the user's own setting stays.
     Ignore,
 }
@@ -184,9 +192,12 @@ pub struct KeySpec {
 ///   and switching the check on would contact the network against its will.
 ///   The report tells the administrator; security updates then come through
 ///   the organisation's own distribution, as with `false`.
-/// - `MaxHistoryRetentionDays`: one day, the shortest allowed limit (entries
-///   older than a day are deleted, as with a valid limit of 1).
-/// - `HistoryEnabled`: off (as with `false`, the stored history is deleted).
+/// - `HistoryEnabled` and `MaxHistoryRetentionDays`: restrictive but never
+///   destructive. Nothing new is stored and the history cannot be read
+///   (app, `sayglyph history`, MCP), but the stored entries are kept, not
+///   deleted and not pruned, until a valid policy decides: a broken value
+///   must not destroy data irreversibly. (A valid `HistoryEnabled = false`
+///   still deletes the history.)
 /// - `AllowedModels`: an empty list, so no model can be chosen or
 ///   downloaded; installed models that are already set keep working.
 /// - `BlockedApps`: dictation is refused in every app, because Sayglyph
@@ -198,14 +209,14 @@ pub const KEYS: &[KeySpec] = &[
     KeySpec {
         key: "HistoryEnabled",
         ty: ValueType::Bool,
-        on_invalid: OnInvalid::Bool(false),
-        applied: "history off (locked)",
+        on_invalid: OnInvalid::SuspendHistory,
+        applied: "history suspended: nothing new is stored, stored entries are kept but hidden (locked)",
     },
     KeySpec {
         key: "MaxHistoryRetentionDays",
         ty: ValueType::Days,
-        on_invalid: OnInvalid::Days(1),
-        applied: "history kept for at most 1 day (locked)",
+        on_invalid: OnInvalid::SuspendHistory,
+        applied: "history suspended: nothing new is stored, stored entries are kept but hidden (locked)",
     },
     KeySpec {
         key: "AllowModelDownload",
@@ -440,10 +451,6 @@ impl Policy {
                 self.set(spec.key, Parsed::Bool(b));
                 Fallback::Restrictive
             }
-            OnInvalid::Days(d) => {
-                self.set(spec.key, Parsed::Days(d));
-                Fallback::Restrictive
-            }
             OnInvalid::EmptyList => {
                 self.set(spec.key, Parsed::List(Vec::new()));
                 Fallback::Restrictive
@@ -451,6 +458,10 @@ impl Policy {
             OnInvalid::BlockAllApps => {
                 self.set(spec.key, Parsed::List(Vec::new()));
                 self.block_all_apps = true;
+                Fallback::Restrictive
+            }
+            OnInvalid::SuspendHistory => {
+                self.history_suspended = true;
                 Fallback::Restrictive
             }
             OnInvalid::Ignore => Fallback::Ignored,
@@ -471,9 +482,18 @@ impl Policy {
         values: impl IntoIterator<Item = (String, RawValue)>,
         source: &str,
     ) -> (Self, Vec<String>) {
+        Self::from_sourced_values(values.into_iter().map(|(k, v)| (k, v, source.to_string())))
+    }
+
+    /// As [`Policy::from_values`], with a source per value (the registry:
+    /// HKLM or HKCU).
+    fn from_sourced_values(
+        values: impl IntoIterator<Item = (String, RawValue, String)>,
+    ) -> (Self, Vec<String>) {
         let mut p = Self::default();
         let mut unknown = Vec::new();
-        for (key, raw) in values {
+        for (key, raw, source) in values {
+            let source = source.as_str();
             let Some(spec) = KEYS.iter().find(|s| s.key == key) else {
                 if !key.starts_with("Payload") {
                     unknown.push(key);
@@ -506,6 +526,10 @@ pub struct Effective {
     pub locked: Vec<&'static str>,
     pub organization: Option<String>,
     pub audit_forced: bool,
+    /// The history is suspended by a policy value that cannot be used:
+    /// `settings.history` is false, but the stored entries must be kept.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub history_suspended: bool,
 }
 
 /// Why a policy source that exists cannot be used.
@@ -809,11 +833,20 @@ impl Policy {
             }
             locked.push("speech_model");
         }
+        if self.history_suspended {
+            s.history = false;
+            for k in ["history", "history_retention_days"] {
+                if !locked.contains(&k) {
+                    locked.push(k);
+                }
+            }
+        }
         Effective {
             settings: s,
             locked,
             organization: self.organization.clone(),
             audit_forced: self.audit_log == Some(true),
+            history_suspended: self.history_suspended,
         }
     }
 }
@@ -945,65 +978,128 @@ pub mod registry_value {
         }
     }
 
-    /// Builds the policy from a value lookup, key by key. `get(name, kind)`
-    /// returns the raw bytes of a value of that type (HKLM first, then
-    /// HKCU); `get_list(name)` the values "1", "2", … of the subkey an ADMX
-    /// `<list>` element writes; `present(name)` tells whether a value of
-    /// that name exists with any type, so that a value of the wrong type (a
-    /// DWORD written as a string) is reported and gets its key's fallback
-    /// instead of being silently ignored. `source` names the key in the
-    /// report.
+    /// `(hive, name, kind)` → the raw bytes of a value of that type.
+    pub type GetValue<'a> = dyn Fn(Hive, &str, Kind) -> Option<Vec<u8>> + 'a;
+    /// `(hive, name)` → the values "1", "2", … of an ADMX `<list>` subkey.
+    pub type GetList<'a> = dyn Fn(Hive, &str) -> Vec<Vec<u8>> + 'a;
+    /// `(hive, name)` → a value of that name exists, with any type.
+    pub type Present<'a> = dyn Fn(Hive, &str) -> bool + 'a;
+
+    /// The two registry hives a policy is read from.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Hive {
+        /// HKEY_LOCAL_MACHINE: the machine policy, wins value by value.
+        Machine,
+        /// HKEY_CURRENT_USER: used only for keys the machine policy does not
+        /// set.
+        User,
+    }
+
+    impl Hive {
+        pub fn prefix(self) -> &'static str {
+            match self {
+                Hive::Machine => "HKLM",
+                Hive::User => "HKCU",
+            }
+        }
+    }
+
+    /// Builds the policy from a value lookup, key by key, as Group Policy
+    /// does: a key set under HKLM (with any type) is taken from there, even
+    /// when its value cannot be used; HKCU is only read for keys HKLM does
+    /// not set.
+    ///
+    /// `get(hive, name, kind)` returns the raw bytes of a value of that
+    /// type; `get_list(hive, name)` the values "1", "2", … of the subkey an
+    /// ADMX `<list>` element writes; `present(hive, name)` tells whether a
+    /// value of that name exists with any type, so that a value of the
+    /// wrong type (a DWORD written as a string) is reported and gets its
+    /// key's fallback instead of being silently ignored. `key` is the
+    /// registry path below the hive, for the report.
     pub fn load(
-        get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
-        get_list: &dyn Fn(&str) -> Vec<Vec<u8>>,
-        present: &dyn Fn(&str) -> bool,
-        source: &str,
+        get: &GetValue<'_>,
+        get_list: &GetList<'_>,
+        present: &Present<'_>,
+        key: &str,
     ) -> Policy {
         let mut values = Vec::new();
         for spec in super::KEYS {
             let name = spec.key;
             let kind = kind_of(name);
-            let raw = match (kind, get(name, kind)) {
-                (Kind::Dword, Some(b)) => match (dword(&b), spec.ty) {
-                    (Some(v), ValueType::Bool) => Some(RawValue::Bool(v != 0)),
-                    (Some(v), _) => Some(RawValue::Int(v.into())),
-                    (None, _) => Some(RawValue::Other("a DWORD shorter than 4 bytes")),
-                },
-                // An empty REG_SZ is no value (Group Policy writes one for
-                // an empty text box).
-                (Kind::Sz, Some(b)) => sz(&b).map(RawValue::Text),
-                (Kind::MultiSz, Some(b)) => Some(list(multi_sz(&b))),
-                (Kind::MultiSz, None) => {
-                    let items: Vec<String> = get_list(name).iter().filter_map(|b| sz(b)).collect();
-                    (!items.is_empty()).then(|| list(items))
-                }
-                (_, None) => None,
-            };
-            let raw = match raw {
-                Some(r) => r,
-                None if present(name) => RawValue::Other(match kind {
-                    Kind::Dword => "a value of another registry type (expected REG_DWORD)",
-                    Kind::Sz => "a value of another registry type (expected REG_SZ)",
-                    Kind::MultiSz => "a value of another registry type (expected REG_MULTI_SZ)",
-                }),
-                None => continue,
-            };
-            values.push((name.to_string(), raw));
+            for hive in [Hive::Machine, Hive::User] {
+                let Some(raw) = read(hive, spec.ty, name, kind, get, get_list, present) else {
+                    continue;
+                };
+                values.push((name.to_string(), raw, format!(r"{}\{key}", hive.prefix())));
+                break;
+            }
         }
-        Policy::from_values(values, source).0
+        Policy::from_sourced_values(values).0
+    }
+
+    /// The value of `name` in one hive; `None` when the hive does not set it.
+    fn read(
+        hive: Hive,
+        ty: ValueType,
+        name: &str,
+        kind: Kind,
+        get: &GetValue<'_>,
+        get_list: &GetList<'_>,
+        present: &Present<'_>,
+    ) -> Option<RawValue> {
+        let value = match (kind, get(hive, name, kind)) {
+            (Kind::Dword, Some(b)) => Some(match (dword(&b), ty) {
+                (Some(v), ValueType::Bool) => RawValue::Bool(v != 0),
+                (Some(v), _) => RawValue::Int(v.into()),
+                (None, _) => RawValue::Other("a DWORD shorter than 4 bytes"),
+            }),
+            // An empty REG_SZ counts as set but empty (reported for the
+            // key); Group Policy writes none for an unconfigured policy.
+            (Kind::Sz, Some(b)) => Some(RawValue::Text(sz(&b).unwrap_or_default())),
+            (Kind::MultiSz, Some(b)) => Some(list(multi_sz(&b))),
+            _ => None,
+        };
+        if value.is_some() {
+            return value;
+        }
+        if present(hive, name) {
+            return Some(RawValue::Other(match kind {
+                Kind::Dword => "a value of another registry type (expected REG_DWORD)",
+                Kind::Sz => "a value of another registry type (expected REG_SZ)",
+                Kind::MultiSz => "a value of another registry type (expected REG_MULTI_SZ)",
+            }));
+        }
+        if kind == Kind::MultiSz {
+            let items = get_list(hive, name);
+            if !items.is_empty() {
+                return Some(list(items.iter().filter_map(|b| sz(b)).collect()));
+            }
+        }
+        None
     }
 
     fn list(items: Vec<String>) -> RawValue {
         RawValue::List(items.into_iter().map(RawValue::Text).collect())
     }
 
-    /// As [`load`], without telling values of the wrong type apart from
-    /// missing ones.
+    /// As [`load`], with all values in one hive (HKLM) and no value of the
+    /// wrong type.
     pub fn policy(
         get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
         get_list: &dyn Fn(&str) -> Vec<Vec<u8>>,
     ) -> Policy {
-        load(get, get_list, &|_| false, "registry")
+        load(
+            &|h, n, k| (h == Hive::Machine).then(|| get(n, k)).flatten(),
+            &|h, n| {
+                if h == Hive::Machine {
+                    get_list(n)
+                } else {
+                    Vec::new()
+                }
+            },
+            &|_, _| false,
+            "registry",
+        )
     }
 }
 
@@ -1015,7 +1111,7 @@ mod registry {
     };
     use windows::core::HSTRING;
 
-    use super::registry_value::{self, Kind};
+    use super::registry_value::{self, Hive, Kind};
     use super::{Policy, PolicyError};
 
     const KEY: &str = r"Software\Policies\Sayglyph";
@@ -1045,45 +1141,40 @@ mod registry {
         Some(buf)
     }
 
-    /// HKLM first, then HKCU, value by value (as Group Policy does).
-    fn get(name: &str, kind: Kind) -> Option<Vec<u8>> {
+    fn root(hive: Hive) -> HKEY {
+        match hive {
+            Hive::Machine => HKEY_LOCAL_MACHINE,
+            Hive::User => HKEY_CURRENT_USER,
+        }
+    }
+
+    fn get(hive: Hive, name: &str, kind: Kind) -> Option<Vec<u8>> {
         let flags = match kind {
             Kind::Dword => RRF_RT_REG_DWORD.0,
             Kind::Sz => RRF_RT_REG_SZ.0,
             Kind::MultiSz => RRF_RT_REG_MULTI_SZ.0,
         };
-        [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
-            .into_iter()
-            .find_map(|root| raw(root, KEY, name, flags))
+        raw(root(hive), KEY, name, flags)
     }
 
-    /// ADMX `<list>` element: a subkey with values "1", "2", … (HKLM first).
-    fn get_list(name: &str) -> Vec<Vec<u8>> {
+    /// ADMX `<list>` element: a subkey with values "1", "2", ….
+    fn get_list(hive: Hive, name: &str) -> Vec<Vec<u8>> {
         let sub = format!(r"{KEY}\{name}");
-        for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
-            let v: Vec<Vec<u8>> = (1..=64)
-                .map_while(|i| raw(root, &sub, &i.to_string(), RRF_RT_REG_SZ.0))
-                .collect();
-            if v.iter().any(|b| registry_value::sz(b).is_some()) {
-                return v;
-            }
-        }
-        Vec::new()
+        (1..=64)
+            .map_while(|i| raw(root(hive), &sub, &i.to_string(), RRF_RT_REG_SZ.0))
+            .collect()
     }
 
-    /// A value of that name exists under HKLM or HKCU, with any type.
-    fn present(name: &str) -> bool {
-        [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
-            .into_iter()
-            .any(|root| raw(root, KEY, name, RRF_RT_ANY.0).is_some())
+    /// A value of that name exists in the hive, with any type.
+    fn present(hive: Hive, name: &str) -> bool {
+        raw(root(hive), KEY, name, RRF_RT_ANY.0).is_some()
     }
 
-    /// The policy. A value that is set but cannot be used gets its key's
-    /// fallback and is reported in [`Policy::invalid`]; reading the registry
-    /// itself does not fail.
+    /// The policy, HKLM over HKCU key by key. A value that is set but cannot
+    /// be used gets its key's fallback and is reported in
+    /// [`Policy::invalid`]; reading the registry itself does not fail.
     pub fn load() -> Result<Policy, PolicyError> {
-        let source = format!(r"HKLM\{KEY} or HKCU\{KEY}");
-        Ok(registry_value::load(&get, &get_list, &present, &source))
+        Ok(registry_value::load(&get, &get_list, &present, KEY))
     }
 }
 
@@ -1194,39 +1285,47 @@ mod tests {
 
     #[test]
     fn invalid_registry_values_get_their_fallback() {
-        use registry_value::{Kind, load};
+        use registry_value::{Hive, Kind, load};
         let dword = |v: u32| Some(v.to_le_bytes().to_vec());
+        let none = |_: Hive, _: &str| Vec::new();
         // All fine.
-        let get = |n: &str, k: Kind| match (n, k) {
-            ("HistoryEnabled", Kind::Dword) => dword(0),
-            ("CleanupLevel", Kind::Sz) => Some(utf16le("light\0")),
+        let get = |h: Hive, n: &str, k: Kind| match (h, n, k) {
+            (Hive::Machine, "HistoryEnabled", Kind::Dword) => dword(0),
+            (Hive::User, "CleanupLevel", Kind::Sz) => Some(utf16le("light\0")),
             _ => None,
         };
-        let present = |n: &str| matches!(n, "HistoryEnabled" | "CleanupLevel");
-        let p = load(&get, &|_| Vec::new(), &present, "HKLM");
-        assert!(p.invalid.is_empty());
-        assert_eq!(p.history_enabled, Some(false));
-        // A DWORD written as a string, an unknown clean-up level, a list as
-        // REG_SZ, a retention of 0 and a DWORD that is too short.
-        let get = |n: &str, k: Kind| match (n, k) {
-            ("CleanupLevel", Kind::Sz) => Some(utf16le("everything\0")),
-            ("MaxHistoryRetentionDays", Kind::Dword) => dword(0),
-            ("UpdatesEnabled", Kind::Dword) => Some(vec![1, 0]),
-            ("HistoryEnabled", Kind::Dword) => dword(1),
-            _ => None,
-        };
-        let present = |n: &str| {
+        let present = |h: Hive, n: &str| {
             matches!(
-                n,
-                "AuditLog"
-                    | "CleanupLevel"
-                    | "BlockedApps"
-                    | "MaxHistoryRetentionDays"
-                    | "UpdatesEnabled"
-                    | "HistoryEnabled"
+                (h, n),
+                (Hive::Machine, "HistoryEnabled") | (Hive::User, "CleanupLevel")
             )
         };
-        let p = load(&get, &|_| Vec::new(), &present, "HKLM");
+        let p = load(&get, &none, &present, "K");
+        assert!(p.invalid.is_empty());
+        assert_eq!(p.history_enabled, Some(false));
+        assert_eq!(p.cleanup_level, Some(CleanupLevel::Light));
+        // A DWORD written as a string, an unknown clean-up level, a list as
+        // REG_SZ, a retention of 0 and a DWORD that is too short.
+        let get = |h: Hive, n: &str, k: Kind| match (h, n, k) {
+            (Hive::Machine, "CleanupLevel", Kind::Sz) => Some(utf16le("everything\0")),
+            (Hive::Machine, "MaxHistoryRetentionDays", Kind::Dword) => dword(0),
+            (Hive::Machine, "UpdatesEnabled", Kind::Dword) => Some(vec![1, 0]),
+            (Hive::Machine, "AllowLocalEndpoint", Kind::Dword) => dword(1),
+            _ => None,
+        };
+        let present = |h: Hive, n: &str| {
+            h == Hive::Machine
+                && matches!(
+                    n,
+                    "AuditLog"
+                        | "CleanupLevel"
+                        | "BlockedApps"
+                        | "MaxHistoryRetentionDays"
+                        | "UpdatesEnabled"
+                        | "AllowLocalEndpoint"
+                )
+        };
+        let p = load(&get, &none, &present, r"Software\Policies\Sayglyph");
         let keys: Vec<&str> = p.invalid.iter().map(|v| v.key.as_str()).collect();
         assert_eq!(
             keys,
@@ -1238,21 +1337,68 @@ mod tests {
                 "UpdatesEnabled"
             ]
         );
-        assert!(p.invalid.iter().all(|v| v.source == "HKLM"));
+        assert!(
+            p.invalid
+                .iter()
+                .all(|v| v.source == r"HKLM\Software\Policies\Sayglyph")
+        );
         assert!(
             p.invalid[2].reason.contains("REG_DWORD"),
             "{:?}",
             p.invalid[2]
         );
         // The valid value stays, the others got their fallback.
-        assert_eq!(p.history_enabled, Some(true));
-        assert_eq!(p.max_history_retention_days, Some(1));
+        assert_eq!(p.allow_local_endpoint, Some(true));
+        assert!(p.history_suspended);
+        assert_eq!(p.max_history_retention_days, None);
         assert_eq!(p.cleanup_level, None);
         assert_eq!(p.audit_log, Some(true));
         assert!(p.block_all_apps && p.app_blocked(Some("notepad.exe")));
         assert_eq!(p.updates_enabled, Some(false));
         // The reason never quotes the value.
         assert!(p.invalid.iter().all(|v| !v.reason.contains("everything")));
+    }
+
+    /// HKLM wins key by key: an invalid machine value gets its fallback even
+    /// when HKCU has a valid one; HKCU counts only where HKLM sets nothing.
+    #[test]
+    fn machine_policy_wins_even_when_invalid() {
+        use registry_value::{Hive, Kind, load};
+        let dword = |v: u32| Some(v.to_le_bytes().to_vec());
+        let get = |h: Hive, n: &str, k: Kind| match (h, n, k) {
+            // HKLM: wrong type (present below, no DWORD); HKCU: valid true.
+            (Hive::User, "UpdatesEnabled", Kind::Dword) => dword(1),
+            // HKLM valid, HKCU different: HKLM.
+            (Hive::Machine, "AuditLog", Kind::Dword) => dword(0),
+            (Hive::User, "AuditLog", Kind::Dword) => dword(1),
+            // Only HKCU.
+            (Hive::User, "Language", Kind::Sz) => Some(utf16le("de\0")),
+            // HKLM list as a subkey, HKCU as REG_MULTI_SZ: HKLM.
+            (Hive::User, "BlockedApps", Kind::MultiSz) => Some(utf16le("cmd.exe\0\0")),
+            _ => None,
+        };
+        let get_list = |h: Hive, n: &str| match (h, n) {
+            (Hive::Machine, "BlockedApps") => vec![utf16le("notepad.exe\0")],
+            _ => Vec::new(),
+        };
+        let present = |h: Hive, n: &str| {
+            matches!(
+                (h, n),
+                (Hive::Machine, "UpdatesEnabled" | "AuditLog")
+                    | (
+                        Hive::User,
+                        "UpdatesEnabled" | "AuditLog" | "Language" | "BlockedApps"
+                    )
+            )
+        };
+        let p = load(&get, &get_list, &present, "K");
+        assert_eq!(p.updates_enabled, Some(false));
+        assert_eq!(p.invalid.len(), 1, "{:?}", p.invalid);
+        assert_eq!(p.invalid[0].key, "UpdatesEnabled");
+        assert_eq!(p.invalid[0].source, r"HKLM\K");
+        assert_eq!(p.audit_log, Some(false));
+        assert_eq!(p.language.as_deref(), Some("de"));
+        assert_eq!(p.blocked_apps, Some(vec!["notepad.exe".to_string()]));
     }
 
     /// Every key has a fallback, and the table and the policy agree.
@@ -1275,7 +1421,7 @@ mod tests {
     /// the registry: the expected fallback, reported with key and source.
     #[test]
     fn a_value_of_the_wrong_type_gets_its_fallback_in_every_source() {
-        use registry_value::Kind;
+        use registry_value::{Hive, Kind};
         for spec in KEYS {
             // Another key that is valid and must stay in force.
             let other = if spec.key == "Language" {
@@ -1299,10 +1445,12 @@ mod tests {
                 "plist",
             )
             .unwrap();
-            let get = |n: &str, k: Kind| (n == other && k == Kind::Sz).then(|| utf16le("de\0"));
-            let present = |n: &str| n == spec.key || n == other;
-            let reg = registry_value::load(&get, &|_| Vec::new(), &present, "reg");
-            for (p, source) in [(json, "json"), (plist, "plist"), (reg, "reg")] {
+            let get = |h: Hive, n: &str, k: Kind| {
+                (h == Hive::Machine && n == other && k == Kind::Sz).then(|| utf16le("de\0"))
+            };
+            let present = |h: Hive, n: &str| h == Hive::Machine && (n == spec.key || n == other);
+            let reg = registry_value::load(&get, &|_, _| Vec::new(), &present, "reg");
+            for (p, source) in [(json, "json"), (plist, "plist"), (reg, r"HKLM\reg")] {
                 let what = format!("{} in {source}", spec.key);
                 assert_eq!(p.invalid.len(), 1, "{what}: {:?}", p.invalid);
                 let v = &p.invalid[0];
@@ -1354,7 +1502,10 @@ mod tests {
         };
         let e = p.apply(user);
         let s = &e.settings;
-        assert!(!s.history && s.history_retention_days == 1);
+        // History: off for new entries, but suspended, not deleted; the
+        // retention is not cut.
+        assert!(!s.history && e.history_suspended && p.history_suspended);
+        assert_eq!(s.history_retention_days, 90);
         assert!(!s.command_mode && !s.context_from_selection);
         assert!(!s.learn_from_corrections && !s.context_from_field && !s.update_check);
         assert_eq!(s.llm, LlmProvider::default());
@@ -1392,8 +1543,16 @@ mod tests {
                 Policy::from_json(format!(r#"{{"MaxHistoryRetentionDays":{v}}}"#).as_bytes())
                     .unwrap();
             assert_eq!(p.invalid.is_empty(), ok, "{v}");
+            assert_eq!(p.history_suspended, !ok, "{v}");
             if !ok {
-                assert_eq!(p.max_history_retention_days, Some(1), "{v}");
+                // Suspended, not pruned to some made-up limit.
+                assert_eq!(p.max_history_retention_days, None, "{v}");
+                let e = p.apply(Settings::default());
+                assert!(!e.settings.history && e.history_suspended, "{v}");
+                assert_eq!(
+                    e.settings.history_retention_days,
+                    Settings::default().history_retention_days
+                );
             }
         }
     }
@@ -1611,7 +1770,9 @@ mod tests {
         assert_eq!(p.max_history_retention_days, Some(14));
         // A DWORD that is too short gets the fallback: audit log on.
         assert_eq!(p.audit_log, Some(true));
-        assert_eq!(p.invalid.len(), 1);
+        // An empty REG_SZ is reported (Language is then ignored).
+        let keys: Vec<&str> = p.invalid.iter().map(|v| v.key.as_str()).collect();
+        assert_eq!(keys, ["Language", "AuditLog"]);
         assert_eq!(p.cleanup_level, Some(CleanupLevel::Light));
         assert_eq!(p.language, None);
         assert_eq!(p.organization.as_deref(), Some("ACME GmbH"));

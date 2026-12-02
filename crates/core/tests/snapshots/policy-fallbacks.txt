@@ -1,5 +1,5 @@
-HistoryEnabled: Bool -> Bool(false)
-MaxHistoryRetentionDays: Days -> Days(1)
+HistoryEnabled: Bool -> SuspendHistory
+MaxHistoryRetentionDays: Days -> SuspendHistory
 AllowModelDownload: Bool -> Bool(false)
 AllowedModels: List -> EmptyList
 AllowLocalEndpoint: Bool -> Bool(false)

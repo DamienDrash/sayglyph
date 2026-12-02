@@ -181,13 +181,20 @@ fn invalid_policy_values_get_their_fallback() {
         String::from_utf8_lossy(&out.stderr)
     );
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(v["HistoryEnabled"], false);
+    // Suspended, not set to false (that would delete the history).
+    assert_eq!(v["HistoryEnabled"], Value::Null);
     assert_eq!(v["UpdatesEnabled"], false);
     assert_eq!(v["Organization"], "ACME");
     let invalid = v["invalid_values"].as_array().unwrap();
     let keys: Vec<&str> = invalid.iter().map(|i| i["key"].as_str().unwrap()).collect();
     assert_eq!(keys, ["HistoryEnabled", "UpdatesEnabled"]);
     assert_eq!(invalid[0]["fallback"], "restrictive");
+    assert!(
+        invalid[0]["applied"]
+            .as_str()
+            .unwrap()
+            .contains("suspended")
+    );
     assert_eq!(invalid[0]["source"], policy.to_str().unwrap());
     let out = run(&["policy"]);
     assert!(out.status.success());
@@ -204,6 +211,12 @@ fn invalid_policy_values_get_their_fallback() {
         "{doctor}"
     );
     assert!(run(&["clean", "um hello"]).status.success());
+    // The history is suspended, not deleted: not shown, not cleared.
+    for args in [&["history", "list"][..], &["history", "clear", "--yes"]] {
+        let out = run(args);
+        assert_eq!(out.status.code(), Some(1), "sayglyph {args:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("suspended"));
+    }
     let audit = std::fs::read_to_string(home.join("audit.jsonl")).unwrap();
     assert!(audit.contains("\"policy_value_invalid\""), "{audit}");
     assert!(audit.contains("\"HistoryEnabled\""), "{audit}");
