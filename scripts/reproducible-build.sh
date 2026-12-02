@@ -14,7 +14,8 @@
 # and built there with its own CARGO_HOME. The vendored OpenSSL writes its build folder into the
 # binary and the C compiler flags into its version string, so the build path must be the same on
 # every machine; the fixed folder makes it so. On top of that:
-# - rustc --remap-path-prefix and -ffile-prefix-map write the source paths as /build and /cargo;
+# - rustc --remap-path-prefix and -ffile-prefix-map write the source paths as /build and /cargo,
+#   the toolchain's as /sysroot;
 # - SOURCE_DATE_EPOCH is the commit time: tools that stamp a date use it, and ggml
 #   (whisper.cpp) then builds for a fixed CPU baseline instead of the build machine's CPU;
 # - the toolchain is the one in rust-toolchain.toml, dependencies are --locked, no incremental
@@ -65,9 +66,17 @@ case "$(uname -s)" in
 esac
 map="-ffile-prefix-map=$src=/build -ffile-prefix-map=$CARGO_HOME=/cargo"
 export CFLAGS="$map" CXXFLAGS="$map"
-export RUSTFLAGS="--remap-path-prefix=$src=/build --remap-path-prefix=$CARGO_HOME=/cargo"
 
 cd "$src"
+# The toolchain of rust-toolchain.toml lives under the builder's RUSTUP_HOME. Its path must not
+# reach the binary either: macOS's linker hashes the object paths of the standard library into the
+# program's LC_UUID, so they are cut off there (-oso_prefix).
+sysroot="$(rustc --print sysroot)"
+RUSTFLAGS="--remap-path-prefix=$src=/build --remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$sysroot=/sysroot"
+case "$(uname -s)" in
+  Darwin) RUSTFLAGS="$RUSTFLAGS -C link-arg=-Wl,-oso_prefix,$sysroot/" ;;
+esac
+export RUSTFLAGS
 cargo build --release --locked -p sayglyph-model-host -p sayglyph >&2
 
 out=("$CARGO_TARGET_DIR/release/sayglyph" "$CARGO_TARGET_DIR/release/sayglyph-llm")
