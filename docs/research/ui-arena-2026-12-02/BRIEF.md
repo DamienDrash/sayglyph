@@ -29,7 +29,7 @@ He also found today that the recording overlay at the bottom of the screen goes 
    - `?theme=light|dark`, default dark. Both themes must work.
    - `?state=<name>&t=<ms>` freezes the notch or toggle animation at a moment, so screenshots are deterministic.
    - Navigation between sidebar items animates (morphing selection).
-2. `shots/`: PNGs rendered with Playwright (`require('/Users/damien/Projects/baby-shop/node_modules/playwright')`, `chromium.launch({channel:'chrome'})`, deviceScaleFactor 1):
+2. `shots/`: PNGs rendered with Playwright (`require('playwright')`, `chromium.launch({channel:'chrome'})`, deviceScaleFactor 1):
    - `home-dark.png`, `home-light.png`, `settings-dark.png`, `onboarding-dark.png`
    - `notch-states.png`: every state side by side
    - `strip-toggle.png` and `strip-notch.png`: about 8 frames across one transition, side by side
