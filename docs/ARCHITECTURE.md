@@ -46,7 +46,7 @@ Typical timings on an M-series Mac with the default models: recognition 0.8–1.
 
 ## Desktop app
 
-- **Windows:** the main window (hidden on close; activation policy switches between menu bar only and regular app) and the overlay (transparent, borderless, always on top on all spaces, not focusable, ignores the mouse).
+- **Windows:** the main window (hidden on close; activation policy switches between menu bar only and regular app) and the recording indicator (`overlay`: fixed size, transparent, borderless, above the menu bar at the status-bar level, on all Spaces and over full-screen apps, not focusable, ignores the mouse). `app/src-tauri/src/notch.rs` places it at the notch of the screen under the pointer (`NSScreen.safeAreaInsets`, `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`) and announces results to VoiceOver.
 - **IPC:** commands and events are listed in [APP-API.md](APP-API.md). `app/src-tauri/build.rs` generates one permission per command; the `main` capability allows exactly the listed commands, the `overlay` capability only event listening.
 - **UI:** Svelte 5 with runes, no UI framework; design tokens shared with 404ME (see [DESIGN.md](DESIGN.md)); every string in `app/src/locales/{en,de}.json`; a mock backend (`npm run preview:mock`) for screenshots and UI tests.
 

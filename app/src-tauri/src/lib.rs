@@ -5,11 +5,12 @@
 //! and the command bridge to the UI.
 
 mod commands;
+mod notch;
 mod permissions;
 mod tray_text;
 
 use std::collections::HashMap;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -17,15 +18,38 @@ use sayglyph_core::engine::{self, Command, Event, Mode, Phase};
 use sayglyph_core::settings::OverlayPosition;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 pub struct AppState {
     pub engine: engine::Handle,
     pub downloads: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
-const OVERLAY_W: f64 = 260.0;
-const OVERLAY_H: f64 = 64.0;
+use notch::{OVERLAY_H, OVERLAY_W};
+
+/// Notices the recording indicator shows (coral) and announces: the ones
+/// about the dictation that was just tried. Keep in step with
+/// `INDICATOR_NOTICES` in app/src/lib/notch/states.ts.
+const INDICATOR_NOTICES: [&str; 5] = [
+    "nothing_heard",
+    "dictation_failed",
+    "microphone",
+    "not_ready",
+    "still_loading",
+];
+
+/// How long the indicator stays after the dictation ended: the pill shows
+/// the result, then shrinks back into the notch (520 ms) before the window
+/// goes. The pill's own timers (app/src/lib/notch/states.ts) are shorter.
+const LINGER_CANCELLED_MS: u64 = 700;
+const LINGER_DONE_MS: u64 = 2300;
+const LINGER_ERROR_MS: u64 = 3500;
+
+/// Outcome of the current dictation: 0 none, 1 done, 2 error.
+static OUTCOME: AtomicU8 = AtomicU8::new(0);
+/// Bumped by every show and every scheduled hide; a hide runs only if
+/// nothing happened since it was scheduled.
+static OVERLAY_GEN: AtomicU64 = AtomicU64::new(0);
 
 pub fn run() {
     env_logger::Builder::from_env(
@@ -149,6 +173,8 @@ fn create_main(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The recording indicator: one fixed-size, transparent, click-through
+/// window that never takes the focus (see `notch`).
 fn create_overlay(app: &AppHandle) -> tauri::Result<()> {
     let w = WebviewWindowBuilder::new(app, "overlay", WebviewUrl::App("overlay.html".into()))
         .title("Sayglyph overlay")
@@ -165,6 +191,8 @@ fn create_overlay(app: &AppHandle) -> tauri::Result<()> {
         .visible(false)
         .build()?;
     w.set_ignore_cursor_events(true)?;
+    #[cfg(target_os = "macos")]
+    notch::configure(&w);
     Ok(())
 }
 
@@ -183,9 +211,11 @@ fn navigate(app: &AppHandle, screen: &str) {
     let _ = app.emit_to("main", "navigate", screen.to_string());
 }
 
-/// Places the overlay at the bottom or top centre of the screen under the
-/// mouse pointer, then shows it without taking focus.
+/// Shows the indicator on the screen under the mouse pointer: hanging from
+/// the notch (or top centre, or bottom, per settings) without taking focus.
+/// Main thread only.
 fn show_overlay(app: &AppHandle) {
+    OVERLAY_GEN.fetch_add(1, Ordering::SeqCst);
     let Some(state) = app.try_state::<AppState>() else {
         return;
     };
@@ -196,30 +226,58 @@ fn show_overlay(app: &AppHandle) {
     let Some(w) = app.get_webview_window("overlay") else {
         return;
     };
-    let monitor = app
-        .cursor_position()
-        .ok()
-        .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
-        .or_else(|| app.primary_monitor().ok().flatten());
-    if let Some(m) = monitor {
-        let area = m.work_area();
-        let scale = m.scale_factor();
-        let (ow, oh) = ((OVERLAY_W * scale) as i32, (OVERLAY_H * scale) as i32);
-        let x = area.position.x + (area.size.width as i32 - ow) / 2;
-        let margin = (18.0 * scale) as i32;
-        let y = match pos {
-            OverlayPosition::Top => area.position.y + margin,
-            _ => area.position.y + area.size.height as i32 - oh - margin,
-        };
-        let _ = w.set_position(PhysicalPosition::new(x, y));
+    // Language and shortcut for the labels; the overlay may not call commands.
+    let view = commands::eff_view(&state.engine.shared.effective.read().unwrap());
+    let _ = app.emit_to("overlay", "settings-changed", &view);
+    #[cfg(target_os = "macos")]
+    {
+        let screen = notch::screen_under_cursor().unwrap_or_default();
+        let (x, y, geometry) = notch::place(&screen, pos);
+        let _ = app.emit_to("overlay", "overlay-geometry", geometry);
+        notch::show_at(&w, x, y);
     }
+    #[cfg(not(target_os = "macos"))]
     let _ = w.show();
+}
+
+/// Hides the indicator after `ms`, unless it was shown again meanwhile or
+/// a dictation is running.
+fn schedule_hide(app: &AppHandle, ms: u64) {
+    let generation = OVERLAY_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(ms));
+        let app2 = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if OVERLAY_GEN.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            let idle = app2.try_state::<AppState>().is_none_or(|s| {
+                !matches!(
+                    *s.engine.shared.phase.read().unwrap(),
+                    Phase::Recording { .. } | Phase::Processing { .. }
+                )
+            });
+            if idle {
+                hide_overlay(&app2);
+            }
+        });
+    });
 }
 
 fn hide_overlay(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("overlay") {
         let _ = w.hide();
     }
+}
+
+/// Reads `text` to VoiceOver users. Only results are announced, never
+/// "listening": speech while the microphone is open would be dictated.
+fn announce(app: &AppHandle, text: String) {
+    #[cfg(target_os = "macos")]
+    let _ = app.run_on_main_thread(move || notch::announce(&text));
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, text);
 }
 
 fn on_engine_event(app: &AppHandle, e: Event) {
@@ -229,6 +287,9 @@ fn on_engine_event(app: &AppHandle, e: Event) {
             let app2 = app.clone();
             let visible = matches!(p, Phase::Recording { .. } | Phase::Processing { .. });
             let recording = matches!(p, Phase::Recording { .. });
+            if recording {
+                OUTCOME.store(0, Ordering::SeqCst);
+            }
             let _ = app.run_on_main_thread(move || {
                 if recording {
                     // The layout may have changed since the last paste; the
@@ -238,23 +299,13 @@ fn on_engine_event(app: &AppHandle, e: Event) {
                 if visible {
                     show_overlay(&app2);
                 } else {
-                    // Short delay so the overlay can show the result state.
-                    let app3 = app2.clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(Duration::from_millis(350));
-                        let app4 = app3.clone();
-                        let _ = app3.run_on_main_thread(move || {
-                            let still_idle = app4.try_state::<AppState>().is_none_or(|s| {
-                                !matches!(
-                                    *s.engine.shared.phase.read().unwrap(),
-                                    Phase::Recording { .. } | Phase::Processing { .. }
-                                )
-                            });
-                            if still_idle {
-                                hide_overlay(&app4);
-                            }
-                        });
-                    });
+                    // The pill shows the result, then shrinks into the notch.
+                    let linger = match OUTCOME.load(Ordering::SeqCst) {
+                        1 => LINGER_DONE_MS,
+                        2 => LINGER_ERROR_MS,
+                        _ => LINGER_CANCELLED_MS,
+                    };
+                    schedule_hide(&app2, linger);
                 }
                 update_tray(&app2);
             });
@@ -273,6 +324,14 @@ fn on_engine_event(app: &AppHandle, e: Event) {
         }
         Event::Done(d) => {
             let _ = app.emit("done", d);
+            OUTCOME.store(1, Ordering::SeqCst);
+            let (lang, _) = tray_lang(app);
+            let key = if d.inserted {
+                "overlay.inserted"
+            } else {
+                "overlay.copied"
+            };
+            announce(app, tray_text::text(lang, key, &[]));
         }
         Event::Notice {
             level,
@@ -284,6 +343,36 @@ fn on_engine_event(app: &AppHandle, e: Event) {
                 "notice",
                 serde_json::json!({"level": level, "code": code, "message": message, "detail": detail}),
             );
+            if INDICATOR_NOTICES.contains(code) {
+                OUTCOME.store(2, Ordering::SeqCst);
+                let (lang, key) = tray_lang(app);
+                let text = if *code == "nothing_heard" {
+                    tray_text::text(lang, "overlay.nothingHeard", &[])
+                } else {
+                    let detail = detail.as_deref().unwrap_or(message);
+                    tray_text::text(
+                        lang,
+                        &format!("notice.{code}"),
+                        &[("detail", detail), ("key", &key)],
+                    )
+                };
+                announce(app, text);
+                // Failures before a recording starts (microphone, not ready)
+                // come without a phase change: show the pill for them too.
+                let app2 = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    let live = app2.try_state::<AppState>().is_some_and(|s| {
+                        matches!(
+                            *s.engine.shared.phase.read().unwrap(),
+                            Phase::Recording { .. } | Phase::Processing { .. }
+                        )
+                    });
+                    if !live {
+                        show_overlay(&app2);
+                        schedule_hide(&app2, LINGER_ERROR_MS);
+                    }
+                });
+            }
         }
     }
 }

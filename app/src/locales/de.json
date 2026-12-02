@@ -468,8 +468,8 @@
     "notInstalled": "Nicht installiert"
   },
   "overlayPos": {
+    "top": "Notch",
     "bottom": "Unten",
-    "top": "Oben",
     "hidden": "Aus"
   },
   "insert": {
@@ -520,7 +520,7 @@
       "sounds": "Töne",
       "soundsText": "Ein leiser Ton bei Start und Ende der Aufnahme.",
       "overlay": "Aufnahmeanzeige",
-      "overlayText": "Die kleine Pille, die beim Sprechen den Pegel zeigt.",
+      "overlayText": "Erscheint beim Diktieren an der Notch: hört zu, schreibt, eingefügt. Auf Bildschirmen ohne Notch oben in der Mitte.",
       "insert": "Wie Text eingefügt wird",
       "insertText": {
         "paste": "Einfügen geht sofort und funktioniert fast überall.",
@@ -742,11 +742,9 @@
     }
   },
   "overlay": {
-    "listening": "Hört zu",
-    "handsFree": "Hört freihändig zu",
-    "handsFreeShort": "freihändig · {key}",
-    "command": "Befehlsmodus",
-    "commandShort": "Befehl",
+    "hold": "Hört zu · loslassen fügt ein",
+    "handsFree": "Hört freihändig zu · {key} beendet",
+    "command": "Befehlsmodus · sag, was sich ändert",
     "transcribing": "Schreibt …",
     "editing": "Bearbeitet …",
     "inserted": "Eingefügt",
@@ -755,7 +753,7 @@
       "one": "{count} Wort",
       "other": "{count} Wörter"
     },
-    "sampleNotice": "Nichts gehört"
+    "nothingHeard": "Nichts gehört · noch mal versuchen"
   },
   "keys": {
     "right": "rechte {key}"

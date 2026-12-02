@@ -1,6 +1,8 @@
-//! Texts of the menu-bar menu in the UI language. They come from the same
-//! locale files as the windows (app/src/locales, sections "tray" and "keys"), compiled in,
-//! so a translation lives in one place.
+//! Texts of the menu-bar menu and of VoiceOver announcements in the UI
+//! language. They come from the same locale files as the windows
+//! (app/src/locales, sections "tray", "keys", "overlay" and "notice";
+//! plain strings only, no plural forms), compiled in, so a translation lives
+//! in one place.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -26,7 +28,7 @@ fn tables() -> &'static HashMap<&'static str, HashMap<String, String>> {
             .map(|(code, json)| {
                 let root = serde_json::from_str::<Value>(json).unwrap_or_default();
                 let mut map = HashMap::new();
-                for section in ["tray", "keys"] {
+                for section in ["tray", "keys", "overlay", "notice"] {
                     if let Some(obj) = root.get(section).and_then(Value::as_object) {
                         for (k, v) in obj {
                             if let Some(s) = v.as_str() {

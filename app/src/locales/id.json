@@ -447,8 +447,8 @@
     "notInstalled": "Tidak terinstal"
   },
   "overlayPos": {
+    "top": "Takik",
     "bottom": "Bawah",
-    "top": "Atas",
     "hidden": "Tersembunyi"
   },
   "insert": {
@@ -498,7 +498,7 @@
       "sounds": "Suara",
       "soundsText": "Bunyi lembut saat perekaman dimulai dan berhenti.",
       "overlay": "Indikator perekaman",
-      "overlayText": "Pil kecil yang menampilkan level saat Anda berbicara.",
+      "overlayText": "Muncul di takik layar saat Anda mendikte: mendengarkan, menulis, dimasukkan. Di layar tanpa takik, muncul di tengah atas.",
       "insert": "Cara teks dimasukkan",
       "insertText": {
         "paste": "Tempel berlangsung instan dan berfungsi hampir di mana saja.",
@@ -718,11 +718,9 @@
     }
   },
   "overlay": {
-    "listening": "Mendengarkan",
-    "handsFree": "Mendengarkan lepas tangan",
-    "handsFreeShort": "lepas tangan · {key}",
-    "command": "Mode perintah",
-    "commandShort": "perintah",
+    "hold": "Mendengarkan · lepas untuk menyisipkan",
+    "handsFree": "Mendengarkan lepas tangan · {key} untuk selesai",
+    "command": "Mode perintah · katakan apa yang diubah",
     "transcribing": "Mentranskripsi …",
     "editing": "Mengedit …",
     "inserted": "Dimasukkan",
@@ -730,7 +728,7 @@
     "words": {
       "other": "{count} kata"
     },
-    "sampleNotice": "Tidak ada yang terdengar"
+    "nothingHeard": "Tidak ada yang terdengar · coba lagi"
   },
   "keys": {
     "right": "{key} kanan"

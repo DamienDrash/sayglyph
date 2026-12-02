@@ -17,4 +17,4 @@ Sayglyph-specific parts:
 | Managed rows | `components/Locked.svelte` | a shield and the organisation's name; the control is disabled |
 | Words chart and heatmap | `components/WordsChart.svelte`, `Heatmap.svelte` | every chart has a table view for screen readers |
 
-Screenshots for documentation come from the mock backend: `cd app && npm run preview:mock`, routes `#/home` … `#/help`, `#/onboarding`; the overlay at `overlay.html?state=recording`.
+Screenshots for documentation come from the mock backend: `cd app && npm run preview:mock`, routes `#/home` … `#/help`, `#/onboarding`; the recording indicator at `overlay.html?state=hold|handsfree|command|processing|done|error`, with `&t=<ms>` for a still frame that long after the change and `&geom=top|bottom` for screens without a notch.

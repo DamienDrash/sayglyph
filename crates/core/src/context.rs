@@ -93,6 +93,25 @@ mod mac {
             value: CFTypeRef,
         ) -> i32;
         fn AXUIElementSetMessagingTimeout(element: AXUIElementRef, timeout: f32) -> i32;
+        fn AXUIElementCopyParameterizedAttributeValue(
+            element: AXUIElementRef,
+            attribute: CFStringRef,
+            parameter: CFTypeRef,
+            value: *mut CFTypeRef,
+        ) -> i32;
+        fn AXValueCreate(the_type: u32, value_ptr: *const c_void) -> CFTypeRef;
+        fn AXValueGetValue(value: CFTypeRef, the_type: u32, value_ptr: *mut c_void) -> bool;
+    }
+
+    /// `kAXValueCFRangeType`.
+    const AX_VALUE_CF_RANGE: u32 = 4;
+
+    /// `CFRange`: location and length in UTF-16 code units.
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    struct CfRange {
+        location: isize,
+        length: isize,
     }
 
     #[link(name = "Carbon", kind = "framework")]
@@ -271,6 +290,91 @@ mod mac {
         (!text.is_empty()).then_some(text)
     }
 
+    /// The character just before the caret (or before the selection) in the
+    /// focused text element, for smart spacing. `None` at the start of the
+    /// text, in a password field, and whenever the app does not tell.
+    ///
+    /// Accessibility only: these calls are safe on any thread (the engine
+    /// worker calls this), unlike the Text Input Sources API.
+    pub fn char_before_caret() -> Option<char> {
+        let el = focused_element()?;
+        let c = char_before_caret_of(el);
+        unsafe { CFRelease(el) };
+        c
+    }
+
+    fn char_before_caret_of(el: AXUIElementRef) -> Option<char> {
+        if let Some(v) = copy_attr(el, "AXSubrole") {
+            let s = unsafe { CFString::wrap_under_create_rule(v as CFStringRef) };
+            if s == CFString::from_static_string("AXSecureTextField") {
+                return None;
+            }
+        }
+        let range = copy_attr(el, "AXSelectedTextRange")?;
+        let mut r = CfRange::default();
+        let ok = unsafe {
+            AXValueGetValue(
+                range,
+                AX_VALUE_CF_RANGE,
+                (&mut r as *mut CfRange).cast::<c_void>(),
+            )
+        };
+        unsafe { CFRelease(range) };
+        if !ok || r.location <= 0 {
+            return None;
+        }
+        // Two UTF-16 units, so a character outside the BMP (a surrogate
+        // pair) comes back whole; the last character is the one we want.
+        let start = (r.location - 2).max(0);
+        let want = CfRange {
+            location: start,
+            length: r.location - start,
+        };
+        if let Some(s) = string_for_range(el, want) {
+            return s.chars().last();
+        }
+        // Fallback: the whole value, cut at the caret.
+        let value = copy_attr(el, "AXValue")?;
+        let cf = unsafe { core_foundation::base::CFType::wrap_under_create_rule(value) };
+        let text = cf.downcast::<CFString>()?.to_string();
+        let units: Vec<u16> = text.encode_utf16().take(r.location as usize).collect();
+        if units.len() < r.location as usize {
+            return None;
+        }
+        char::decode_utf16(units[start as usize..].iter().copied())
+            .filter_map(Result::ok)
+            .last()
+    }
+
+    fn string_for_range(el: AXUIElementRef, range: CfRange) -> Option<String> {
+        let param = unsafe {
+            AXValueCreate(
+                AX_VALUE_CF_RANGE,
+                (&range as *const CfRange).cast::<c_void>(),
+            )
+        };
+        if param.is_null() {
+            return None;
+        }
+        let attr = CFString::new("AXStringForRange");
+        let mut value: CFTypeRef = std::ptr::null();
+        let err = unsafe {
+            AXUIElementCopyParameterizedAttributeValue(
+                el,
+                attr.as_concrete_TypeRef(),
+                param,
+                &mut value,
+            )
+        };
+        unsafe { CFRelease(param) };
+        if err != 0 || value.is_null() {
+            return None;
+        }
+        let cf = unsafe { core_foundation::base::CFType::wrap_under_create_rule(value) };
+        let s = cf.downcast::<CFString>()?.to_string();
+        (!s.is_empty()).then_some(s)
+    }
+
     /// Full text of the focused element (end-to-end tests read back what
     /// was inserted).
     pub fn focused_value() -> Option<String> {
@@ -336,6 +440,9 @@ mod other {
         false
     }
     pub fn focused_value() -> Option<String> {
+        None
+    }
+    pub fn char_before_caret() -> Option<char> {
         None
     }
 }
