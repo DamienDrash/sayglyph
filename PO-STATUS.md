@@ -17,6 +17,8 @@ Nachtrag 2026-12-02, Port und Vorbereitung der Veröffentlichung: **Windows und 
 
 ## Freigaben und Entscheidungen
 
+- 2026-12-02 abends: **Weg zu v1.0.0 (stable)** — Damien: umsetzen: signierte automatische Updates (per MDM abschaltbar), festgeschriebene Schnittstellen mit getestetem Umstieg, lernendes Wörterbuch, Kontext aus dem Feld, Live-Text mit Parakeet, Barrierefreiheit (selbstständig, unbeaufsichtigt), Bedrohungsmodell für Windows/Linux, Fuzz-Tests, OpenSSF bis Silber, Fehlerbehebung und FAQ. Handtests auf echten Windows-/Linux-Desktops sind nice to have (Nutzer bestätigen sie), Gegenlesen der Übersetzungen nicht nötig. Danach umfangreiche automatisierte Handtests; nur wenn alle bestehen, v1.0.0. Intel-Macs bleiben außen vor, Windows bleibt unsigniert (Default, nicht widersprochen).
+
 - 2026-12-02: **Linux- und Windows-Port, README neu mit animierten Abläufen, Funktionsbewertung, dann öffentliches Repo, Push und Einträge in alle sinnvollen Listen; Vergleich mit anderen Tools inkl. Preis** — Damien (beantwortet die früheren Fragen 1 und 2 zu Push und Signatur: öffentlich; Developer ID wie bei 404ME und Ferris IDEA).
 - 2026-12-02: **Commit-Adresse ist die GitHub-noreply-Adresse**, die Historie wurde vor dem Push umgeschrieben — Damien.
 - 2026-12-02: **Projektname Sayglyph** — Damien.
@@ -39,8 +41,6 @@ Nachtrag 2026-12-02, Port und Vorbereitung der Veröffentlichung: **Windows und 
 3. **Web-Verzeichnisse mit Anmeldung:** LobeHub (MCP), AlternativeTo (als Alternative zu Wispr Flow, Superwhisper, MacWhisper, Dragon), openalternative.co, opensourcealternative.to. Texte liegen bereit.
 4. **Launch-Posts (nur Entwürfe, posten nur du):** Show HN, r/macapps, r/LocalLLaMA, Product Hunt. Entwürfe am Ende von `~/.local/state/sayglyph/LISTINGS.md`.
 6. **winget-CLA:** Im PR https://github.com/microsoft/winget-pkgs/pull/495280 fragt Microsofts Bot nach der Contributor License Agreement; zustimmen kannst nur du (`@microsoft-github-policy-service agree` als Kommentar).
-5. **Handtest auf echtem Windows- und Linux-Desktop (M8.5)**, wenn du Zeit hast.
 
 ## Offene Fragen
 
-1. **Sollen Muttersprachler die neuen Übersetzungen gegenlesen, bevor wir veröffentlichen?** Die 10 neuen Sprachen sind maschinell übersetzt und vollständig geprüft (Schlüssel, Platzhalter, Pluralformen), aber nicht von Muttersprachlern gelesen; das gilt auch für die neuen PC-Texte (Abschnitte `pc`, `windows`, `linux`) und die Texte zu „Ohne Glättung einfügen“ und `BlockedApps`. Geplant als M8.4 nach der Veröffentlichung. Unsicher sind vor allem die macOS-Namen der Option „🌐-Taste drücken für“ / „Keine Aktion“ in zh, hi, es, ar, ru und alle Hindi-Begriffe. *Default:* Veröffentlichung ohne Gegenlesen, Korrekturen über Issues; Hindi und Arabisch zuerst prüfen lassen, falls du jemanden hast.
