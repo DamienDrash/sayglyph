@@ -125,6 +125,8 @@ function cleanText(text: string, style: Style): string {
 
 // ------------------------------------------------------------------ handlers
 
+let stopRecording: (() => void) | null = null;
+
 const handlers: Record<string, (a: Args) => unknown> = {
   app_info: () => structuredClone(fx.info),
   get_settings: () => structuredClone(fx.view),
@@ -155,7 +157,19 @@ const handlers: Record<string, (a: Args) => unknown> = {
     return structuredClone(fx.view);
   },
   shortcut_presets: () => structuredClone(shortcuts.presets),
-  record_shortcut: () => new Promise((ok) => setTimeout(() => ok(shortcuts.recorded(new URLSearchParams(location.search).get("record"))), 1200)),
+  record_shortcut: () =>
+    new Promise((ok) => {
+      const timer = setTimeout(() => ok(shortcuts.recorded(new URLSearchParams(location.search).get("record"))), Number(new URLSearchParams(location.search).get("recordMs") ?? 1200));
+      stopRecording = () => {
+        clearTimeout(timer);
+        ok(null);
+      };
+    }),
+  cancel_record_shortcut: () => {
+    stopRecording?.();
+    stopRecording = null;
+    return null;
+  },
   list_models: () => structuredClone(fx.models),
   download_model: (a) => {
     void download(a.id as string);
@@ -272,6 +286,8 @@ const handlers: Record<string, (a: Args) => unknown> = {
 
 export function installMock(window: "main" | "overlay" = "main") {
   mockWindows(window);
+  // For scripts/a11y-check.mjs: emit backend events (phase, notice …) from the page.
+  (globalThis as unknown as { __sayglyphMock: unknown }).__sayglyphMock = { emit };
   mockIPC(
     (cmd, args) => {
       const h = handlers[cmd];
