@@ -15,3 +15,7 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+  - package-ecosystem: docker
+    directory: /packaging/docker
+    schedule:
+      interval: weekly

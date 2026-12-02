@@ -1,0 +1,204 @@
+name: Packages
+
+# Checks scripts/packaging/generate.py against a fake release, and installs the manifests it
+# wrote to packaging/ the way users would: Homebrew cask on macOS, Scoop and winget on Windows,
+# the AUR package on Arch Linux. Each job runs the installed program. Jobs for a manager whose
+# manifest is not generated yet (before the first release) say so and stop.
+on:
+  push:
+    branches: [main]
+    paths: ["packaging/**", "scripts/packaging/**", ".github/workflows/packaging.yml"]
+  pull_request:
+    paths: ["packaging/**", "scripts/packaging/**", ".github/workflows/packaging.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generator:
+    name: Generator (fake release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Generate from a fake SHA256SUMS and check the files parse
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/fixture" o="$RUNNER_TEMP/out" v=0.2.0
+          mkdir -p "$f"
+          for n in "Sayglyph_${v}_aarch64.dmg" "Sayglyph_${v}_x64-setup.exe" "Sayglyph_${v}_x64_en-US.msi" \
+                   "Sayglyph_${v}_amd64.deb" "Sayglyph-${v}-1.x86_64.rpm" "Sayglyph_${v}_amd64.AppImage"; do
+            echo "fake $n" > "$f/$n"
+          done
+          (cd "$f" && sha256sum -- Sayglyph* > SHA256SUMS)
+          python3 -I scripts/packaging/generate.py "v$v" --from "$f" --out "$o"
+          ruby -c "$o/homebrew/Casks/sayglyph.rb"
+          python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$o/scoop/sayglyph.json"
+          python3 -c 'import yaml,sys; [yaml.safe_load(open(p)) for p in sys.argv[1:]]' "$o"/winget/$v/*.yaml
+          bash -n "$o/aur/sayglyph-bin/PKGBUILD"
+          grep -q "$(cd "$f" && sha256sum "Sayglyph_${v}_amd64.deb" | cut -d' ' -f1)" "$o/aur/sayglyph-bin/PKGBUILD"
+          # A replaced file whose new checksum is missing must stop the generator.
+          echo replaced > "$f/Sayglyph_${v}_aarch64.dmg"
+          python3 -I - "$f" <<'PY'
+          import hashlib, json, pathlib, sys
+          d = pathlib.Path(sys.argv[1])
+          a = [{"name": p.name, "digest": "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest()} for p in d.iterdir()]
+          (d / "release.json").write_text(json.dumps({"assets": a, "published_at": "2026-01-01T00:00:00Z"}))
+          PY
+          if python3 -I scripts/packaging/generate.py "v$v" --from "$f" --out "$o"; then
+            echo "::error::the generator accepted a file whose checksum differs from GitHub's digest"; exit 1
+          fi
+
+  homebrew:
+    name: Homebrew cask
+    runs-on: macos-latest # Apple silicon, as the DMG
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cask present?
+        id: have
+        run: |
+          if [ -f packaging/homebrew/Casks/sayglyph.rb ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No cask yet: run scripts/packaging/generate.py after the release."; fi
+      - name: Local tap with the generated cask
+        if: steps.have.outputs.yes
+        run: |
+          brew tap-new --no-git local/test
+          brew trust local/test # Homebrew asks before loading code from a third-party tap
+          tap="$(brew --repository)/Library/Taps/local/homebrew-test"
+          mkdir -p "$tap/Casks"
+          cp packaging/homebrew/Casks/sayglyph.rb "$tap/Casks/"
+      - name: Style, audit, install, Gatekeeper, command, zap
+        if: steps.have.outputs.yes
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          brew style local/test/sayglyph
+          brew audit --cask --strict local/test/sayglyph
+          brew install --cask local/test/sayglyph
+          spctl -a -vv /Applications/Sayglyph.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' /Applications/Sayglyph.app/Contents/Info.plist)" = "$(sed -n 's/^  version "\(.*\)"/\1/p' packaging/homebrew/Casks/sayglyph.rb)"
+          sayglyph --version
+          brew uninstall --cask --zap local/test/sayglyph
+          test ! -e /Applications/Sayglyph.app
+
+  scoop:
+    name: Scoop
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Scoop and the manifest, run the command
+        shell: pwsh
+        run: |
+          if (-not (Test-Path packaging\scoop\sayglyph.json)) {
+            "::notice::No Scoop manifest yet: run scripts/packaging/generate.py after the release."; exit 0
+          }
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+          .\install-scoop.ps1 -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop install .\packaging\scoop\sayglyph.json
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem "$env:USERPROFILE\scoop\apps\sayglyph\current" | Format-Table Name, Length
+          if (-not (Test-Path "$env:USERPROFILE\scoop\apps\sayglyph\current\sayglyph-app.exe")) { throw "sayglyph-app.exe missing" }
+          $v = (Get-Content packaging\scoop\sayglyph.json | ConvertFrom-Json).version
+          $out = sayglyph --version
+          if ($out -notmatch [regex]::Escape($v)) { throw "unexpected version: $out" }
+          $checkver = "$env:USERPROFILE\scoop\apps\scoop\current\bin\checkver.ps1"
+          & $checkver -App sayglyph -Dir packaging\scoop
+
+  winget:
+    name: winget
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the manifest
+        id: have
+        shell: pwsh
+        run: |
+          $dir = Get-ChildItem packaging\winget -Directory -ErrorAction SilentlyContinue | Sort-Object { [version]$_.Name } | Select-Object -Last 1
+          if (-not $dir) { "::notice::No winget manifest yet: run scripts/packaging/generate.py after the release."; exit 0 }
+          "WINGET_DIR=$($dir.FullName)" >> $env:GITHUB_ENV
+          "yes=true" >> $env:GITHUB_OUTPUT
+          winget --version
+          winget validate --manifest $dir.FullName
+          if ($LASTEXITCODE) { exit 1 }
+      - name: NSIS installer, silent (/S) as winget runs it, per user
+        if: steps.have.outputs.yes
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $y = Get-Content "$env:WINGET_DIR\DamienDrash.Sayglyph.installer.yaml" -Raw
+          $m = [regex]::Matches($y, 'InstallerUrl: (\S+)\s+InstallerSha256: (\S+)')
+          $url = $m[0].Groups[1].Value; $hash = $m[0].Groups[2].Value
+          Invoke-WebRequest $url -OutFile setup.exe
+          if ((Get-FileHash setup.exe -Algorithm SHA256).Hash -ne $hash) { throw "hash mismatch" }
+          $p = Start-Process .\setup.exe -ArgumentList '/S' -PassThru
+          if (-not $p.WaitForExit(300000)) { throw "installer still running after 5 minutes" }
+          "exit code $($p.ExitCode)"
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Sayglyph" -Filter *.exe -Recurse -ErrorAction SilentlyContinue
+          $exe | Format-Table FullName
+          if (-not $exe) { throw "Sayglyph not found after install" }
+          # The uninstall entry must be the manifest's ProductCode.
+          $e = Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* | Where-Object DisplayName -like 'Sayglyph*'
+          $e | Select-Object PSChildName, DisplayName, DisplayVersion, Publisher, QuietUninstallString | Format-List
+          $code = [regex]::Match($y, 'ProductCode: (\S+)').Groups[1].Value
+          if ($e.PSChildName -notcontains $code) { throw "uninstall key is not '$code'" }
+          $cli = $exe | Where-Object Name -eq 'sayglyph-cli.exe' | Select-Object -First 1
+          & $cli.FullName --version
+          if ($LASTEXITCODE) { exit 1 }
+      - name: MSI installer, silent, per machine
+        if: steps.have.outputs.yes
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $y = Get-Content "$env:WINGET_DIR\DamienDrash.Sayglyph.installer.yaml" -Raw
+          $m = [regex]::Matches($y, 'InstallerUrl: (\S+)\s+InstallerSha256: (\S+)')
+          $url = $m[1].Groups[1].Value; $hash = $m[1].Groups[2].Value
+          Invoke-WebRequest $url -OutFile setup.msi
+          if ((Get-FileHash setup.msi -Algorithm SHA256).Hash -ne $hash) { throw "hash mismatch" }
+          $p = Start-Process msiexec.exe -ArgumentList '/i', 'setup.msi', '/qn', '/norestart', '/l*v', 'msi.log' -Wait -PassThru
+          "exit code $($p.ExitCode)"
+          if ($p.ExitCode) { Get-Content msi.log -Tail 50; exit 1 }
+          if (-not (Test-Path "$env:ProgramFiles\Sayglyph\sayglyph-app.exe")) {
+            Get-ChildItem "$env:ProgramFiles\Sayglyph" -Recurse -ErrorAction SilentlyContinue | Format-Table FullName
+            throw "sayglyph-app.exe not in Program Files"
+          }
+
+  aur:
+    name: AUR (Arch Linux)
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel@sha256:25f10772416c8021a1a6bbdc2598c76b71645cc405335b52c02d13bdf37059a3
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: makepkg, .SRCINFO, namcap, install, run
+        run: |
+          set -euo pipefail
+          if [ ! -f packaging/aur/sayglyph-bin/PKGBUILD ]; then
+            echo "::notice::No PKGBUILD yet: run scripts/packaging/generate.py after the release."; exit 0
+          fi
+          pacman -Syu --noconfirm --needed namcap
+          useradd -m builder
+          cp -r packaging/aur/sayglyph-bin /home/builder/pkg && chown -R builder /home/builder/pkg
+          cd /home/builder/pkg
+          su builder -c 'makepkg --printsrcinfo' | diff -u .SRCINFO -
+          namcap PKGBUILD
+          su builder -c 'makepkg --noconfirm'
+          namcap ./*.pkg.tar.zst || true # warnings only; listed for the maintainer
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          sayglyph --version
+          test -x /usr/bin/sayglyph-app
+          ls /usr/share/applications/ | grep -i sayglyph
