@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Group Policy template for Sayglyph. Writes to
+     HKLM\Software\Policies\Sayglyph (Computer Configuration) or
+     HKCU\Software\Policies\Sayglyph (User Configuration); Sayglyph reads
+     HKLM first. Same keys as /Library/Managed Preferences/dev.sayglyph.app
+     on macOS and /etc/sayglyph/policy.json on Linux
+     (docs/enterprise/DEPLOYMENT.md). Copy this file to
+     C:\Windows\PolicyDefinitions and en-US\Sayglyph.adml to
+     C:\Windows\PolicyDefinitions\en-US (or the central store). -->
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   revision="1.0" schemaVersion="1.0"
+                   xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="sayglyph" namespace="Sayglyph.Policies.Sayglyph" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED_Sayglyph" displayName="$(string.SUPPORTED_Sayglyph)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Sayglyph" displayName="$(string.Sayglyph)" />
+  </categories>
+  <policies>
+    <policy name="HistoryEnabled" class="Both" displayName="$(string.HistoryEnabled)" explainText="$(string.HistoryEnabled_Help)" key="Software\Policies\Sayglyph" valueName="HistoryEnabled">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="MaxHistoryRetentionDays" class="Both" displayName="$(string.MaxHistoryRetentionDays)" explainText="$(string.MaxHistoryRetentionDays_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.MaxHistoryRetentionDays)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <decimal id="MaxHistoryRetentionDays" valueName="MaxHistoryRetentionDays" minValue="1" maxValue="3650" required="true" />
+      </elements>
+    </policy>
+    <policy name="AllowModelDownload" class="Both" displayName="$(string.AllowModelDownload)" explainText="$(string.AllowModelDownload_Help)" key="Software\Policies\Sayglyph" valueName="AllowModelDownload">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AllowedModels" class="Both" displayName="$(string.AllowedModels)" explainText="$(string.AllowedModels_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.AllowedModels)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <list id="AllowedModels" key="Software\Policies\Sayglyph\AllowedModels" valuePrefix="" />
+      </elements>
+    </policy>
+    <policy name="AllowLocalEndpoint" class="Both" displayName="$(string.AllowLocalEndpoint)" explainText="$(string.AllowLocalEndpoint_Help)" key="Software\Policies\Sayglyph" valueName="AllowLocalEndpoint">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="CleanupLevel" class="Both" displayName="$(string.CleanupLevel)" explainText="$(string.CleanupLevel_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.CleanupLevel)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <enum id="CleanupLevel" valueName="CleanupLevel" required="true">
+          <item displayName="$(string.CleanupLevel_None)"><value><string>none</string></value></item>
+          <item displayName="$(string.CleanupLevel_Light)"><value><string>light</string></value></item>
+          <item displayName="$(string.CleanupLevel_Full)"><value><string>full</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="Language" class="Both" displayName="$(string.Language)" explainText="$(string.Language_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.Language)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <text id="Language" valueName="Language" maxLength="16" required="true" />
+      </elements>
+    </policy>
+    <policy name="CommandModeEnabled" class="Both" displayName="$(string.CommandModeEnabled)" explainText="$(string.CommandModeEnabled_Help)" key="Software\Policies\Sayglyph" valueName="CommandModeEnabled">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="ContextFromSelection" class="Both" displayName="$(string.ContextFromSelection)" explainText="$(string.ContextFromSelection_Help)" key="Software\Policies\Sayglyph" valueName="ContextFromSelection">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="AuditLog" class="Both" displayName="$(string.AuditLog)" explainText="$(string.AuditLog_Help)" key="Software\Policies\Sayglyph" valueName="AuditLog">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Organization" class="Both" displayName="$(string.Organization)" explainText="$(string.Organization_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.Organization)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <text id="Organization" valueName="Organization" maxLength="128" required="true" />
+      </elements>
+    </policy>
+  </policies>
+</policyDefinitions>

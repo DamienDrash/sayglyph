@@ -110,6 +110,18 @@
       "title": "Modelo de revisão ausente",
       "text": "A revisão completa está ativada, mas o modelo dela ainda não está neste Mac.",
       "action": "Obter o modelo de revisão"
+    },
+    "global_shortcut": {
+      "short": "Falta o atalho",
+      "title": "Atalho global",
+      "text": "A área de trabalho ainda não permitiu o atalho do Sayglyph.",
+      "action": "Permitir o atalho"
+    },
+    "input_emulation": {
+      "short": "Falta entrada de teclado",
+      "title": "Entrada de teclado",
+      "text": "Necessária para pôr o texto no app em que você digita.",
+      "action": "Permitir entrada de teclado"
     }
   },
   "home": {
@@ -509,6 +521,14 @@
     "accessibility": {
       "name": "Acessibilidade",
       "why": "Para inserir o texto no app em foco e, no modo de comando, ler o texto selecionado."
+    },
+    "global_shortcut": {
+      "name": "Atalho global",
+      "why": "Para que a área de trabalho avise o Sayglyph quando você segura {key}. O Sayglyph só vê o próprio atalho."
+    },
+    "input_emulation": {
+      "name": "Entrada de teclado",
+      "why": "Para colar ou digitar o texto no app ativo."
     }
   },
   "permissionState": {
@@ -801,7 +821,8 @@
       "reserved_key": "{detail} não pode fazer parte de um atalho.",
       "system": "o macOS já usa esse atalho ({detail}).",
       "app_shortcut": "os apps usam ⌘ com uma tecla para os próprios comandos. Adicione ⌃ ou ⌥, ou use só teclas modificadoras.",
-      "typing_key": "você precisa dessa tecla para digitar. Adicione ⌃, ⌥ ou ⌘."
+      "typing_key": "você precisa dessa tecla para digitar. Adicione ⌃, ⌥ ou ⌘.",
+      "no_fn_key": "aqui a tecla fn é tratada pelo próprio teclado. Use o Ctrl direito ou outro atalho."
     }
   },
   "tray": {
@@ -837,5 +858,153 @@
     "dictation_failed": "O ditado falhou: {detail}",
     "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
     "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Tudo fica neste computador. Sem conta, sem nuvem."
+    },
+    "home": {
+      "title": "Sua voz, neste computador"
+    },
+    "history": {
+      "clearText": {
+        "one": "Isto apaga {count} ditado deste computador. Não é possível desfazer.",
+        "many": "Isto apaga todos os {count} ditados deste computador. Não é possível desfazer.",
+        "other": "Isto apaga todos os {count} ditados deste computador. Não é possível desfazer."
+      }
+    },
+    "dictionary": {
+      "how": "As palavras são passadas ao modelo de fala como dicas e substituídas após o reconhecimento. Nada sai deste computador."
+    },
+    "models": {
+      "lead": "Tudo roda neste computador. Os modelos são baixados uma vez de uma fonte fixada e verificados com SHA-256",
+      "removeText": "{name} será apagado deste computador, liberando {size}. Você pode baixá-lo de novo a qualquer momento.",
+      "provider": {
+        "localText": "Use um modelo que você já roda neste computador. Só são permitidos endereços deste computador (localhost, 127.0.0.1, ::1)."
+      },
+      "kind": {
+        "speech": {
+          "text": "Transforma sua voz em texto (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "A revisão completa está ativada, mas o modelo dela ainda não está neste computador."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Inicia o Sayglyph na bandeja do sistema quando você inicia a sessão.",
+        "triggerText": "Segure para ditar, solte para inserir. Uma tecla modificadora sozinha, como Ctrl direito, deixa todas as outras teclas livres para digitar."
+      },
+      "microphone": {
+        "deviceText": "O padrão do sistema segue os ajustes de som do sistema."
+      },
+      "privacy": {
+        "statementTitle": "Tudo fica neste computador",
+        "historyText": "Guarda os ditados neste computador para buscá-los e reutilizá-los.",
+        "resetConfirmText": "Seu histórico, dicionário, trechos e ajustes serão apagados deste computador. Não é possível desfazer."
+      }
+    },
+    "help": {
+      "privacy1": "O reconhecimento de fala e a revisão rodam neste computador. O áudio nunca é guardado.",
+      "mcpNote": "O servidor MCP só conversa com o app neste computador pela entrada e saída padrão; ele não abre nenhuma porta de rede.",
+      "trouble": {
+        "noText": {
+          "a": "Verifique se nenhum outro app usa o mesmo atalho, ou escolha outro em Ajustes → Ditado."
+        },
+        "noPaste": {
+          "a": "Se um app recusar colar, mude Ajustes → Como o texto é inserido para Digitar. O último ditado está sempre no menu da bandeja do sistema: Colar último ditado."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "O modo comando precisa do modelo de revisão completa."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "Neste computador."
+        },
+        "yours": {
+          "text": "Seu dicionário, seus trechos, seus estilos – guardados criptografados neste computador."
+        },
+        "fast": {
+          "text": "O texto aparece alguns segundos depois de soltar – neste computador, mesmo offline."
+        }
+      },
+      "done": {
+        "text": "O Sayglyph fica na bandeja do sistema. Segure {key} onde quer que você digite."
+      }
+    },
+    "brand": {
+      "tagline": "fica neste computador"
+    },
+    "notice": {
+      "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com Ctrl+V."
+    },
+    "shortcut": {
+      "rules": "Permitido: até três teclas com pelo menos Ctrl, Alt ou Shift. Não permitido: atalhos que o sistema usa (como Alt+F4, Ctrl+Espaço ou a tecla Windows/Super), Ctrl com uma letra, Esc, Enter, Tab ou Caps Lock.",
+      "conflict": {
+        "needs_modifier": "precisa de pelo menos Ctrl, Alt ou Shift.",
+        "system": "o sistema já usa esse atalho ({detail}).",
+        "app_shortcut": "os apps usam Ctrl com uma tecla para os próprios comandos. Adicione Alt ou Shift, ou use só teclas modificadoras.",
+        "typing_key": "você a pressiona o tempo todo ao digitar. Adicione Alt ou use o Ctrl direito."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Nada acontece num app executado como administrador.",
+          "a": "O Windows isola as teclas de apps com privilégios elevados dos apps normais. Abra o outro app normalmente, ou o Sayglyph também como administrador."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Acesso ao microfone",
+        "lead": "O Windows decide se apps da área de trabalho podem usar o microfone. O Sayglyph só o usa enquanto você dita.",
+        "hint": "Se o Windows abrir as Configurações, ative “Permitir que aplicativos da área de trabalho acessem seu microfone” e volte – esta página se atualiza sozinha.",
+        "waiting": "Aguardando o Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Você pode mudar isso a qualquer momento em Configurações → Privacidade e segurança → Microfone.",
+        "openSettings": "Abrir Configurações do Windows"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Nada acontece no Wayland.",
+          "a": "Permita o atalho do Sayglyph e a entrada de teclado quando a área de trabalho pedir. No Wayland, a área de trabalho controla os atalhos: mude a tecla nos ajustes de teclado dela."
+        },
+        "password": {
+          "a": "O Linux não informa aos apps qual campo é de senha. O Sayglyph nunca insere texto com a tela bloqueada; não dite em campos de senha."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Permissões da área de trabalho",
+        "lead": "Sua área de trabalho pergunta uma vez por cada uma. O Sayglyph só as usa enquanto você dita.",
+        "hint": "Confirme a janela da sua área de trabalho e volte – esta página se atualiza sozinha.",
+        "waiting": "Aguardando a área de trabalho …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Sua área de trabalho pergunta uma vez por cada uma. Você pode retirá-las nos ajustes de privacidade ou de apps dela.",
+        "openSettings": "Perguntar de novo"
+      }
+    }
   }
 }

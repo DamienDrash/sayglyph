@@ -53,12 +53,87 @@ const KNOWN: &[(&str, Category)] = &[
     ("dev.sayglyph", Category::Other),
 ];
 
+/// Windows executables and Linux window classes (`WM_CLASS`), which stand in
+/// for the bundle id there. Exact match, case-insensitive.
+const KNOWN_PC: &[(&str, Category)] = &[
+    ("outlook.exe", Category::Email),
+    ("olk.exe", Category::Email),
+    ("thunderbird.exe", Category::Email),
+    ("thunderbird", Category::Email),
+    ("thunderbird-esr", Category::Email),
+    ("evolution", Category::Email),
+    ("geary", Category::Email),
+    ("org.gnome.geary", Category::Email),
+    ("slack.exe", Category::Work),
+    ("slack", Category::Work),
+    ("ms-teams.exe", Category::Work),
+    ("teams.exe", Category::Work),
+    ("teams-for-linux", Category::Work),
+    ("notion.exe", Category::Work),
+    ("winword.exe", Category::Work),
+    ("powerpnt.exe", Category::Work),
+    ("excel.exe", Category::Work),
+    ("onenote.exe", Category::Work),
+    ("libreoffice", Category::Work),
+    ("soffice", Category::Work),
+    ("whatsapp.exe", Category::Personal),
+    ("whatsapp", Category::Personal),
+    ("telegram.exe", Category::Personal),
+    ("telegramdesktop", Category::Personal),
+    ("signal.exe", Category::Personal),
+    ("signal", Category::Personal),
+    ("discord.exe", Category::Personal),
+    ("discord", Category::Personal),
+    ("code.exe", Category::Code),
+    ("code", Category::Code),
+    ("code - oss", Category::Code),
+    ("vscodium", Category::Code),
+    ("cursor.exe", Category::Code),
+    ("cursor", Category::Code),
+    ("zed.exe", Category::Code),
+    ("zed", Category::Code),
+    ("dev.zed.zed", Category::Code),
+    ("sublime_text.exe", Category::Code),
+    ("sublime_text", Category::Code),
+    ("idea64.exe", Category::Code),
+    ("pycharm64.exe", Category::Code),
+    ("rustrover64.exe", Category::Code),
+    ("webstorm64.exe", Category::Code),
+    ("windowsterminal.exe", Category::Code),
+    ("cmd.exe", Category::Code),
+    ("powershell.exe", Category::Code),
+    ("pwsh.exe", Category::Code),
+    ("gnome-terminal", Category::Code),
+    ("gnome-terminal-server", Category::Code),
+    ("org.gnome.ptyxis", Category::Code),
+    ("org.gnome.console", Category::Code),
+    ("konsole", Category::Code),
+    ("xterm", Category::Code),
+    ("alacritty", Category::Code),
+    ("kitty", Category::Code),
+    ("wezterm", Category::Code),
+    ("org.wezfurlong.wezterm", Category::Code),
+    ("foot", Category::Code),
+    ("ghostty", Category::Code),
+    ("com.mitchellh.ghostty", Category::Code),
+    ("tilix", Category::Code),
+    ("sayglyph.exe", Category::Other),
+    ("sayglyph", Category::Other),
+];
+
 pub fn category_for(bundle_id: Option<&str>, settings: &Settings) -> Category {
     let Some(id) = bundle_id else {
         return Category::Other;
     };
     if let Some(c) = settings.app_categories.get(id) {
         return *c;
+    }
+    if let Some((_, c)) = KNOWN_PC.iter().find(|(n, _)| id.eq_ignore_ascii_case(n)) {
+        return *c;
+    }
+    // JetBrains IDEs on Linux: "jetbrains-idea", "jetbrains-rustrover" …
+    if id.starts_with("jetbrains-") {
+        return Category::Code;
     }
     KNOWN
         .iter()
@@ -406,7 +481,19 @@ mod mac {
 #[cfg(target_os = "macos")]
 pub use mac::*;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(windows)]
+#[path = "context_win.rs"]
+mod win;
+#[cfg(windows)]
+pub use win::*;
+
+#[cfg(target_os = "linux")]
+#[path = "context_linux.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::*;
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 mod other {
     use super::AppInfo;
     pub fn frontmost_app() -> AppInfo {
@@ -447,7 +534,7 @@ mod other {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 pub use other::*;
 
 #[cfg(test)]
@@ -470,5 +557,17 @@ mod tests {
         s.app_categories
             .insert("com.apple.mail".into(), Category::Personal);
         assert_eq!(category_for(Some("com.apple.mail"), &s), Category::Personal);
+    }
+
+    #[test]
+    fn categories_of_windows_and_linux_apps() {
+        let s = Settings::default();
+        assert_eq!(category_for(Some("outlook.exe"), &s), Category::Email);
+        assert_eq!(category_for(Some("Code.exe"), &s), Category::Code);
+        assert_eq!(category_for(Some("slack"), &s), Category::Work);
+        assert_eq!(category_for(Some("jetbrains-idea"), &s), Category::Code);
+        assert_eq!(category_for(Some("firefox"), &s), Category::Other);
+        // "code" is not a prefix rule: "codeblocks" stays unknown.
+        assert_eq!(category_for(Some("codeblocks"), &s), Category::Other);
     }
 }

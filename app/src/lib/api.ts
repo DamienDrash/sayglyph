@@ -8,6 +8,7 @@ import type {
   HistoryEntry,
   Mode,
   ModelView,
+  PermissionKind,
   RunningApp,
   Settings,
   SettingsView,
@@ -17,7 +18,7 @@ import type {
   Style,
 } from "./types";
 
-export type PermissionKind = "microphone" | "accessibility" | "input_monitoring";
+export type { PermissionKind } from "./types";
 
 export interface Language {
   code: string;

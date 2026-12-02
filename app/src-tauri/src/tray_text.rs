@@ -67,7 +67,7 @@ fn preferred_languages() -> Vec<String> {
 
 #[cfg(not(target_os = "macos"))]
 fn preferred_languages() -> Vec<String> {
-    Vec::new()
+    sys_locale::get_locales().collect()
 }
 
 /// The text for `key` in `lang` (falls back to English), with `{name}`
@@ -97,7 +97,12 @@ pub fn keys(lang: &str, caps: &[String]) -> String {
             None => c.clone(),
         })
         .map(|k| {
-            if k.len() >= 3 && k.chars().all(|c| c.is_ascii_alphabetic()) {
+            // Mac key caps are lower-case words ("space"); Windows and Linux
+            // write "Ctrl", "Space".
+            if cfg!(target_os = "macos")
+                && k.len() >= 3
+                && k.chars().all(|c| c.is_ascii_alphabetic())
+            {
                 k.to_lowercase()
             } else {
                 k
@@ -127,9 +132,14 @@ mod tests {
     fn falls_back_and_fills_placeholders() {
         assert_eq!(text("de", "nope", &[]), "nope");
         assert!(text("xx", "tray.ready", &[("key", "fn")]).contains("fn"));
+        let space = if cfg!(target_os = "macos") {
+            "space"
+        } else {
+            "Space"
+        };
         assert_eq!(
             keys("de", &["⌃".into(), "right ⌥".into(), "Space".into()]),
-            "\u{2066}⌃+rechte ⌥+space\u{2069}"
+            format!("\u{2066}⌃+rechte ⌥+{space}\u{2069}")
         );
         assert_eq!(resolve("bg"), "bg");
     }

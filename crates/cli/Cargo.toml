@@ -1,6 +1,6 @@
 [package]
 name = "sayglyph"
-description = "Command line and MCP server of Sayglyph, local dictation for macOS"
+description = "Command line and MCP server of Sayglyph, local dictation for macOS, Windows and Linux"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true

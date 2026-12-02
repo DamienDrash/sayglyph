@@ -108,6 +108,18 @@
       "title": "Clean-up model missing",
       "text": "Full clean-up is on, but its model is not on this Mac yet.",
       "action": "Get the clean-up model"
+    },
+    "global_shortcut": {
+      "short": "Needs the shortcut",
+      "title": "Global shortcut",
+      "text": "The desktop has not allowed Sayglyph's shortcut yet.",
+      "action": "Allow the shortcut"
+    },
+    "input_emulation": {
+      "short": "Needs keyboard input",
+      "title": "Keyboard input",
+      "text": "Needed to put the text into the app you are typing in.",
+      "action": "Allow keyboard input"
     }
   },
   "home": {
@@ -488,6 +500,14 @@
     "accessibility": {
       "name": "Accessibility",
       "why": "To insert the text into the focused app and, in command mode, read the selected text."
+    },
+    "global_shortcut": {
+      "name": "Global shortcut",
+      "why": "So the desktop tells Sayglyph when you hold {key}. Sayglyph sees only its shortcut."
+    },
+    "input_emulation": {
+      "name": "Keyboard input",
+      "why": "To paste or type the text into the focused app."
     }
   },
   "permissionState": {
@@ -776,7 +796,8 @@
       "reserved_key": "{detail} can't be part of a shortcut.",
       "system": "macOS uses it already ({detail}).",
       "app_shortcut": "apps use ⌘ with a key for their own commands. Add ⌃ or ⌥, or use modifier keys alone.",
-      "typing_key": "you need it for typing. Add ⌃, ⌥ or ⌘."
+      "typing_key": "you need it for typing. Add ⌃, ⌥ or ⌘.",
+      "no_fn_key": "the fn key is handled by the keyboard itself here. Use right Ctrl or another shortcut."
     }
   },
   "tray": {
@@ -812,5 +833,152 @@
     "dictation_failed": "The dictation failed: {detail}",
     "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",
     "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Everything stays on this computer. No account, no cloud."
+    },
+    "home": {
+      "title": "Your voice, on this computer"
+    },
+    "history": {
+      "clearText": {
+        "one": "This deletes {count} dictation from this computer. It cannot be undone.",
+        "other": "This deletes all {count} dictations from this computer. It cannot be undone."
+      }
+    },
+    "dictionary": {
+      "how": "Words are passed to the speech model as hints and replaced after recognition. Nothing leaves this computer."
+    },
+    "models": {
+      "lead": "Everything runs on this computer. Models are downloaded once from a pinned source and checked with SHA-256",
+      "removeText": "{name} is deleted from this computer and frees {size}. You can download it again at any time.",
+      "provider": {
+        "localText": "Use a model you already run on this computer. Only addresses on this computer (localhost, 127.0.0.1, ::1) are allowed."
+      },
+      "kind": {
+        "speech": {
+          "text": "Turns your voice into text (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "Full clean-up is on, but its model is not on this computer yet."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Start Sayglyph in the system tray when you log in.",
+        "triggerText": "Hold it to dictate, let go to insert. Modifier keys alone, such as right Ctrl, keep every other key free for typing."
+      },
+      "microphone": {
+        "deviceText": "The system default follows your system sound settings."
+      },
+      "privacy": {
+        "statementTitle": "Everything stays on this computer",
+        "historyText": "Store dictations on this computer to search and reuse them.",
+        "resetConfirmText": "Your history, dictionary, snippets and settings are deleted from this computer. This cannot be undone."
+      }
+    },
+    "help": {
+      "privacy1": "Speech recognition and clean-up run on this computer. Audio is never stored.",
+      "mcpNote": "The MCP server only talks to the app on this computer over standard input and output; it opens no network port.",
+      "trouble": {
+        "noText": {
+          "a": "Check that no other app uses the same shortcut, or choose another one in Settings → Dictation."
+        },
+        "noPaste": {
+          "a": "If an app refuses pasting, switch Settings → How text is inserted to Type. The last dictation is always in the tray menu: Paste last dictation."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "Command mode needs the full clean-up model."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "On this computer."
+        },
+        "yours": {
+          "text": "Your dictionary, your snippets, your styles – stored encrypted on this computer."
+        },
+        "fast": {
+          "text": "Text appears a few seconds after you let go – on this computer, even offline."
+        }
+      },
+      "done": {
+        "text": "Sayglyph lives in the system tray. Hold {key} wherever you type."
+      }
+    },
+    "brand": {
+      "tagline": "stays on this computer"
+    },
+    "notice": {
+      "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with Ctrl+V."
+    },
+    "shortcut": {
+      "rules": "Allowed: up to three keys with at least one of Ctrl, Alt or Shift. Not allowed: shortcuts the system uses (such as Alt+F4, Ctrl+Space or the Windows/Super key), Ctrl with a letter, Esc, Return, Tab or Caps Lock.",
+      "conflict": {
+        "needs_modifier": "it needs at least one of Ctrl, Alt or Shift.",
+        "system": "the system uses it already ({detail}).",
+        "app_shortcut": "apps use Ctrl with a key for their own commands. Add Alt or Shift, or use modifier keys alone.",
+        "typing_key": "you press it all the time while typing. Add Alt, or use the right Ctrl."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Nothing happens in an app that runs as administrator.",
+          "a": "Windows keeps the keys of elevated apps away from normal apps. Start the other app normally, or Sayglyph as administrator too."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Microphone access",
+        "lead": "Windows decides whether desktop apps may use the microphone. Sayglyph uses it only while you dictate.",
+        "hint": "If Windows opens Settings, switch on “Let desktop apps access your microphone” and come back – this page updates by itself.",
+        "waiting": "Waiting for Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "You can change this any time in Settings → Privacy & security → Microphone.",
+        "openSettings": "Open Windows Settings"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Nothing happens on Wayland.",
+          "a": "Allow Sayglyph's shortcut and keyboard input when the desktop asks. On Wayland the desktop owns shortcuts: change the key in its keyboard settings."
+        },
+        "password": {
+          "a": "Linux does not tell apps which field is a password field. Sayglyph never inserts text while the screen is locked; do not dictate into password fields."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Desktop permissions",
+        "lead": "Your desktop asks once for each. Sayglyph uses them only while you dictate.",
+        "hint": "Confirm the dialog of your desktop and come back – this page updates by itself.",
+        "waiting": "Waiting for the desktop …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Your desktop asks once for each. You can withdraw them in its privacy or app settings.",
+        "openSettings": "Ask again"
+      }
+    }
   }
 }

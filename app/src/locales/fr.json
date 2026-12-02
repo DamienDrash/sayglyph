@@ -110,6 +110,18 @@
       "title": "Modèle de correction manquant",
       "text": "La correction complète est activée, mais son modèle n’est pas encore sur ce Mac.",
       "action": "Obtenir le modèle de correction"
+    },
+    "global_shortcut": {
+      "short": "Raccourci requis",
+      "title": "Raccourci global",
+      "text": "Le bureau n’a pas encore autorisé le raccourci de Sayglyph.",
+      "action": "Autoriser le raccourci"
+    },
+    "input_emulation": {
+      "short": "Saisie clavier requise",
+      "title": "Saisie clavier",
+      "text": "Nécessaire pour mettre le texte dans l’app où vous écrivez.",
+      "action": "Autoriser la saisie clavier"
     }
   },
   "home": {
@@ -509,6 +521,14 @@
     "accessibility": {
       "name": "Accessibilité",
       "why": "Pour insérer le texte dans l’app active et, en mode commande, lire le texte sélectionné."
+    },
+    "global_shortcut": {
+      "name": "Raccourci global",
+      "why": "Pour que le bureau signale à Sayglyph quand vous maintenez {key}. Sayglyph ne voit que son raccourci."
+    },
+    "input_emulation": {
+      "name": "Saisie clavier",
+      "why": "Pour coller ou taper le texte dans l’app active."
     }
   },
   "permissionState": {
@@ -801,7 +821,8 @@
       "reserved_key": "{detail} ne peut pas faire partie d’un raccourci.",
       "system": "macOS l’utilise déjà ({detail}).",
       "app_shortcut": "les apps utilisent ⌘ avec une touche pour leurs propres commandes. Ajoutez ⌃ ou ⌥, ou utilisez uniquement des touches de modification.",
-      "typing_key": "vous en avez besoin pour écrire. Ajoutez ⌃, ⌥ ou ⌘."
+      "typing_key": "vous en avez besoin pour écrire. Ajoutez ⌃, ⌥ ou ⌘.",
+      "no_fn_key": "ici, la touche fn est gérée par le clavier lui-même. Utilisez Ctrl droite ou un autre raccourci."
     }
   },
   "tray": {
@@ -837,5 +858,153 @@
     "dictation_failed": "La dictée a échoué : {detail}",
     "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec ⌘V.",
     "cleanup_unavailable": "Le modèle de correction n’a pas pu démarrer ; pour l’instant, la correction n’utilise que des règles. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Tout reste sur cet ordinateur. Pas de compte, pas de cloud."
+    },
+    "home": {
+      "title": "Votre voix, sur cet ordinateur"
+    },
+    "history": {
+      "clearText": {
+        "one": "Cela supprime {count} dictée de cet ordinateur. Action irréversible.",
+        "many": "Cela supprime les {count} dictées de cet ordinateur. Action irréversible.",
+        "other": "Cela supprime les {count} dictées de cet ordinateur. Action irréversible."
+      }
+    },
+    "dictionary": {
+      "how": "Les mots sont transmis au modèle vocal comme indices, puis remplacés après la reconnaissance. Rien ne quitte cet ordinateur."
+    },
+    "models": {
+      "lead": "Tout s’exécute sur cet ordinateur. Les modèles sont téléchargés une seule fois depuis une source figée et vérifiés avec SHA-256",
+      "removeText": "{name} est supprimé de cet ordinateur et libère {size}. Vous pouvez le retélécharger à tout moment.",
+      "provider": {
+        "localText": "Utilisez un modèle que vous exécutez déjà sur cet ordinateur. Seules les adresses de cet ordinateur (localhost, 127.0.0.1, ::1) sont autorisées."
+      },
+      "kind": {
+        "speech": {
+          "text": "Transforme votre voix en texte (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "La correction complète est activée, mais son modèle n’est pas encore sur cet ordinateur."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Lancer Sayglyph dans la zone de notification à l’ouverture de session.",
+        "triggerText": "Maintenez pour dicter, relâchez pour insérer. Une touche de modification seule, comme Ctrl droite, laisse toutes les autres touches libres pour la saisie."
+      },
+      "microphone": {
+        "deviceText": "Le réglage par défaut du système suit vos réglages de son du système."
+      },
+      "privacy": {
+        "statementTitle": "Tout reste sur cet ordinateur",
+        "historyText": "Enregistrer les dictées sur cet ordinateur pour les rechercher et les réutiliser.",
+        "resetConfirmText": "Votre historique, dictionnaire, extraits et réglages seront supprimés de cet ordinateur. Action irréversible."
+      }
+    },
+    "help": {
+      "privacy1": "La reconnaissance vocale et la correction s’exécutent sur cet ordinateur. L’audio n’est jamais enregistré.",
+      "mcpNote": "Le serveur MCP communique uniquement avec l’app sur cet ordinateur via l’entrée et la sortie standard ; il n’ouvre aucun port réseau.",
+      "trouble": {
+        "noText": {
+          "a": "Vérifiez qu’aucune autre app n’utilise le même raccourci, ou choisissez-en un autre dans Réglages → Dictée."
+        },
+        "noPaste": {
+          "a": "Si une app refuse le collage, réglez Réglages → Insertion du texte sur Saisie. La dernière dictée est toujours dans le menu de la zone de notification : Coller la dernière dictée."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "Le mode commande nécessite le modèle de correction complète."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "Sur cet ordinateur."
+        },
+        "yours": {
+          "text": "Votre dictionnaire, vos extraits, vos styles – stockés chiffrés sur cet ordinateur."
+        },
+        "fast": {
+          "text": "Le texte apparaît quelques secondes après avoir relâché – sur cet ordinateur, même hors ligne."
+        }
+      },
+      "done": {
+        "text": "Sayglyph se trouve dans la zone de notification. Maintenez {key} partout où vous écrivez."
+      }
+    },
+    "brand": {
+      "tagline": "reste sur cet ordinateur"
+    },
+    "notice": {
+      "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec Ctrl+V."
+    },
+    "shortcut": {
+      "rules": "Autorisé : jusqu’à trois touches dont au moins Ctrl, Alt ou Maj. Interdit : les raccourcis du système (comme Alt+F4, Ctrl+Espace ou la touche Windows/Super), Ctrl avec une lettre, Échap, Entrée, Tab ou Verr. Maj.",
+      "conflict": {
+        "needs_modifier": "il faut au moins Ctrl, Alt ou Maj.",
+        "system": "le système l’utilise déjà ({detail}).",
+        "app_shortcut": "les apps utilisent Ctrl avec une touche pour leurs propres commandes. Ajoutez Alt ou Maj, ou utilisez seulement des touches de modification.",
+        "typing_key": "vous l’utilisez sans cesse en tapant. Ajoutez Alt, ou utilisez Ctrl droite."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Rien ne se passe dans une app lancée en administrateur.",
+          "a": "Windows isole les touches des apps élevées des apps normales. Lancez l’autre app normalement, ou Sayglyph aussi en administrateur."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Accès au micro",
+        "lead": "Windows décide si les apps de bureau peuvent utiliser le micro. Sayglyph ne l’utilise que pendant la dictée.",
+        "hint": "Si Windows ouvre les Paramètres, activez « Autoriser les applications de bureau à accéder à votre microphone » puis revenez – cette page se met à jour seule.",
+        "waiting": "En attente de Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Vous pouvez le modifier à tout moment dans Paramètres → Confidentialité et sécurité → Microphone.",
+        "openSettings": "Ouvrir les Paramètres Windows"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Rien ne se passe sous Wayland.",
+          "a": "Autorisez le raccourci de Sayglyph et la saisie clavier quand le bureau le demande. Sous Wayland, le bureau gère les raccourcis : changez la touche dans ses réglages clavier."
+        },
+        "password": {
+          "a": "Linux n’indique pas aux apps quel champ est un mot de passe. Sayglyph n’insère jamais de texte quand l’écran est verrouillé ; ne dictez pas dans un champ de mot de passe."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Autorisations du bureau",
+        "lead": "Votre bureau demande une fois pour chacune. Sayglyph ne les utilise que pendant la dictée.",
+        "hint": "Confirmez la fenêtre de votre bureau puis revenez – cette page se met à jour seule.",
+        "waiting": "En attente du bureau …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Votre bureau demande une fois pour chacune. Vous pouvez les retirer dans ses réglages de confidentialité ou d’apps.",
+        "openSettings": "Redemander"
+      }
+    }
   }
 }

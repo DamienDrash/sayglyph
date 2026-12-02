@@ -65,7 +65,8 @@ pub enum CleanupLevel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum InsertMethod {
-    /// Clipboard plus ⌘V; the previous clipboard is restored afterwards.
+    /// Clipboard plus ⌘V (Ctrl+V on Windows and Linux); the previous
+    /// clipboard is restored afterwards.
     #[default]
     Paste,
     /// Synthetic typing; slower, but leaves the clipboard alone.
@@ -214,6 +215,10 @@ impl Settings {
     pub fn migrate(&mut self) {
         if self.version < 1 && self.overlay == OverlayPosition::Bottom {
             self.overlay = OverlayPosition::Top;
+        }
+        // A settings file from a Mac on Windows or Linux: there is no fn key.
+        if self.trigger.check() == Err(crate::shortcut::Conflict::NoFnKey) {
+            self.trigger = Shortcut::default();
         }
         self.version = SETTINGS_VERSION;
     }

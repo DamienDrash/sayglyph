@@ -1,6 +1,7 @@
 name: CI
 
-# Sayglyph ships for macOS (Apple silicon) only; every job that builds Rust runs there.
+# Lint and tests on macOS, Linux and Windows; the unsigned app bundle on macOS.
+# Release builds for all three: release.yml.
 on:
   push:
     branches: [main]
@@ -33,8 +34,12 @@ jobs:
           done
 
   test:
-    name: Format, lint and tests
-    runs-on: macos-15
+    name: Format, lint and tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,7 +48,20 @@ jobs:
         with:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - run: brew install cmake
+      - if: runner.os == 'macOS'
+        run: brew install cmake
+      # Tauri (WebKitGTK, tray), whisper.cpp and llama.cpp (cmake, clang),
+      # audio (ALSA), keys and portals (xkbcommon, D-Bus).
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev \
+            libxkbcommon-dev libxdo-dev libdbus-1-dev
+      # bindgen (whisper-rs, llama-cpp-2) needs libclang; the runner has LLVM.
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -52,6 +70,9 @@ jobs:
       # The Tauri crate embeds app/dist at compile time.
       - run: npm ci && npm run check && npm run build
         working-directory: app
+      # Tauri checks that the sidecars exist; empty files are enough to lint and test.
+      - run: scripts/sidecars.sh --placeholder
+        shell: bash
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # Unit and integration tests; the live end-to-end test (#[ignore]) needs a

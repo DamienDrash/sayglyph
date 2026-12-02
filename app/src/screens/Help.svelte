@@ -76,7 +76,9 @@
     {/each}
   </dl>
   <div class="actions">
-    <button type="button" onclick={() => app.go("settings", "permissions")}>{t("help.checkPermissions")}</button>
+    {#if app.info && Object.keys(app.info.permissions).length}
+      <button type="button" onclick={() => app.go("settings", "permissions")}>{t("help.checkPermissions")}</button>
+    {/if}
     <button type="button" onclick={() => app.go("models")}>{t("help.checkModels")}</button>
   </div>
 </section>

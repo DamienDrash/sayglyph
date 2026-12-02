@@ -16,10 +16,28 @@
 //!   (RegisterEventHotKey). Sayglyph reads keys through its own event tap and
 //!   is not affected, but swallows the key while it is the trigger, so ⌥+key
 //!   never types a special character into the app.
+//!
+//! Windows and Linux (see `check_for`): there is no fn key, ⌘ is the Windows
+//! or Super key and ⌥ is Alt. Key codes and flag bits stay the macOS ones on
+//! every platform (the key listeners translate), so settings files move
+//! between machines unchanged.
+//! - Win or Super alone opens the Start menu or the overview; with a key it
+//!   is reserved for the desktop. Both are refused.
+//! - Ctrl with a letter, digit or punctuation (with or without ⇧) is what
+//!   apps use for their commands, the counterpart of ⌘+key on the Mac.
+//! - Alt alone opens the app menu on Windows and Alt+⇧ switches the input
+//!   language; Ctrl+Alt+key types AltGr characters on many layouts.
+//! - Desktop shortcuts are refused: Alt+F4, Alt+Space, Ctrl+Space (input
+//!   method) on Windows; Alt+F1/F2/F4…, Ctrl+Alt+T, Ctrl+Alt+F1…F12 (virtual
+//!   terminals) and the like on GNOME and KDE.
+//! - The left Ctrl key alone is pressed all the time (Ctrl+C …), the way the
+//!   left ⌘ key is on the Mac.
 
 use std::fmt;
 
 use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::platform::{CURRENT, Os};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -54,6 +72,19 @@ impl Kind {
             Kind::Option => 0x0008_0000,
             Kind::Command => 0x0010_0000,
             Kind::Fn => 0x0080_0000,
+        }
+    }
+
+    /// The name on the key caps of `os`: "⌃" on the Mac, "Ctrl" elsewhere.
+    pub fn label(self, os: Os) -> &'static str {
+        match (os, self) {
+            (Os::Macos, k) => k.symbol(),
+            (_, Kind::Control) => "Ctrl",
+            (_, Kind::Option) => "Alt",
+            (_, Kind::Shift) => "Shift",
+            (Os::Windows, Kind::Command) => "Win",
+            (_, Kind::Command) => "Super",
+            (_, Kind::Fn) => "fn",
         }
     }
 
@@ -133,7 +164,7 @@ impl Modifier {
             .collect()
     }
 
-    fn label(self) -> String {
+    fn label(self, os: Os) -> String {
         match self {
             Modifier::Fn => "fn".into(),
             m if matches!(
@@ -144,9 +175,9 @@ impl Modifier {
                     | Modifier::RightCommand
             ) =>
             {
-                format!("right {}", m.kind().symbol())
+                format!("right {}", m.kind().label(os))
             }
-            m => m.kind().symbol().into(),
+            m => m.kind().label(os).into(),
         }
     }
 
@@ -276,9 +307,10 @@ pub struct Shortcut {
     pub key: Option<u16>,
 }
 
+/// fn on the Mac; right Ctrl on Windows and Linux, which have no fn key.
 impl Default for Shortcut {
     fn default() -> Self {
-        Self::modifiers([Modifier::Fn])
+        Self::default_for(CURRENT)
     }
 }
 
@@ -320,6 +352,13 @@ impl Shortcut {
         Self::new(m, None)
     }
 
+    pub fn default_for(os: Os) -> Self {
+        match os {
+            Os::Macos => Self::modifiers([Modifier::Fn]),
+            Os::Windows | Os::Linux => Self::modifiers([Modifier::RightControl]),
+        }
+    }
+
     pub fn kinds(&self) -> Vec<Kind> {
         let mut k: Vec<Kind> = self.modifiers.iter().map(|m| m.kind()).collect();
         k.sort();
@@ -338,8 +377,18 @@ impl Shortcut {
     /// The modifier that, held together with the shortcut, starts command
     /// mode: ⌃, or ⌥ / ⇧ if the shortcut already uses ⌃.
     pub fn command_modifier(&self) -> Kind {
+        self.command_modifier_for(CURRENT)
+    }
+
+    /// On Windows and Linux ⇧ comes before Alt: a lone Alt opens the app
+    /// menu and Ctrl+Alt is AltGr on many layouts (right Ctrl → right Ctrl+⇧).
+    pub fn command_modifier_for(&self, os: Os) -> Kind {
         let used = self.kinds();
-        [Kind::Control, Kind::Option, Kind::Shift]
+        let order = match os {
+            Os::Macos => [Kind::Control, Kind::Option, Kind::Shift],
+            Os::Windows | Os::Linux => [Kind::Control, Kind::Shift, Kind::Option],
+        };
+        order
             .into_iter()
             .find(|k| !used.contains(k))
             .unwrap_or(Kind::Command)
@@ -352,7 +401,12 @@ impl Shortcut {
 
     /// Key caps for the UI, e.g. ["right ⌥"] or ["⌃", "⌥", "Space"].
     pub fn caps(&self) -> Vec<String> {
-        let mut caps: Vec<String> = self.modifiers.iter().map(|m| m.label()).collect();
+        self.caps_for(CURRENT)
+    }
+
+    /// Key caps as labelled on `os` (["right Ctrl"] on Windows and Linux).
+    pub fn caps_for(&self, os: Os) -> Vec<String> {
+        let mut caps: Vec<String> = self.modifiers.iter().map(|m| m.label(os)).collect();
         if let Some(k) = self.key {
             caps.push(key_name(k));
         }
@@ -361,6 +415,18 @@ impl Shortcut {
 
     /// Checks the shortcut against the rules in the module documentation.
     pub fn check(&self) -> Result<(), Conflict> {
+        self.check_for(CURRENT)
+    }
+
+    /// The rules of `os` (the Mac rules are those of the first versions).
+    pub fn check_for(&self, os: Os) -> Result<(), Conflict> {
+        if os.is_pc() {
+            return self.check_pc(os);
+        }
+        self.check_mac()
+    }
+
+    fn check_mac(&self) -> Result<(), Conflict> {
         use Kind::*;
         let n = self.modifiers.len() + usize::from(self.key.is_some());
         if self.modifiers.is_empty() {
@@ -439,6 +505,114 @@ impl Shortcut {
         }
         Ok(())
     }
+
+    /// Windows and Linux.
+    fn check_pc(&self, os: Os) -> Result<(), Conflict> {
+        use Kind::*;
+        if self.modifiers.contains(&Modifier::Fn) {
+            return Err(Conflict::NoFnKey);
+        }
+        let n = self.modifiers.len() + usize::from(self.key.is_some());
+        if self.modifiers.is_empty() {
+            return Err(Conflict::NeedsModifier);
+        }
+        if n > 3 {
+            return Err(Conflict::TooManyKeys);
+        }
+        let kinds = self.kinds();
+        let desktop = |what: &str| Err(Conflict::System(what.into()));
+        let Some(key) = self.key else {
+            if kinds == [Shift] || self.modifiers == [Modifier::LeftControl] {
+                return Err(Conflict::TypingKey);
+            }
+            if kinds == [Command] {
+                return desktop(if os == Os::Windows {
+                    "Start menu"
+                } else {
+                    "activities overview"
+                });
+            }
+            if os == Os::Windows && kinds == [Option] {
+                return desktop("app menu");
+            }
+            if self.has(&[Option, Shift]) {
+                return desktop("input language");
+            }
+            return Ok(());
+        };
+        let name = key_name(key);
+        if is_reserved_key(&name) {
+            return Err(Conflict::ReservedKey(name));
+        }
+        if kinds == [Shift] {
+            return Err(Conflict::TypingKey);
+        }
+        if kinds.contains(&Command) {
+            return desktop(if os == Os::Windows {
+                "Windows key shortcuts"
+            } else {
+                "Super key shortcuts"
+            });
+        }
+        let fkey = name.len() > 1 && name.starts_with('F') && name[1..].parse::<u8>().is_ok();
+        let printable = name.chars().count() == 1;
+        let common: &[(&[Kind], &str, &str)] = &[
+            (&[Option], "F4", "close window"),
+            (&[Option], "Space", "window menu"),
+            (&[Control], "Space", "input method"),
+            (&[Option], "`", "window switcher"),
+        ];
+        let linux: &[(&[Kind], &str, &str)] = &[
+            (&[Option], "F1", "applications menu"),
+            (&[Option], "F2", "run command"),
+            (&[Option], "F3", "search"),
+            (&[Option], "F7", "move window"),
+            (&[Option], "F8", "resize window"),
+            (&[Option], "F10", "maximise window"),
+            (&[Control, Option], "T", "terminal"),
+            (&[Control, Option], "L", "lock screen"),
+            (&[Control, Option], "D", "show desktop"),
+            (&[Control, Option], "Space", "input source"),
+        ];
+        let extra: &[(&[Kind], &str, &str)] = if os == Os::Linux { linux } else { &[] };
+        for (k, key_name, what) in common.iter().chain(extra) {
+            if self.has(k) && name.eq_ignore_ascii_case(key_name) {
+                return desktop(what);
+            }
+        }
+        if os == Os::Linux && self.has(&[Control, Option]) && fkey {
+            return desktop("virtual terminal");
+        }
+        if os == Os::Windows && self.has(&[Control, Option]) && printable {
+            return desktop("AltGr characters");
+        }
+        if (self.has(&[Control]) || self.has(&[Control, Shift])) && printable {
+            return Err(Conflict::AppShortcut);
+        }
+        Ok(())
+    }
+}
+
+/// Keys that cancel, confirm or navigate.
+fn is_reserved_key(name: &str) -> bool {
+    matches!(
+        name,
+        "Esc"
+            | "Return"
+            | "Enter"
+            | "Tab"
+            | "Delete"
+            | "ForwardDelete"
+            | "CapsLock"
+            | "Left"
+            | "Right"
+            | "Down"
+            | "Up"
+            | "Home"
+            | "End"
+            | "PageUp"
+            | "PageDown"
+    )
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -454,17 +628,23 @@ pub enum Conflict {
     AppShortcut,
     /// Shift alone, ⇧+key or left ⌘ alone: pressed all the time while typing.
     TypingKey,
+    /// fn on Windows or Linux: the key exists only in the keyboard itself.
+    NoFnKey,
 }
 
 impl fmt::Display for Conflict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let pc = CURRENT.is_pc();
         match self {
+            Conflict::NeedsModifier if pc => write!(f, "a shortcut needs Ctrl, Alt, Shift or Win"),
             Conflict::NeedsModifier => write!(f, "a shortcut needs fn, ⌃, ⌥, ⇧ or ⌘"),
             Conflict::TooManyKeys => write!(f, "a shortcut has at most three keys"),
             Conflict::ReservedKey(k) => write!(f, "{k} cannot be part of the shortcut"),
-            Conflict::System(what) => write!(f, "macOS uses this shortcut ({what})"),
+            Conflict::System(what) => write!(f, "{} uses this shortcut ({what})", CURRENT.name()),
+            Conflict::AppShortcut if pc => write!(f, "apps use Ctrl shortcuts for their commands"),
             Conflict::AppShortcut => write!(f, "apps use ⌘ shortcuts for their menus"),
             Conflict::TypingKey => write!(f, "this key is pressed all the time while typing"),
+            Conflict::NoFnKey => write!(f, "fn is handled by the keyboard itself here"),
         }
     }
 }
@@ -495,8 +675,11 @@ impl std::str::FromStr for Shortcut {
                 "right-opt" | "right-option" | "right-alt" => Some(Modifier::RightOption),
                 "shift" | "left-shift" | "⇧" => Some(Modifier::LeftShift),
                 "right-shift" => Some(Modifier::RightShift),
-                "cmd" | "command" | "left-cmd" | "⌘" => Some(Modifier::LeftCommand),
-                "right-cmd" | "right-command" => Some(Modifier::RightCommand),
+                "cmd" | "command" | "left-cmd" | "⌘" | "win" | "super" | "meta" | "left-win"
+                | "left-super" => Some(Modifier::LeftCommand),
+                "right-cmd" | "right-command" | "right-win" | "right-super" => {
+                    Some(Modifier::RightCommand)
+                }
                 _ => None,
             };
             match m {
@@ -528,6 +711,20 @@ impl Shortcut {
 
 /// Ready-made choices for the settings.
 pub fn presets() -> Vec<Shortcut> {
+    presets_for(CURRENT)
+}
+
+pub fn presets_for(os: Os) -> Vec<Shortcut> {
+    if os.is_pc() {
+        return vec![
+            Shortcut::modifiers([Modifier::RightControl]),
+            Shortcut::modifiers([Modifier::LeftControl, Modifier::LeftOption]),
+            Shortcut::new(
+                [Modifier::LeftControl, Modifier::LeftShift],
+                Some(KEY_SPACE),
+            ),
+        ];
+    }
     vec![
         Shortcut::modifiers([Modifier::Fn]),
         Shortcut::modifiers([Modifier::RightOption]),
@@ -572,8 +769,17 @@ mod tests {
 
     #[test]
     fn parse_and_display() {
-        assert_eq!(sc("Ctrl+Opt+Space").caps(), ["⌃", "⌥", "Space"]);
-        assert_eq!(sc("right-opt").to_string(), "right ⌥");
+        assert_eq!(
+            sc("Ctrl+Opt+Space").caps_for(Os::Macos),
+            ["⌃", "⌥", "Space"]
+        );
+        assert_eq!(sc("right-opt").caps_for(Os::Macos), ["right ⌥"]);
+        assert_eq!(sc("right-ctrl").caps_for(Os::Windows), ["right Ctrl"]);
+        assert_eq!(
+            sc("ctrl+cmd+space").caps_for(Os::Linux),
+            ["Ctrl", "Super", "Space"]
+        );
+        assert_eq!(sc("alt+win").caps_for(Os::Windows), ["Alt", "Win"]);
         assert_eq!(sc("opt+f5").spec(), "opt+f5");
         assert!("ctrl+a+b".parse::<Shortcut>().is_err());
         assert!("ctrl+banana".parse::<Shortcut>().is_err());
@@ -593,10 +799,10 @@ mod tests {
             "ctrl+shift+d",
             "opt+space",
         ] {
-            assert_eq!(sc(s).check(), Ok(()), "{s}");
+            assert_eq!(sc(s).check_for(Os::Macos), Ok(()), "{s}");
         }
-        for p in presets() {
-            assert_eq!(p.check(), Ok(()), "{p}");
+        for p in presets_for(Os::Macos) {
+            assert_eq!(p.check_for(Os::Macos), Ok(()), "{p}");
         }
     }
 
@@ -623,15 +829,105 @@ mod tests {
             ("cmd", Conflict::TypingKey),
         ];
         for (s, want) in cases {
-            assert_eq!(sc(s).check(), Err(want), "{s}");
+            assert_eq!(sc(s).check_for(Os::Macos), Err(want), "{s}");
+        }
+    }
+
+    #[test]
+    fn pc_defaults_and_presets() {
+        for os in [Os::Windows, Os::Linux] {
+            assert_eq!(Shortcut::default_for(os).spec(), "right-ctrl");
+            for p in presets_for(os) {
+                assert_eq!(p.check_for(os), Ok(()), "{os:?} {}", p.spec());
+            }
+            // right Ctrl: command mode with ⇧, not Alt (menus, AltGr).
+            assert_eq!(
+                Shortcut::default_for(os).command_modifier_for(os),
+                Kind::Shift
+            );
+        }
+        assert_eq!(Shortcut::default_for(Os::Macos).spec(), "fn");
+    }
+
+    #[test]
+    fn pc_allowed_shortcuts() {
+        for os in [Os::Windows, Os::Linux] {
+            for s in [
+                "right-ctrl",
+                "ctrl+opt",
+                "right-alt+right-ctrl",
+                "ctrl+shift+space",
+                "opt+f5",
+                "ctrl+f9",
+                "ctrl+shift+f12",
+            ] {
+                assert_eq!(sc(s).check_for(os), Ok(()), "{os:?} {s}");
+            }
+        }
+        // Ctrl+Alt+F-key switches the virtual terminal only on Linux.
+        assert_eq!(sc("ctrl+opt+f5").check_for(Os::Windows), Ok(()));
+        // Alt alone is fine on Linux, opens the menu on Windows.
+        assert_eq!(sc("right-opt").check_for(Os::Linux), Ok(()));
+    }
+
+    #[test]
+    fn pc_refused_shortcuts() {
+        let sys = |w: &str| Conflict::System(w.into());
+        let win = [
+            ("fn", Conflict::NoFnKey),
+            ("fn+ctrl", Conflict::NoFnKey),
+            ("ctrl", Conflict::TypingKey),
+            ("shift", Conflict::TypingKey),
+            ("cmd", sys("Start menu")),
+            ("right-cmd", sys("Start menu")),
+            ("right-opt", sys("app menu")),
+            ("opt+shift", sys("input language")),
+            ("cmd+l", sys("Windows key shortcuts")),
+            ("ctrl+cmd+d", sys("Windows key shortcuts")),
+            ("opt+f4", sys("close window")),
+            ("opt+space", sys("window menu")),
+            ("ctrl+space", sys("input method")),
+            ("ctrl+opt+q", sys("AltGr characters")),
+            ("ctrl+c", Conflict::AppShortcut),
+            ("ctrl+shift+s", Conflict::AppShortcut),
+            ("ctrl+opt+delete", Conflict::ReservedKey("Delete".into())),
+            ("ctrl+shift+esc", Conflict::ReservedKey("Esc".into())),
+            ("opt+tab", Conflict::ReservedKey("Tab".into())),
+            ("space", Conflict::NeedsModifier),
+        ];
+        for (s, want) in win {
+            assert_eq!(sc(s).check_for(Os::Windows), Err(want), "{s}");
+        }
+        let linux = [
+            ("fn", Conflict::NoFnKey),
+            ("cmd", sys("activities overview")),
+            ("cmd+a", sys("Super key shortcuts")),
+            ("opt+f2", sys("run command")),
+            ("ctrl+opt+t", sys("terminal")),
+            ("ctrl+opt+l", sys("lock screen")),
+            ("ctrl+opt+f3", sys("virtual terminal")),
+            ("ctrl+opt+space", sys("input source")),
+            ("ctrl+v", Conflict::AppShortcut),
+        ];
+        for (s, want) in linux {
+            assert_eq!(sc(s).check_for(Os::Linux), Err(want), "{s}");
         }
     }
 
     #[test]
     fn command_mode_modifier_avoids_the_shortcut() {
-        assert_eq!(sc("fn").command_modifier(), Kind::Control);
-        assert_eq!(sc("ctrl+opt").command_modifier(), Kind::Shift);
-        assert_eq!(sc("right-ctrl").command_modifier(), Kind::Option);
+        let mac = Os::Macos;
+        assert_eq!(sc("fn").command_modifier_for(mac), Kind::Control);
+        assert_eq!(sc("ctrl+opt").command_modifier_for(mac), Kind::Shift);
+        assert_eq!(sc("right-ctrl").command_modifier_for(mac), Kind::Option);
+        assert_eq!(
+            sc("right-ctrl").command_modifier_for(Os::Linux),
+            Kind::Shift
+        );
+        assert_eq!(
+            sc("ctrl+shift+space").command_modifier_for(Os::Windows),
+            Kind::Option
+        );
         assert!(!sc("ctrl+opt+space").space_switches_to_hands_free());
     }
 

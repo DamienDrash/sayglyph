@@ -1,0 +1,141 @@
+name: Release
+
+# On a version tag (v1.2.3): builds Sayglyph for macOS, Windows and Linux,
+# writes SHA256SUMS, attests build provenance for every file and opens a
+# DRAFT release. Nothing is published until a maintainer publishes the draft.
+#
+# macOS signing and notarization are optional. With these repository
+# secrets the .app and .dmg are signed with a Developer ID and notarized;
+# without them the build is unsigned and the step says so:
+#   APPLE_CERTIFICATE (base64 .p12), APPLE_CERTIFICATE_PASSWORD,
+#   APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD (app-specific), APPLE_TEAM_ID
+# Windows builds are not signed (docs/PLATFORMS.md explains SmartScreen).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+          # The oldest supported runner: the AppImage then runs on older glibc too.
+          - name: Linux
+            os: ubuntu-22.04
+          - name: Windows
+            os: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - if: runner.os == 'macOS'
+        run: brew install cmake
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev \
+            libxkbcommon-dev libxdo-dev libdbus-1-dev patchelf rpm file
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -n "$APPLE_CERTIFICATE" && -n "$APPLE_SIGNING_IDENTITY" ]]; then
+            echo "Signing with the Developer ID from the repository secrets."
+            if [[ -z "$APPLE_ID" || -z "$APPLE_PASSWORD" || -z "$APPLE_TEAM_ID" ]]; then
+              echo "::warning::No notarization secrets: the app is signed but not notarized."
+              unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            fi
+            SAYGLYPH_SIGN_IDENTITY="$APPLE_SIGNING_IDENTITY" scripts/build-app.sh
+          else
+            echo "::notice::No signing secrets: building an unsigned macOS app."
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            scripts/build-app.sh --no-sign
+          fi
+
+      - name: Build (Windows, Linux)
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          scripts/sidecars.sh
+          cd app
+          npm ci --no-audit --no-fund
+          CI=true npx tauri build --ci -- --locked
+
+      - name: Collect files
+        shell: bash
+        run: |
+          mkdir -p dist-release
+          b=target/release/bundle
+          case "$RUNNER_OS" in
+            macOS) cp "$b"/dmg/*.dmg dist-release/ ;;
+            Linux) cp "$b"/deb/*.deb "$b"/rpm/*.rpm "$b"/appimage/*.AppImage dist-release/ ;;
+            Windows) cp "$b"/nsis/*.exe "$b"/msi/*.msi dist-release/ ;;
+          esac
+          ls -l dist-release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sayglyph-${{ matrix.name }}
+          path: dist-release/*
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist-release
+          pattern: sayglyph-*
+          merge-multiple: true
+      - name: SHA256SUMS
+        working-directory: dist-release
+        run: |
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-release/*
+      - name: Create draft release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist-release/* \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "Sayglyph $TAG" \
+            --notes "Draft. Checksums in SHA256SUMS; provenance: gh attestation verify <file> --repo $GITHUB_REPOSITORY. Windows builds are unsigned: see docs/PLATFORMS.md."

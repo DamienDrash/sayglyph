@@ -7,6 +7,12 @@
 // keys are Intl.PluralRules categories; pass `count` in params to select one.
 // The UI language comes from settings.ui_language ("system" or a code below);
 // `npm run check:i18n` keeps the files in step with en.json.
+//
+// Top-level sections `pc`, `windows` and `linux` hold texts that differ on
+// Windows and Linux (see lib/platform.ts); a missing override falls back to
+// the plain key.
+
+import { IS_PC, PLATFORM } from "./platform";
 
 // The ten most spoken languages (Ethnologue, total speakers), plus German and
 // Bulgarian. `dir` is the writing direction; Arabic is right-to-left.
@@ -120,10 +126,16 @@ export function fmtNumber(n: number): string {
 
 export type Params = Record<string, string | number | null | undefined>;
 
+/** Platform overrides first (`windows.k`, `pc.k`), see lib/platform.ts. */
+const VARIANTS: readonly string[] = IS_PC ? [`${PLATFORM}.`, "pc.", ""] : [""];
+
 function lookup(key: string): { leaf: Leaf; locale: string } | null {
   for (const loc of [i18n.locale, "en"]) {
-    const leaf = dictionaries.get(loc)?.get(key);
-    if (leaf !== undefined && leaf !== "") return { leaf, locale: loc };
+    const dict = dictionaries.get(loc);
+    for (const prefix of VARIANTS) {
+      const leaf = dict?.get(prefix + key);
+      if (leaf !== undefined && leaf !== "") return { leaf, locale: loc };
+    }
   }
   return null;
 }

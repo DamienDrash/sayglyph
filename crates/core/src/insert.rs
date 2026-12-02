@@ -5,13 +5,20 @@
 //! managers skip it, ⌘V is posted, and the old clipboard is restored unless
 //! something else changed it meanwhile. Type: synthetic key events.
 //! Nothing is inserted while a password field has focus (secure input).
+//!
+//! Windows (`insert_win.rs`): every clipboard format held in memory is saved
+//! and restored, the text is marked so clipboard history and cloud clipboard
+//! skip it, and Ctrl+V is sent with `SendInput`. Linux (`insert_linux.rs`):
+//! text and images are saved, the text carries the KDE password-manager hint
+//! that clipboard managers honour, and Ctrl+V goes through XTest on X11 or,
+//! on Wayland, through `wtype`, `ydotool` or the RemoteDesktop portal.
 
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow, bail};
-use enigo::{Direction, Enigo, Key, Keyboard, Settings as EnigoSettings};
+use enigo::{Enigo, Keyboard, Settings as EnigoSettings};
 
 use crate::settings::InsertMethod;
 
@@ -121,6 +128,10 @@ fn enigo() -> Result<Enigo> {
 }
 
 fn type_text(text: &str) -> Result<()> {
+    #[cfg(target_os = "linux")]
+    if crate::platform::session() == crate::platform::Session::Wayland {
+        return clipboard::type_wayland(text);
+    }
     enigo()?.text(text).map_err(|e| anyhow!("type text: {e}"))
 }
 
@@ -146,7 +157,9 @@ pub fn refresh_paste_key() {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn press_cmd_v() -> Result<()> {
+    use enigo::{Direction, Key};
     let mut e = enigo()?;
     // A raw key code: `Key::Unicode` would look the layout up on this
     // (non-main) thread, see `refresh_paste_key`.
@@ -277,7 +290,24 @@ fn paste(text: &str, restore: bool) -> Result<()> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Windows and Linux: the same steps as on the Mac with the platform's
+/// clipboard and Ctrl+V.
+#[cfg(any(windows, target_os = "linux"))]
+fn paste(text: &str, restore: bool) -> Result<()> {
+    let saved = if restore { clipboard::snapshot() } else { None };
+    let ours = clipboard::write_transient(text)?;
+    sleep(Duration::from_millis(40));
+    clipboard::press_paste()?;
+    if let Some(saved) = saved {
+        sleep(Duration::from_millis(350));
+        if clipboard::unchanged_since(&ours) {
+            clipboard::restore(&saved);
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 fn paste(text: &str, _restore: bool) -> Result<()> {
     type_text(text)
 }
@@ -287,9 +317,26 @@ fn paste(text: &str, _restore: bool) -> Result<()> {
 pub fn copy_to_clipboard(text: &str) {
     #[cfg(target_os = "macos")]
     clipboard::write_transient(text);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(any(windows, target_os = "linux"))]
+    if let Err(e) = clipboard::write_transient(text) {
+        log::warn!("clipboard: {e:#}");
+    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     let _ = text;
 }
+
+#[cfg(windows)]
+#[path = "insert_win.rs"]
+mod clipboard;
+
+#[cfg(target_os = "linux")]
+#[path = "insert_linux.rs"]
+mod clipboard;
+
+/// Wayland: whether Sayglyph can send Ctrl+V (wtype, or the RemoteDesktop
+/// portal was allowed), and asking the desktop for it.
+#[cfg(target_os = "linux")]
+pub use clipboard::{request_wayland_input, wayland_input_granted};
 
 #[cfg(target_os = "macos")]
 mod clipboard {

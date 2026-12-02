@@ -7,6 +7,7 @@
   import PageHeader from "../components/PageHeader.svelte";
   import Toggle from "../components/Toggle.svelte";
   import { api, type AuditLine, type Language, type PermissionKind } from "../lib/api";
+  import { PERMISSION_ORDER } from "../lib/types";
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtDateTime } from "../lib/format";
   import { LOCALES, t } from "../lib/i18n.svelte";
@@ -21,7 +22,8 @@
   const INSERTS: InsertMethod[] = ["paste", "type"];
   const MAX_SECS = [60, 120, 300, 600, 1200];
   const RETENTION = [1, 7, 30, 90, 365, 0];
-  const PERMS: PermissionKind[] = ["microphone", "input_monitoring", "accessibility"];
+  // Only what this platform asks for (none on Linux with X11).
+  const PERMS = $derived(PERMISSION_ORDER.filter((k) => app.info?.permissions[k] !== undefined));
 
   const sc = $derived(app.view?.shortcut);
   let presets = $state<ShortcutView[]>([]);
@@ -138,7 +140,7 @@
 </PageHeader>
 
 <nav class="jump" aria-label={t("settings.sections")}>
-  {#each ["dictation", "microphone", "language", "privacy", "permissions", "about"] as sec (sec)}
+  {#each ["dictation", "microphone", "language", "privacy", ...(PERMS.length ? ["permissions"] : []), "about"] as sec (sec)}
     <button type="button" class="ghost" onclick={() => document.getElementById(`set-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{t(`settings.${sec}.title`)}</button>
   {/each}
 </nav>
@@ -342,6 +344,7 @@
 </section>
 
 <!-- ------------------------------------------------------------ permissions -->
+{#if PERMS.length}
 <section class="card" id="set-permissions" aria-labelledby="h-permissions">
   <h2 id="h-permissions">{t("settings.permissions.title")}</h2>
   <p class="small muted">{t("settings.permissions.lead")}</p>
@@ -360,6 +363,7 @@
     </div>
   {/each}
 </section>
+{/if}
 
 <!-- ------------------------------------------------------------ about -->
 <section class="card" id="set-about" aria-labelledby="h-about">

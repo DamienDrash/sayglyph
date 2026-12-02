@@ -37,7 +37,11 @@ pub(crate) fn eff_view(e: &sayglyph_core::policy::Effective) -> Value {
 /// mode, whether Space switches to hands-free, and a conflict, if any.
 fn shortcut_view(s: &Shortcut) -> Value {
     let mut command = s.caps();
-    command.push(s.command_modifier().symbol().to_string());
+    command.push(
+        s.command_modifier()
+            .label(sayglyph_core::platform::CURRENT)
+            .to_string(),
+    );
     json!({
         "shortcut": s,
         "spec": s.spec(),
@@ -79,6 +83,8 @@ pub fn app_info(state: State<AppState>) -> R<Value> {
         "policy_active": !state.engine.shared.policy.is_empty(),
         "data_folder": paths::home().map(|p| p.display().to_string()).unwrap_or_default(),
         "permissions": crate::permissions::current(),
+        "platform": sayglyph_core::platform::CURRENT,
+        "session": sayglyph_core::platform::session(),
         "phase": *state.engine.shared.phase.read().unwrap(),
     }))
 }
@@ -480,10 +486,13 @@ pub fn get_audit(limit: usize) -> Vec<Value> {
 #[tauri::command]
 pub fn open_data_folder() -> R<()> {
     let dir = paths::ensure_home().map_err(err)?;
+    #[cfg(target_os = "macos")]
     std::process::Command::new("/usr/bin/open")
         .arg(dir)
         .status()
         .map_err(err)?;
+    #[cfg(not(target_os = "macos"))]
+    tauri_plugin_opener::open_path(dir, None::<&str>).map_err(err)?;
     Ok(())
 }
 

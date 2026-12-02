@@ -1,0 +1,13 @@
+{
+  "Organization": "Example Org",
+  "HistoryEnabled": true,
+  "MaxHistoryRetentionDays": 30,
+  "AllowModelDownload": false,
+  "AllowedModels": ["whisper-large-v3-turbo-q5", "silero-vad-v5"],
+  "AllowLocalEndpoint": false,
+  "CleanupLevel": "light",
+  "Language": "auto",
+  "CommandModeEnabled": true,
+  "ContextFromSelection": false,
+  "AuditLog": true
+}

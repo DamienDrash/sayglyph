@@ -78,6 +78,17 @@ export interface SettingsView {
   audit_forced: boolean;
 }
 
+export type PermissionKind = "microphone" | "input_monitoring" | "accessibility" | "global_shortcut" | "input_emulation";
+
+/** Display order of permissions. */
+export const PERMISSION_ORDER: readonly PermissionKind[] = [
+  "microphone",
+  "input_monitoring",
+  "accessibility",
+  "global_shortcut",
+  "input_emulation",
+];
+
 export type PermissionState = "granted" | "denied" | "undetermined";
 
 export interface AppInfo {
@@ -85,11 +96,13 @@ export interface AppInfo {
   organization: string | null;
   policy_active: boolean;
   data_folder: string;
-  permissions: {
-    microphone: PermissionState;
-    accessibility: PermissionState;
-    input_monitoring: PermissionState;
-  };
+  /** Only what this platform asks for: all three on macOS, the microphone
+   * on Windows, the portal consents on Wayland, none on X11. */
+  permissions: Partial<Record<PermissionKind, PermissionState>>;
+  /** "macos" | "windows" | "linux" (older backends: missing). */
+  platform?: "macos" | "windows" | "linux";
+  /** Linux display server: "x11" | "wayland" | "none"; "native" elsewhere. */
+  session?: "native" | "x11" | "wayland" | "none";
   phase: Phase;
 }
 

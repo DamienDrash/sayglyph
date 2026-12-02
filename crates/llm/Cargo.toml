@@ -16,4 +16,17 @@ path = "src/main.rs"
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-llama-cpp-2 = { version = "0.1.161", default-features = false, features = ["metal"] }
+
+[features]
+# GPU back ends on Windows and Linux (macOS always uses Metal); CPU by default.
+vulkan = ["llama-cpp-2/vulkan"]
+cuda = ["llama-cpp-2/cuda"]
+
+[target.'cfg(target_os = "macos")'.dependencies.llama-cpp-2]
+version = "0.1.161"
+default-features = false
+features = ["metal"]
+
+[target.'cfg(not(target_os = "macos"))'.dependencies.llama-cpp-2]
+version = "0.1.161"
+default-features = false

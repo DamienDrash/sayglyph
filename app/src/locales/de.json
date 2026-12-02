@@ -108,6 +108,18 @@
       "title": "Kein Modell für die Glättung",
       "text": "Die volle Glättung ist an, ihr Modell liegt aber noch nicht auf diesem Mac.",
       "action": "Glättungsmodell laden"
+    },
+    "global_shortcut": {
+      "short": "Tastenkürzel fehlt",
+      "title": "Globales Tastenkürzel",
+      "text": "Der Desktop hat Sayglyphs Tastenkürzel noch nicht erlaubt.",
+      "action": "Tastenkürzel erlauben"
+    },
+    "input_emulation": {
+      "short": "Tastatureingabe fehlt",
+      "title": "Tastatureingabe",
+      "text": "Nötig, um den Text in die App zu bringen, in der du schreibst.",
+      "action": "Tastatureingabe erlauben"
     }
   },
   "home": {
@@ -488,6 +500,14 @@
     "accessibility": {
       "name": "Bedienungshilfen",
       "why": "Um den Text in die aktive App einzufügen und im Befehlsmodus den markierten Text zu lesen."
+    },
+    "global_shortcut": {
+      "name": "Globales Tastenkürzel",
+      "why": "Damit der Desktop Sayglyph meldet, wann du {key} hältst. Sayglyph sieht nur sein Tastenkürzel."
+    },
+    "input_emulation": {
+      "name": "Tastatureingabe",
+      "why": "Um den Text in die aktive App einzufügen oder zu tippen."
     }
   },
   "permissionState": {
@@ -776,7 +796,8 @@
       "reserved_key": "{detail} kann nicht Teil eines Kürzels sein.",
       "system": "macOS nutzt es schon ({detail}).",
       "app_shortcut": "Apps nutzen ⌘ mit einer Taste für eigene Befehle. Nimm ⌃ oder ⌥ dazu oder nur Sondertasten.",
-      "typing_key": "du brauchst es zum Tippen. Nimm ⌃, ⌥ oder ⌘ dazu."
+      "typing_key": "du brauchst es zum Tippen. Nimm ⌃, ⌥ oder ⌘ dazu.",
+      "no_fn_key": "die fn-Taste verarbeitet hier die Tastatur selbst. Nutze die rechte Strg-Taste oder ein anderes Kürzel."
     }
   },
   "tray": {
@@ -812,5 +833,152 @@
     "dictation_failed": "Das Diktat ist fehlgeschlagen: {detail}",
     "copied_instead": "Der Text ließ sich nicht einfügen und liegt jetzt in der Zwischenablage. Füge ihn mit ⌘V ein.",
     "cleanup_unavailable": "Das Glättungsmodell startet nicht; bis dahin glätten nur die Regeln. ({detail})"
+  },
+  "pc": {
+    "nav": {
+      "localOnly": "Alles bleibt auf diesem Computer. Kein Konto, keine Cloud."
+    },
+    "home": {
+      "title": "Deine Stimme, auf diesem Computer"
+    },
+    "history": {
+      "clearText": {
+        "one": "Damit wird {count} Diktat von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen.",
+        "other": "Damit werden alle {count} Diktate von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen."
+      }
+    },
+    "dictionary": {
+      "how": "Die Wörter gehen als Hinweise an das Sprachmodell und werden nach der Erkennung ersetzt. Nichts verlässt diesen Computer."
+    },
+    "models": {
+      "lead": "Alles läuft auf diesem Computer. Modelle werden einmal aus einer festen Quelle geladen und per SHA-256 geprüft",
+      "removeText": "{name} wird von diesem Computer gelöscht und gibt {size} frei. Du kannst es jederzeit wieder laden.",
+      "provider": {
+        "localText": "Nutze ein Modell, das schon auf diesem Computer läuft. Erlaubt sind nur Adressen dieses Computers (localhost, 127.0.0.1, ::1)."
+      },
+      "kind": {
+        "speech": {
+          "text": "Macht aus deiner Stimme Text (whisper.cpp)."
+        }
+      }
+    },
+    "needs": {
+      "cleanup": {
+        "text": "Die volle Glättung ist an, ihr Modell liegt aber noch nicht auf diesem Computer."
+      }
+    },
+    "settings": {
+      "dictation": {
+        "loginText": "Sayglyph beim Anmelden in der Systemleiste starten.",
+        "triggerText": "Halten zum Diktieren, loslassen zum Einfügen. Reine Sondertasten wie die rechte Strg-Taste lassen alle anderen Tasten frei zum Tippen."
+      },
+      "microphone": {
+        "deviceText": "Der Systemstandard folgt deinen System-Toneinstellungen."
+      },
+      "privacy": {
+        "statementTitle": "Alles bleibt auf diesem Computer",
+        "historyText": "Diktate auf diesem Computer speichern, um sie zu suchen und wiederzuverwenden.",
+        "resetConfirmText": "Verlauf, Wörterbuch, Bausteine und Einstellungen werden von diesem Computer gelöscht. Das lässt sich nicht rückgängig machen."
+      }
+    },
+    "help": {
+      "privacy1": "Spracherkennung und Glättung laufen auf diesem Computer. Audio wird nie gespeichert.",
+      "mcpNote": "Der MCP-Server spricht nur über Standard-Ein- und -Ausgabe mit der App auf diesem Computer; er öffnet keinen Netzwerkport.",
+      "trouble": {
+        "noText": {
+          "a": "Prüfe, dass keine andere App dasselbe Tastenkürzel nutzt, oder wähle in Einstellungen → Diktat ein anderes."
+        },
+        "noPaste": {
+          "a": "Verweigert eine App das Einfügen, stelle Einstellungen → Wie Text eingefügt wird auf Tippen. Das letzte Diktat findest du immer im Menü der Systemleiste: Letztes Diktat einfügen."
+        }
+      },
+      "topics": {
+        "command": {
+          "tip": "Der Befehlsmodus braucht das volle Glättungsmodell."
+        }
+      }
+    },
+    "onboarding": {
+      "welcome": {
+        "local": {
+          "title": "Auf diesem Computer."
+        },
+        "yours": {
+          "text": "Dein Wörterbuch, deine Bausteine, deine Stile – verschlüsselt auf diesem Computer."
+        },
+        "fast": {
+          "text": "Der Text steht wenige Sekunden nach dem Loslassen da – auf diesem Computer, auch offline."
+        }
+      },
+      "done": {
+        "text": "Sayglyph wohnt in der Systemleiste. Halte {key}, wo immer du schreibst."
+      }
+    },
+    "brand": {
+      "tagline": "bleibt auf diesem Computer"
+    },
+    "notice": {
+      "copied_instead": "Der Text ließ sich nicht einfügen und liegt jetzt in der Zwischenablage. Füge ihn mit Strg+V ein."
+    },
+    "shortcut": {
+      "rules": "Erlaubt: bis zu drei Tasten mit mindestens einer von Strg, Alt oder Umschalt. Nicht erlaubt: Kürzel, die das System nutzt (etwa Alt+F4, Strg+Leertaste oder die Windows-/Super-Taste), Strg mit einem Buchstaben, Esc, Eingabe, Tab oder Feststelltaste.",
+      "conflict": {
+        "needs_modifier": "es braucht mindestens eine von Strg, Alt oder Umschalt.",
+        "system": "das System nutzt es schon ({detail}).",
+        "app_shortcut": "Apps nutzen Strg mit einer Taste für eigene Befehle. Nimm Alt oder Umschalt dazu oder nutze nur Sondertasten.",
+        "typing_key": "du drückst sie beim Tippen ständig. Nimm Alt dazu oder nutze die rechte Strg-Taste."
+      }
+    }
+  },
+  "windows": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "In einer App, die als Administrator läuft, passiert nichts.",
+          "a": "Windows hält die Tasten von Apps mit Administratorrechten von normalen Apps fern. Starte die andere App normal oder Sayglyph ebenfalls als Administrator."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Mikrofonzugriff",
+        "lead": "Windows entscheidet, ob Desktop-Apps das Mikrofon nutzen dürfen. Sayglyph nutzt es nur, während du diktierst.",
+        "hint": "Öffnet Windows die Einstellungen, schalte dort „Desktop-Apps den Zugriff auf das Mikrofon erlauben“ ein und komm zurück – diese Seite aktualisiert sich selbst.",
+        "waiting": "Warte auf Windows …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Du kannst das jederzeit in Einstellungen → Datenschutz und Sicherheit → Mikrofon ändern.",
+        "openSettings": "Windows-Einstellungen öffnen"
+      }
+    }
+  },
+  "linux": {
+    "help": {
+      "trouble": {
+        "emoji": {
+          "q": "Unter Wayland passiert nichts.",
+          "a": "Erlaube Sayglyphs Tastenkürzel und die Tastatureingabe, wenn der Desktop fragt. Unter Wayland gehören Tastenkürzel dem Desktop: Ändere die Taste in dessen Tastatureinstellungen."
+        },
+        "password": {
+          "a": "Linux verrät Apps nicht, welches Feld ein Passwortfeld ist. Sayglyph fügt bei gesperrtem Bildschirm nie Text ein; diktiere nicht in Passwortfelder."
+        }
+      }
+    },
+    "onboarding": {
+      "permissions": {
+        "title": "Desktop-Berechtigungen",
+        "lead": "Dein Desktop fragt einmal pro Berechtigung. Sayglyph nutzt sie nur, während du diktierst.",
+        "hint": "Bestätige den Dialog deines Desktops und komm zurück – diese Seite aktualisiert sich selbst.",
+        "waiting": "Warte auf den Desktop …"
+      }
+    },
+    "settings": {
+      "permissions": {
+        "lead": "Dein Desktop fragt einmal pro Berechtigung. Zurückziehen kannst du sie in seinen Datenschutz- oder App-Einstellungen.",
+        "openSettings": "Erneut fragen"
+      }
+    }
   }
 }

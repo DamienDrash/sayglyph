@@ -13,6 +13,12 @@
 //! click through. State changes that matter after the fact (inserted, copied,
 //! an error) are announced to VoiceOver from here, because an unfocused panel
 //! is not read reliably.
+//!
+//! Windows and Linux have no notch: the pill sits at the top centre of the
+//! monitor under the pointer, below panels that reserve the top edge (the
+//! work area), always on top, never focused, click-through (`place_pc`).
+//! On Wayland the compositor decides where windows go; the pill appears
+//! wherever it puts it (usually the centre).
 
 use sayglyph_core::settings::OverlayPosition;
 use serde::Serialize;
@@ -27,10 +33,12 @@ const HEAD_H: f64 = 32.0;
 /// Width of the empty middle of the head row on screens without a notch.
 const HEAD_GAP: f64 = 150.0;
 /// Fallback notch width if the screen reports a notch but no side areas.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const NOTCH_W_FALLBACK: f64 = 200.0;
 
 /// A rectangle in Cocoa screen coordinates (origin bottom left, points).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
@@ -38,6 +46,7 @@ pub struct Rect {
     pub h: f64,
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 impl Rect {
     fn max_x(&self) -> f64 {
         self.x + self.w
@@ -55,6 +64,7 @@ impl Rect {
 
 /// What the placement needs to know about one screen.
 #[derive(Debug, Clone, Copy, Default)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub struct ScreenInfo {
     pub frame: Rect,
     pub visible: Rect,
@@ -79,6 +89,7 @@ pub struct Geometry {
 }
 
 /// Top left corner of the window (Cocoa coordinates) and the geometry.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn place(screen: &ScreenInfo, pos: OverlayPosition) -> (f64, f64, Geometry) {
     let f = screen.frame;
     if pos == OverlayPosition::Bottom {
@@ -113,6 +124,40 @@ pub fn place(screen: &ScreenInfo, pos: OverlayPosition) -> (f64, f64, Geometry) 
         notch_h: HEAD_H,
     };
     (f.mid_x() - OVERLAY_W / 2.0, f.max_y() - menu_bar - 6.0, g)
+}
+
+/// A rectangle in physical pixels, origin top left (Tauri monitors).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub struct PxRect {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// Windows and Linux: top left corner of the window in physical pixels and
+/// the geometry. `work` is the monitor minus task bar and panels; `scale` the
+/// monitor's scale factor (the window size is in logical points).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn place_pc(work: PxRect, scale: f64, pos: OverlayPosition) -> (f64, f64, Geometry) {
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    let x = work.x + (work.w - OVERLAY_W * scale) / 2.0;
+    if pos == OverlayPosition::Bottom {
+        let g = Geometry {
+            kind: "bottom",
+            notch_w: HEAD_GAP,
+            notch_h: HEAD_H,
+        };
+        let y = work.y + work.h - (OVERLAY_H + 12.0) * scale;
+        return (x.round(), y.round(), g);
+    }
+    let g = Geometry {
+        kind: "top",
+        notch_w: HEAD_GAP,
+        notch_h: HEAD_H,
+    };
+    (x.round(), (work.y + 6.0 * scale).round(), g)
 }
 
 #[cfg(target_os = "macos")]
@@ -293,6 +338,34 @@ mod tests {
         assert_eq!(g.kind, "top");
         assert_eq!(x + OVERLAY_W / 2.0, 1512.0 + 1280.0);
         assert_eq!(y, 1440.0 - 25.0 - 6.0);
+    }
+
+    #[test]
+    fn pc_top_centre_of_the_work_area() {
+        // 1920×1080 at 150 %, a 48 px task bar at the bottom.
+        let work = PxRect {
+            x: 0.0,
+            y: 0.0,
+            w: 1920.0,
+            h: 1032.0,
+        };
+        let (x, y, g) = place_pc(work, 1.5, OverlayPosition::Top);
+        assert_eq!(g.kind, "top");
+        assert_eq!(x + OVERLAY_W * 1.5 / 2.0, 960.0);
+        assert_eq!(y, 9.0);
+        let (_, y, g) = place_pc(work, 1.5, OverlayPosition::Bottom);
+        assert_eq!(g.kind, "bottom");
+        assert_eq!(y + OVERLAY_H * 1.5, 1032.0 - 18.0);
+        // A second monitor to the left, with a top panel (GNOME).
+        let work = PxRect {
+            x: -2560.0,
+            y: 32.0,
+            w: 2560.0,
+            h: 1408.0,
+        };
+        let (x, y, _) = place_pc(work, 1.0, OverlayPosition::Top);
+        assert_eq!(x + OVERLAY_W / 2.0, -1280.0);
+        assert_eq!(y, 38.0);
     }
 
     #[test]

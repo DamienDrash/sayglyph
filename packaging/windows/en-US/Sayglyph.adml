@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+                           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                           revision="1.0" schemaVersion="1.0"
+                           xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Sayglyph</displayName>
+  <description>Policies for Sayglyph, local dictation.</description>
+  <resources>
+    <stringTable>
+      <string id="Sayglyph">Sayglyph</string>
+      <string id="SUPPORTED_Sayglyph">Sayglyph 0.1 and later on Windows 10 and 11</string>
+      <string id="HistoryEnabled">Store dictation history</string>
+      <string id="HistoryEnabled_Help">Disabled: Sayglyph stores no dictation history at all. Enabled: history may be stored (users can still switch it off). Not configured: users decide.</string>
+      <string id="MaxHistoryRetentionDays">Maximum history retention (days)</string>
+      <string id="MaxHistoryRetentionDays_Help">Upper limit for how long dictations are kept. Users can choose a shorter time.</string>
+      <string id="AllowModelDownload">Allow model downloads</string>
+      <string id="AllowModelDownload_Help">Disabled: models cannot be downloaded from the app; only pre-installed models are used.</string>
+      <string id="AllowedModels">Allowed models</string>
+      <string id="AllowedModels_Help">Only these model ids may be used and downloaded, for example whisper-large-v3-turbo-q5 (see sayglyph models list --json). One id per line.</string>
+      <string id="AllowLocalEndpoint">Allow a local model server</string>
+      <string id="AllowLocalEndpoint_Help">Disabled: the OpenAI-compatible endpoint on this computer (localhost only) cannot be used for clean-up.</string>
+      <string id="CleanupLevel">Clean-up level</string>
+      <string id="CleanupLevel_Help">Forces the clean-up level of dictated text.</string>
+      <string id="CleanupLevel_None">None (verbatim)</string>
+      <string id="CleanupLevel_Light">Light (rules only)</string>
+      <string id="CleanupLevel_Full">Full (local language model)</string>
+      <string id="Language">Recognition language</string>
+      <string id="Language_Help">Forces the recognition language: "auto" or an ISO 639-1 code such as "de".</string>
+      <string id="CommandModeEnabled">Allow command mode</string>
+      <string id="CommandModeEnabled_Help">Disabled: command mode (rewriting selected text by voice) is off.</string>
+      <string id="ContextFromSelection">Read selected text in command mode</string>
+      <string id="ContextFromSelection_Help">Disabled: command mode never reads the selected text of other apps.</string>
+      <string id="AuditLog">Audit log</string>
+      <string id="AuditLog_Help">The audit log holds metadata only (never text or audio). Enabled: required by the organisation. Disabled: switched off.</string>
+      <string id="Organization">Organisation name</string>
+      <string id="Organization_Help">Name shown in the app as the managing organisation.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaxHistoryRetentionDays">
+        <decimalTextBox refId="MaxHistoryRetentionDays" defaultValue="30">Days:</decimalTextBox>
+      </presentation>
+      <presentation id="AllowedModels">
+        <listBox refId="AllowedModels">Model ids:</listBox>
+      </presentation>
+      <presentation id="CleanupLevel">
+        <dropdownList refId="CleanupLevel" noSort="true" defaultItem="1">Level:</dropdownList>
+      </presentation>
+      <presentation id="Language">
+        <textBox refId="Language"><label>Language code:</label><defaultValue>auto</defaultValue></textBox>
+      </presentation>
+      <presentation id="Organization">
+        <textBox refId="Organization"><label>Name:</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

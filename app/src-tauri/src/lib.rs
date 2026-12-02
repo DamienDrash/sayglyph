@@ -1,4 +1,5 @@
-//! Sayglyph desktop app: a menu bar app over `sayglyph-core`.
+//! Sayglyph desktop app: a menu bar (macOS) or tray (Windows, Linux) app over
+//! `sayglyph-core`.
 //!
 //! The core engine does all the work; this layer owns the windows (main app
 //! and the click-through recording overlay), the menu bar item, permissions
@@ -237,7 +238,85 @@ fn show_overlay(app: &AppHandle) {
         notch::show_at(&w, x, y);
     }
     #[cfg(not(target_os = "macos"))]
-    let _ = w.show();
+    {
+        if let Some((x, y, geometry)) = place_on_monitor(app, pos) {
+            let _ = app.emit_to("overlay", "overlay-geometry", geometry);
+            let _ = w.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
+        }
+        overlay_window::show(&w);
+    }
+}
+
+/// Windows and Linux: the monitor under the pointer (else the primary one)
+/// and the pill's place on it.
+#[cfg(not(target_os = "macos"))]
+fn place_on_monitor(app: &AppHandle, pos: OverlayPosition) -> Option<(f64, f64, notch::Geometry)> {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten())?;
+    let work = monitor.work_area();
+    let rect = notch::PxRect {
+        x: f64::from(work.position.x),
+        y: f64::from(work.position.y),
+        w: f64::from(work.size.width),
+        h: f64::from(work.size.height),
+    };
+    Some(notch::place_pc(rect, monitor.scale_factor(), pos))
+}
+
+/// Shows and hides the indicator without ever taking the focus from the app
+/// the user dictates into. Windows: `SW_SHOWNOACTIVATE` and topmost without
+/// activation, directly on the window (the generic show may activate it).
+#[cfg(windows)]
+mod overlay_window {
+    use tauri::WebviewWindow;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SetWindowPos, ShowWindow,
+    };
+
+    fn hwnd(w: &WebviewWindow) -> Option<HWND> {
+        w.hwnd().ok().map(|h| HWND(h.0))
+    }
+
+    pub fn show(w: &WebviewWindow) {
+        let Some(h) = hwnd(w) else { return };
+        unsafe {
+            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+            let _ = SetWindowPos(
+                h,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+            );
+        }
+    }
+
+    pub fn hide(w: &WebviewWindow) {
+        if let Some(h) = hwnd(w) {
+            let _ = unsafe { ShowWindow(h, SW_HIDE) };
+        }
+    }
+}
+
+/// Linux: the window is created unfocusable, so showing it keeps the focus.
+#[cfg(not(any(target_os = "macos", windows)))]
+mod overlay_window {
+    use tauri::WebviewWindow;
+
+    pub fn show(w: &WebviewWindow) {
+        let _ = w.show();
+    }
+
+    pub fn hide(w: &WebviewWindow) {
+        let _ = w.hide();
+    }
 }
 
 /// Hides the indicator after `ms`, unless it was shown again meanwhile or
@@ -267,12 +346,17 @@ fn schedule_hide(app: &AppHandle, ms: u64) {
 
 fn hide_overlay(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("overlay") {
+        #[cfg(target_os = "macos")]
         let _ = w.hide();
+        #[cfg(not(target_os = "macos"))]
+        overlay_window::hide(&w);
     }
 }
 
 /// Reads `text` to VoiceOver users. Only results are announced, never
 /// "listening": speech while the microphone is open would be dictated.
+/// Windows and Linux: not yet (the main window's live regions announce
+/// results while it is open).
 fn announce(app: &AppHandle, text: String) {
     #[cfg(target_os = "macos")]
     let _ = app.run_on_main_thread(move || notch::announce(&text));
@@ -446,7 +530,12 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &quit,
         ],
     )?;
+    // macOS: a template glyph the menu bar tints. Windows task bars and
+    // Linux panels show icons as they are: the coloured app icon.
+    #[cfg(target_os = "macos")]
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?;
+    #[cfg(not(target_os = "macos"))]
+    let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
     TrayIconBuilder::with_id("main")
         .icon(icon)
         .icon_as_template(true)
@@ -527,7 +616,8 @@ fn send(app: &AppHandle, c: Command) {
     }
 }
 
-/// The key listener needs Input Monitoring; retry until it is granted.
+/// The key listener needs Input Monitoring on macOS (on Wayland, the
+/// desktop's GlobalShortcuts portal); retry until it is available.
 fn start_key_listener_with_retry(engine: engine::Handle) {
     std::thread::Builder::new()
         .name("sayglyph-key-retry".into())
