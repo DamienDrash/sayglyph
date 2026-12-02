@@ -17,6 +17,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 ### Fixed
 - The app no longer quits when it inserts text on macOS 27. The keyboard layout is now looked up on the main thread when a recording starts, so ⌘V still hits the right key on Dvorak, AZERTY and other layouts.
 - No "clean-up model unavailable" warning appears while the clean-up model is still being downloaded.
+- Allowing Accessibility while Sayglyph is running now takes effect at once: the shortcut's own key (for example the space of ⌃⇧Space) no longer reaches the app you type in, without a restart.
 
 ## Sayglyph v0.1.0 — 2026-12-02
 

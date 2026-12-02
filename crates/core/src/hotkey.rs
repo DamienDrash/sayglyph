@@ -214,7 +214,9 @@ pub fn record_shortcut(timeout: std::time::Duration) -> Result<Option<Shortcut>>
 #[cfg(target_os = "macos")]
 pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
     use core_foundation::base::TCFType;
-    use core_foundation::runloop::{CFRunLoop, kCFRunLoopCommonModes};
+    use core_foundation::runloop::{
+        CFRunLoop, CFRunLoopRunResult, kCFRunLoopCommonModes, kCFRunLoopDefaultMode,
+    };
     use core_graphics::event::{
         CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType,
         CallbackResult, EventField,
@@ -265,26 +267,54 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
                 )
             };
             // An active tap needs Accessibility; fall back to listening only.
-            let (tap, active) = match make(CGEventTapOptions::Default, tx.clone()) {
-                Ok(t) => (t, true),
-                Err(()) => match make(CGEventTapOptions::ListenOnly, tx) {
-                    Ok(t) => (t, false),
-                    Err(()) => {
-                        let _ = ready_tx.send(Err(
-                            "keyboard access refused: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring".into(),
-                        ));
-                        return;
+            // A listen-only tap is rebuilt as an active one as soon as
+            // Accessibility is granted, so the shortcut's key stops reaching
+            // the app without a restart.
+            let mut ready = Some(ready_tx);
+            loop {
+                let (tap, active) = match make(CGEventTapOptions::Default, tx.clone()) {
+                    Ok(t) => (t, true),
+                    Err(()) => match make(CGEventTapOptions::ListenOnly, tx.clone()) {
+                        Ok(t) => (t, false),
+                        Err(()) => {
+                            if let Some(r) = ready.take() {
+                                let _ = r.send(Err(
+                                    "keyboard access refused: allow Sayglyph under System Settings → Privacy & Security → Input Monitoring".into(),
+                                ));
+                            }
+                            break;
+                        }
+                    },
+                };
+                ACTIVE_TAP.store(active, Ordering::Release);
+                PORT.store(tap.mach_port().as_concrete_TypeRef() as *mut _, Ordering::Release);
+                let source = tap.mach_port().create_runloop_source(0).expect("run loop source");
+                let run_loop = CFRunLoop::get_current();
+                run_loop.add_source(&source, unsafe { kCFRunLoopCommonModes });
+                tap.enable();
+                LISTENING.store(true, Ordering::Release);
+                if let Some(r) = ready.take() {
+                    let _ = r.send(Ok(()));
+                }
+                if active {
+                    CFRunLoop::run_current();
+                    break;
+                }
+                while !crate::context::accessibility_trusted() {
+                    let r = CFRunLoop::run_in_mode(
+                        unsafe { kCFRunLoopDefaultMode },
+                        std::time::Duration::from_secs(2),
+                        false,
+                    );
+                    if matches!(r, CFRunLoopRunResult::Finished) {
+                        std::thread::sleep(std::time::Duration::from_secs(2));
                     }
-                },
-            };
-            ACTIVE_TAP.store(active, Ordering::Release);
-            PORT.store(tap.mach_port().as_concrete_TypeRef() as *mut _, Ordering::Release);
-            let source = tap.mach_port().create_runloop_source(0).expect("run loop source");
-            CFRunLoop::get_current().add_source(&source, unsafe { kCFRunLoopCommonModes });
-            tap.enable();
-            LISTENING.store(true, Ordering::Release);
-            let _ = ready_tx.send(Ok(()));
-            CFRunLoop::run_current();
+                }
+                log::info!("Accessibility granted: the key listener now keeps the shortcut's key");
+                PORT.store(std::ptr::null_mut(), Ordering::Release);
+                run_loop.remove_source(&source, unsafe { kCFRunLoopCommonModes });
+                drop(tap);
+            }
             LISTENING.store(false, Ordering::Release);
         })?;
     ready_rx
