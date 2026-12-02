@@ -1,5 +1,6 @@
 <script lang="ts">
   import { liquidSelect } from "../lib/liquid";
+  import { radioGroup } from "../lib/radios";
   import type { Component } from "svelte";
   import Locked from "../components/Locked.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -92,7 +93,7 @@
           <p class="mono small muted apps-in">{appsIn(c.id).slice(0, 4).join(" · ") || t(`category.${c.id}Hint`)}</p>
         </div>
       </div>
-      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="cat-{c.id}">
+      <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="cat-{c.id}">
         {#each STYLES as st (st)}
           <button type="button" role="radio" aria-checked={current === st} disabled={stylesLocked} onclick={() => setStyle(c.id, st)}>
             {t(`style.${st}.name`)}
@@ -110,7 +111,7 @@
       <h2 id="st-cleanup">{t("styles.cleanupTitle")}</h2>
       {#if cleanupLocked}<Locked />{/if}
     </div>
-    <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="st-cleanup">
+    <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="st-cleanup">
       {#each LEVELS as l (l)}
         <button type="button" role="radio" aria-checked={s.cleanup === l} disabled={cleanupLocked} onclick={() => app.patch({ cleanup: l })}>
           {t(`cleanup.${l}.name`)}

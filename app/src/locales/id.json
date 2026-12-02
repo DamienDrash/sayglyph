@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Tutup",
+    "dismissText": "Tutup: {text}",
     "error": "Kesalahan:",
     "warning": "Catatan:"
   },
@@ -244,7 +245,6 @@
     "colWords": "Kata",
     "colText": "Teks",
     "unknownApp": "App tidak dikenal",
-    "openEntry": "Buka dikte dari {time}",
     "loadMore": {
       "other": "Tampilkan {count} lagi"
     },
@@ -615,9 +615,17 @@
       "cancel": "Batalkan dikte saat ini; tidak ada yang dimasukkan.",
       "screens": "Beralih antar layar di jendela ini.",
       "search": "Cari di riwayat.",
-      "sidebar": "Ciutkan atau bentangkan bar samping."
+      "sidebar": "Ciutkan atau bentangkan bar samping.",
+      "tab": "Pindah ke kontrol berikutnya atau sebelumnya.",
+      "arrows": "Bergerak di bilah samping, sekelompok pilihan, atau grafik. Home dan End menuju item pertama dan terakhir.",
+      "dialogs": "Menutup dialog, atau membatalkan rekaman pintasan baru.",
+      "zoom": "Memperbesar atau memperkecil semua isi jendela ini, atau kembali ke ukuran normal."
     },
     "otherKey": "Lebih suka pintasan lain? Pilih saran atau rekam pintasan Anda sendiri di Pengaturan → Dikte.",
+    "a11yTitle": "Aksesibilitas",
+    "a11y1": "Sayglyph dapat digunakan dengan pembaca layar dan hanya dengan keyboard. Hasil seperti “Dimasukkan” dibacakan; tidak ada yang dibacakan selama mikrofon terbuka, agar tidak masuk ke teks Anda.",
+    "a11y2": "Suara menandai awal dan akhir rekaman. Biarkan tetap aktif di Pengaturan → Dikte jika Anda tidak melihat indikatornya.",
+    "a11y3": "Selama pintasan baru direkam, setiap tombol dihitung, termasuk tombol pembaca layar Anda. Tekan Esc untuk membatalkan, atau pilih salah satu saran.",
     "topics": {
       "styles": {
         "title": "Gaya",
@@ -758,8 +766,9 @@
     "suggestions": "Saran",
     "own": "Pintasan sendiri",
     "record": "Rekam…",
+    "cancelRecording": "Batalkan rekaman",
+    "cancelled": "Rekaman dibatalkan. Pintasan tidak berubah.",
     "recording": "Tekan tombolnya … (esc untuk batal)",
-    "recordAria": "Rekam pintasan baru",
     "saved": "Pintasan diatur ke {keys}.",
     "notSaved": "{keys} tidak dapat digunakan: {reason}",
     "fnHint": "Di pengaturan Papan Ketik macOS, atur “Tekan tombol 🌐 untuk” ke “Tidak Lakukan Apa-apa”; jika tidak, fn juga membuka emoji atau dikte.",

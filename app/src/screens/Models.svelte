@@ -1,5 +1,6 @@
 <script lang="ts">
   import { liquidSelect } from "../lib/liquid";
+  import { radioGroup } from "../lib/radios";
   import Locked from "../components/Locked.svelte";
   import Modal from "../components/Modal.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -171,7 +172,7 @@
           <h3 id="mk-provider">{t("models.provider.title")}</h3>
           {#if llmLocked}<Locked />{/if}
         </div>
-        <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="mk-provider">
+        <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="mk-provider">
           <button type="button" role="radio" aria-checked={!providerLocal} disabled={llmLocked} onclick={() => { providerLocal = false; setProvider("builtin"); }}>
             {t("models.provider.builtin")}
           </button>

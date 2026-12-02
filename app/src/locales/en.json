@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Dismiss",
+    "dismissText": "Dismiss: {text}",
     "error": "Error:",
     "warning": "Note:"
   },
@@ -258,7 +259,6 @@
     "colWords": "Words",
     "colText": "Text",
     "unknownApp": "Unknown app",
-    "openEntry": "Open the dictation from {time}",
     "loadMore": {
       "one": "Show {count} more",
       "other": "Show {count} more"
@@ -639,9 +639,17 @@
       "cancel": "Cancel the current dictation; nothing is inserted.",
       "screens": "Switch between the screens of this window.",
       "search": "Search the history.",
-      "sidebar": "Collapse or expand the sidebar."
+      "sidebar": "Collapse or expand the sidebar.",
+      "tab": "Move to the next or the previous control.",
+      "arrows": "Move through the sidebar, a set of options or the chart. Home and End go to the first and the last item.",
+      "dialogs": "Close a dialog, or cancel recording a new shortcut.",
+      "zoom": "Make everything in this window larger or smaller, or back to normal size."
     },
     "otherKey": "Prefer another shortcut? Pick a suggestion or record your own in Settings → Dictation.",
+    "a11yTitle": "Accessibility",
+    "a11y1": "Sayglyph works with screen readers and with the keyboard alone. Results such as “Inserted” are read out; nothing is read while the microphone is open, so it cannot end up in your text.",
+    "a11y2": "Sounds mark the start and the end of a recording. Keep them on in Settings → Dictation if you do not watch the indicator.",
+    "a11y3": "While a new shortcut is being recorded, every key counts, including those of your screen reader. Press Esc to cancel, or pick one of the suggestions instead.",
     "topics": {
       "styles": {
         "title": "Styles",
@@ -783,8 +791,9 @@
     "suggestions": "Suggestions",
     "own": "Own shortcut",
     "record": "Record…",
+    "cancelRecording": "Cancel recording",
+    "cancelled": "Recording cancelled. The shortcut is unchanged.",
     "recording": "Press the keys … (esc cancels)",
-    "recordAria": "Record a new shortcut",
     "saved": "Shortcut set to {keys}.",
     "notSaved": "{keys} can't be used: {reason}",
     "fnHint": "In macOS Keyboard settings, set “Press 🌐 key to” to “Do nothing”, or fn also opens emoji or dictation.",

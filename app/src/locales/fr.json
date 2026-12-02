@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Ignorer",
+    "dismissText": "Fermer : {text}",
     "error": "Erreur :",
     "warning": "Remarque :"
   },
@@ -272,7 +273,6 @@
     "colWords": "Mots",
     "colText": "Texte",
     "unknownApp": "App inconnue",
-    "openEntry": "Ouvrir la dictée de {time}",
     "loadMore": {
       "one": "Afficher {count} de plus",
       "many": "Afficher {count} de plus",
@@ -663,9 +663,17 @@
       "cancel": "Annuler la dictée en cours ; rien n’est inséré.",
       "screens": "Passer d’un écran à l’autre dans cette fenêtre.",
       "search": "Rechercher dans l’historique.",
-      "sidebar": "Réduire ou développer la barre latérale."
+      "sidebar": "Réduire ou développer la barre latérale.",
+      "tab": "Passer à la commande suivante ou précédente.",
+      "arrows": "Se déplacer dans la barre latérale, un groupe d’options ou le graphique. Début et Fin vont au premier et au dernier élément.",
+      "dialogs": "Fermer une boîte de dialogue ou annuler l’enregistrement d’un nouveau raccourci.",
+      "zoom": "Agrandir ou réduire tout le contenu de cette fenêtre, ou revenir à la taille normale."
     },
     "otherKey": "Vous préférez un autre raccourci ? Choisissez une suggestion ou enregistrez le vôtre dans Réglages → Dictée.",
+    "a11yTitle": "Accessibilité",
+    "a11y1": "Sayglyph fonctionne avec les lecteurs d’écran et au clavier seul. Les résultats comme « Inséré » sont lus à voix haute ; rien n’est lu tant que le micro est ouvert, pour que cela ne se retrouve pas dans votre texte.",
+    "a11y2": "Des sons marquent le début et la fin d’un enregistrement. Laissez-les activés dans Réglages → Dictée si vous ne regardez pas l’indicateur.",
+    "a11y3": "Pendant l’enregistrement d’un nouveau raccourci, chaque touche compte, y compris celles de votre lecteur d’écran. Appuyez sur Échap pour annuler, ou choisissez plutôt une suggestion.",
     "topics": {
       "styles": {
         "title": "Styles",
@@ -808,8 +816,9 @@
     "suggestions": "Suggestions",
     "own": "Raccourci personnalisé",
     "record": "Enregistrer…",
+    "cancelRecording": "Annuler l’enregistrement",
+    "cancelled": "Enregistrement annulé. Le raccourci n’a pas changé.",
     "recording": "Appuyez sur les touches … (esc pour annuler)",
-    "recordAria": "Enregistrer un nouveau raccourci",
     "saved": "Raccourci défini sur {keys}.",
     "notSaved": "{keys} ne peut pas être utilisé : {reason}",
     "fnHint": "Dans les réglages Clavier de macOS, réglez « Appuyer sur la touche 🌐 pour » sur « Ne rien faire », sinon fn ouvre aussi les emoji ou la dictée.",

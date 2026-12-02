@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Descartar",
+    "dismissText": "Descartar: {text}",
     "error": "Error:",
     "warning": "Nota:"
   },
@@ -272,7 +273,6 @@
     "colWords": "Palabras",
     "colText": "Texto",
     "unknownApp": "App desconocida",
-    "openEntry": "Abrir el dictado de {time}",
     "loadMore": {
       "one": "Mostrar {count} más",
       "many": "Mostrar {count} más",
@@ -663,9 +663,17 @@
       "cancel": "Cancela el dictado actual; no se inserta nada.",
       "screens": "Cambia entre las pantallas de esta ventana.",
       "search": "Busca en el historial.",
-      "sidebar": "Contrae o expande la barra lateral."
+      "sidebar": "Contrae o expande la barra lateral.",
+      "tab": "Ir al control siguiente o al anterior.",
+      "arrows": "Moverse por la barra lateral, un grupo de opciones o el gráfico. Inicio y Fin van al primer y al último elemento.",
+      "dialogs": "Cerrar un diálogo o cancelar la grabación de un atajo nuevo.",
+      "zoom": "Ampliar o reducir todo en esta ventana, o volver al tamaño normal."
     },
     "otherKey": "¿Prefieres otro atajo? Elige una sugerencia o graba el tuyo en Ajustes → Dictado.",
+    "a11yTitle": "Accesibilidad",
+    "a11y1": "Sayglyph funciona con lectores de pantalla y solo con el teclado. Los resultados como «Insertado» se leen en voz alta; mientras el micrófono está abierto no se lee nada, para que no acabe en tu texto.",
+    "a11y2": "Los sonidos marcan el inicio y el final de una grabación. Déjalos activados en Ajustes → Dictado si no miras el indicador.",
+    "a11y3": "Mientras se graba un atajo nuevo, cuenta cada tecla, también las de tu lector de pantalla. Pulsa Esc para cancelar o elige una de las sugerencias.",
     "topics": {
       "styles": {
         "title": "Estilos",
@@ -808,8 +816,9 @@
     "suggestions": "Sugerencias",
     "own": "Atajo propio",
     "record": "Grabar…",
+    "cancelRecording": "Cancelar grabación",
+    "cancelled": "Grabación cancelada. El atajo no ha cambiado.",
     "recording": "Pulsa las teclas… (esc cancela)",
-    "recordAria": "Grabar un atajo nuevo",
     "saved": "Atajo cambiado a {keys}.",
     "notSaved": "No se puede usar {keys}: {reason}",
     "fnHint": "En los ajustes de Teclado de macOS, ajusta «Pulsar la tecla 🌐 para» en «No hacer nada»; si no, fn también abre los emojis o el dictado.",

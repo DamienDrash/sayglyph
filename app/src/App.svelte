@@ -134,6 +134,7 @@
     height: 100vh;
   }
   main {
+    container: main / inline-size;
     height: 100%;
     overflow-y: auto;
     padding: 56px clamp(32px, 6vw, 72px) 80px;

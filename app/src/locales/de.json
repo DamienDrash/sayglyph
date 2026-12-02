@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Ausblenden",
+    "dismissText": "Ausblenden: {text}",
     "error": "Fehler:",
     "warning": "Hinweis:"
   },
@@ -258,7 +259,6 @@
     "colWords": "Wörter",
     "colText": "Text",
     "unknownApp": "Unbekannte App",
-    "openEntry": "Diktat von {time} öffnen",
     "loadMore": {
       "one": "{count} weiteres zeigen",
       "other": "{count} weitere zeigen"
@@ -639,9 +639,17 @@
       "cancel": "Das laufende Diktat abbrechen; nichts wird eingefügt.",
       "screens": "Zwischen den Ansichten dieses Fensters wechseln.",
       "search": "Den Verlauf durchsuchen.",
-      "sidebar": "Seitenleiste ein- oder ausklappen."
+      "sidebar": "Seitenleiste ein- oder ausklappen.",
+      "tab": "Zum nächsten oder vorigen Bedienelement.",
+      "arrows": "In der Seitenleiste, in einer Auswahl oder im Diagramm weitergehen. Pos1 und Ende springen zum ersten und zum letzten Eintrag.",
+      "dialogs": "Einen Dialog schließen oder die Aufnahme eines neuen Kürzels abbrechen.",
+      "zoom": "Alles in diesem Fenster größer, kleiner oder wieder normal groß darstellen."
     },
     "otherKey": "Lieber ein anderes Kürzel? Wähle einen Vorschlag oder nimm dein eigenes auf unter Einstellungen → Diktat.",
+    "a11yTitle": "Barrierefreiheit",
+    "a11y1": "Sayglyph lässt sich mit Screenreadern und allein mit der Tastatur bedienen. Ergebnisse wie „Eingefügt“ werden vorgelesen; solange das Mikrofon offen ist, wird nichts vorgelesen, damit es nicht in deinem Text landet.",
+    "a11y2": "Töne markieren Anfang und Ende einer Aufnahme. Lass sie unter Einstellungen → Diktat eingeschaltet, wenn du die Anzeige nicht im Blick hast.",
+    "a11y3": "Während ein neues Kürzel aufgenommen wird, zählt jede Taste, auch die deines Screenreaders. Drücke Esc zum Abbrechen oder wähle stattdessen einen Vorschlag.",
     "topics": {
       "styles": {
         "title": "Stile",
@@ -783,8 +791,9 @@
     "suggestions": "Vorschläge",
     "own": "Eigenes Kürzel",
     "record": "Aufnehmen…",
+    "cancelRecording": "Aufnahme abbrechen",
+    "cancelled": "Aufnahme abgebrochen. Das Kürzel bleibt, wie es war.",
     "recording": "Tasten drücken … (esc bricht ab)",
-    "recordAria": "Neues Tastenkürzel aufnehmen",
     "saved": "Tastenkürzel ist jetzt {keys}.",
     "notSaved": "{keys} geht nicht: {reason}",
     "fnHint": "Stelle in den macOS-Tastatureinstellungen „Drücken von 🌐“ auf „Keine Aktion“, sonst öffnet fn auch Emoji oder Diktat.",

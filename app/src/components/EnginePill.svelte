@@ -23,7 +23,7 @@
     {t(`needs.${need.id}.short`)}
   </button>
 {:else}
-  <span class="badge" class:danger={failed} class:live class:plain={busy} class:compact title={label} role="status">
+  <span class="badge" class:danger={failed} class:live class:plain={busy} class:compact title={label}>
     {#if busy}<span class="spin" aria-hidden="true"></span>{/if}
     <span class="txt">{label}</span>
   </span>
