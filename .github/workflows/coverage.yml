@@ -1,0 +1,56 @@
+name: Coverage
+
+# Line and region coverage of the Rust tests (cargo-llvm-cov) on Linux, shown in the run
+# summary. No upload to an external service. The desktop app crate is left out: its code
+# needs a webview and a desktop session and is covered by the live end-to-end tests.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  coverage:
+    name: Rust coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
+        with:
+          tool: cargo-llvm-cov
+      # whisper.cpp, llama.cpp and SQLCipher (cmake, clang), audio (ALSA), keys (xkbcommon, D-Bus).
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev
+      - name: Tests with coverage
+        run: cargo llvm-cov --workspace --exclude sayglyph-app --locked --json --summary-only --output-path coverage.json
+      - name: Summary
+        run: |
+          python3 -I - coverage.json >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import json, os, sys
+          data = json.load(open(sys.argv[1]))["data"][0]
+          root = os.getcwd() + "/"
+          def pct(s):
+              return f"{s['percent']:.1f} % ({s['covered']}/{s['count']})"
+          t = data["totals"]
+          print("## Rust test coverage (Linux, without the desktop app crate)\n")
+          print(f"**Lines {pct(t['lines'])}** · regions {pct(t['regions'])} · functions {pct(t['functions'])}\n")
+          print("| File | Lines | Regions |\n|---|---|---|")
+          for f in sorted(data["files"], key=lambda f: f["filename"]):
+              s = f["summary"]
+              print(f"| `{f['filename'].removeprefix(root)}` | {pct(s['lines'])} | {pct(s['regions'])} |")
+          EOF
+          cat "$GITHUB_STEP_SUMMARY" | sed -n 3p
