@@ -20,8 +20,9 @@ platform in `release.yml` (as 404ME has).
 
 ## Why an own tap and bucket
 
-- **homebrew-cask** (official) takes apps that are notable: roughly 30 forks, 30 watchers or 75
-  stars, and not "alpha". A tap has no such rule. Move to homebrew-cask once Sayglyph meets that.
+- **homebrew-cask** (official) takes apps that are notable: 30 forks, 30 watchers or 75 stars – three
+  times that (90 / 90 / 225) when the author submits – and a repository at least 30 days old. A tap
+  has no such rule. Move to homebrew-cask once Sayglyph meets that.
 - **Scoop extras** likewise expects established software. A bucket is a plain Git repository; Scoop
   can even install the manifest straight from its URL.
 - **winget-pkgs** accepts new publishers. Microsoft's pipeline checks every submission (installer
