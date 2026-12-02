@@ -126,6 +126,9 @@ cask "sayglyph" do
     strategy :github_latest
   end
 
+  # The app updates itself (signed, after the user confirms); brew upgrade skips it.
+  auto_updates true
+
   depends_on arch: :arm64
   depends_on macos: :ventura
 

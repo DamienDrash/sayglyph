@@ -30,6 +30,8 @@
       <string id="CommandModeEnabled_Help">Disabled: command mode (rewriting selected text by voice) is off.</string>
       <string id="ContextFromSelection">Read selected text in command mode</string>
       <string id="ContextFromSelection_Help">Disabled: command mode never reads the selected text of other apps.</string>
+      <string id="UpdatesEnabled">Automatic updates</string>
+      <string id="UpdatesEnabled_Help">Enabled: Sayglyph looks for a signed update once a day; users cannot switch this off. Disabled: Sayglyph never looks for updates, neither automatically nor on demand; distribute new versions with your own tool. Not configured: users decide.</string>
       <string id="AuditLog">Audit log</string>
       <string id="AuditLog_Help">The audit log holds metadata only (never text or audio). Enabled: required by the organisation. Disabled: switched off.</string>
       <string id="BlockedApps">Apps without dictation</string>

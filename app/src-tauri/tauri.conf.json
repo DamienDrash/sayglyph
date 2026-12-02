@@ -77,7 +77,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUwNzg1NzA1QkZGN0Y4QUYKUldTditQZS9CVmQ0NE84TEdJUXFJYlZMTDF4RjZuT0oybHM5MTJtYVE2ODBZYWlRdCtHSkMwRTMK",
       "endpoints": [
         "https://github.com/DamienDrash/sayglyph/releases/latest/download/latest.json"
       ],

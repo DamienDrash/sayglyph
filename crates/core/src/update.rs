@@ -27,9 +27,9 @@ use crate::paths;
 pub const ENDPOINT: &str =
     "https://github.com/DamienDrash/sayglyph/releases/latest/download/latest.json";
 
-/// Stands in `tauri.conf.json` (`plugins.updater.pubkey`) until the release
-/// key exists. With it, the app never checks for updates, and every release
-/// build refuses to start (`app/src-tauri/build.rs`, `release.yml`,
+/// Stood in `tauri.conf.json` (`plugins.updater.pubkey`) until the release
+/// key existed; the guards stay. With it, the app never checks for updates,
+/// and every release build refuses to build (`app/src-tauri/build.rs`, `release.yml`,
 /// `scripts/release-macos.sh`).
 pub const PUBKEY_PLACEHOLDER: &str = "SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER";
 

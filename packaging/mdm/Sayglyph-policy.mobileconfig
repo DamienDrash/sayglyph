@@ -48,6 +48,8 @@
       <false/>
       <key>AuditLog</key>
       <true/>
+      <key>UpdatesEnabled</key>
+      <false/>
       <key>BlockedApps</key>
       <array>
         <string>com.apple.Terminal</string>

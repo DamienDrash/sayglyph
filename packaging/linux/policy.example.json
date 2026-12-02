@@ -10,5 +10,6 @@
   "CommandModeEnabled": true,
   "ContextFromSelection": false,
   "AuditLog": true,
+  "UpdatesEnabled": false,
   "BlockedApps": ["keepassxc", "gnome-terminal"]
 }

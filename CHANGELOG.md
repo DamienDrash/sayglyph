@@ -4,6 +4,14 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Signed automatic updates for the macOS app, the Windows installer and the Linux AppImage. Sayglyph looks for a new version at most once a day (and on *Check for updates* in the menu bar menu or Settings → Updates), shows the release notes, and installs only after you confirm. Every update is signed; the signature binds the version, and an older version is never installed. The check sends no identifier and can be switched off ([Privacy](docs/PRIVACY.md#update-check)).
+- Policy key `UpdatesEnabled` (managed preferences, Group Policy, `/etc/sayglyph/policy.json`): `false` stops every update request, `true` keeps the daily check on ([Deploying](docs/enterprise/DEPLOYMENT.md#updates)).
+- [Releasing](docs/RELEASING.md): release procedure, updater key set-up, rotation and leak handling; `scripts/release-macos.sh` builds, notarizes and adds macOS to the draft release.
+
+### Changed
+- The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.
+
 ## Sayglyph v0.2.1 — 2026-12-02
 
 Stage: beta on macOS, alpha on Windows and Linux.

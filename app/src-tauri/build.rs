@@ -47,7 +47,7 @@ const COMMANDS: &[&str] = &[
     "install_update",
 ];
 
-/// Stands in tauri.conf.json until the release signing key exists
+/// Stood in tauri.conf.json until the release signing key existed; the guard stays
 /// (`sayglyph_core::update::PUBKEY_PLACEHOLDER`).
 const PUBKEY_PLACEHOLDER: &str = "SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER";
 

@@ -5,13 +5,14 @@ Sayglyph is built for organisations that cannot send voice or text to a cloud se
 ## Contents
 
 1. [What leaves the Mac](#what-leaves-the-mac)
-2. [Rolling out the app](#rolling-out-the-app)
-3. [Pre-approving permissions (PPPC)](#pre-approving-permissions-pppc)
-4. [Providing models without internet access](#providing-models-without-internet-access)
-5. [Policy keys](#policy-keys)
-6. [Audit log](#audit-log)
-7. [Data on the Mac](#data-on-the-mac)
-8. [Checklist for your security review](#checklist-for-your-security-review)
+2. [Updates](#updates)
+3. [Rolling out the app](#rolling-out-the-app)
+4. [Pre-approving permissions (PPPC)](#pre-approving-permissions-pppc)
+5. [Providing models without internet access](#providing-models-without-internet-access)
+6. [Policy keys](#policy-keys)
+7. [Audit log](#audit-log)
+8. [Data on the Mac](#data-on-the-mac)
+9. [Checklist for your security review](#checklist-for-your-security-review)
 
 ## What leaves the Mac
 
@@ -19,8 +20,19 @@ Sayglyph is built for organisations that cannot send voice or text to a cloud se
 |---|---|---|
 | `huggingface.co` and its CDN (HTTPS) | only when a user downloads a model | `AllowModelDownload = false` |
 | a loopback address (`127.0.0.1`, `::1`) | only if a user selects a local OpenAI-compatible server | `AllowLocalEndpoint = false` |
+| `github.com` and its release CDN (`objects.githubusercontent.com`, `release-assets.githubusercontent.com`) (HTTPS) | the desktop app's update check, at most once a day and on demand; the download only after the user confirms | `UpdatesEnabled = false` |
 
-Nothing else. No telemetry, no crash reporting, no update check, no licence check. Audio is held in memory only for the length of one dictation and never written to disk.
+Nothing else. No telemetry, no crash reporting, no licence check. The update check sends no identifier (see [Updates](#updates)).
+
+## Updates
+
+The desktop app looks for a new release at most once a day (and when the user chooses *Check for updates* in the tray menu or Settings). It fetches `latest.json` of the newest GitHub release over HTTPS; the request carries no installation id, no settings and no usage. A newer version is shown with its release notes, and is downloaded only when the user clicks *Install and restart*. Every update file is signed with the project's minisign key, whose public half is compiled into the app; the signature also covers the version number, and an update that is not newer than the running version is refused, so neither a tampered manifest nor a replayed old release can downgrade the app. The audit log records `update_installed` with the old and new version.
+
+- **You distribute updates yourself** (Jamf, Intune, SCCM, Munki, a package repository): set `UpdatesEnabled = false`. The app then makes no update request at all, the *Check for updates* button and menu item do nothing, and Settings shows that your organisation distributes updates.
+- **Users should stay current on their own**: set `UpdatesEnabled = true`. The daily check is on and users cannot switch it off; installing stays the user's decision, because it restarts the app.
+- **Not set**: users decide in Settings → Updates; the daily check is on by default.
+
+Which installations update themselves: the macOS app (from the `.dmg`), the Windows NSIS installer (`…-setup.exe`, per user) and the Linux AppImage. The Windows MSI and the Linux `.deb` and `.rpm` packages are updated by whoever installed them (your tool, the package manager); the app says so instead of offering an update. With Homebrew, Scoop or winget, prefer `UpdatesEnabled = false` or the package manager's own upgrade so both do not compete. Audio is held in memory only for the length of one dictation and never written to disk.
 
 ## Rolling out the app
 
@@ -68,6 +80,7 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `CommandModeEnabled` | bool | `false`: no rewriting of selected text |
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
 | `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
+| `UpdatesEnabled` | bool | `false`: the app never looks for or installs updates (you distribute them); `true`: the daily check is on and cannot be switched off |
 | `BlockedApps` | array of strings | dictation is refused in these apps: macOS bundle ids (`com.apple.Terminal`), Windows executables (`notepad.exe`), Linux window classes (`WM_CLASS`, e.g. `KeePassXC`). Exact match, case-insensitive; `.exe` may be left out |
 
 **`BlockedApps` in detail.** Sayglyph checks the focused app when a recording starts and again right before it inserts text, so switching to a blocked app while speaking does not get text into it: the text is dropped, not even copied to the clipboard, and not stored in the history. *Paste last dictation* and *Insert without clean-up* are refused there as well. The user sees "Your organisation does not allow dictation in <app>"; the audit log records `dictation_blocked` with the app id and the stage, never text. While the list is set, an app Sayglyph cannot identify is refused too – on Linux under Wayland no app can be identified, so a block list stops dictation there entirely. Find an app's id with `osascript -e 'id of app "Terminal"'` on macOS, the process name in Task Manager on Windows, or `xprop WM_CLASS` (second value) on Linux X11.
@@ -85,6 +98,7 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 | `dictation_failed` | mode |
 | `dictation_blocked` | app id, stage (`start`, `insert`, `paste_last`, `insert_raw`) – a `BlockedApps` entry refused it |
 | `raw_inserted` | words, inserted – the last dictation was inserted without clean-up |
+| `update_installed` | from, to – versions; the user confirmed a signed update |
 | `settings_changed` | – |
 | `model_downloaded` / `model_removed` | model id, SHA-256 |
 | `history_exported` / `history_cleared` | number of entries |
