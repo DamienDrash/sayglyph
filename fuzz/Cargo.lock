@@ -2364,6 +2364,7 @@ dependencies = [
  "plist",
  "rusqlite",
  "sayglyph-llm-protocol",
+ "semver",
  "serde",
  "serde_json",
  "sha2",

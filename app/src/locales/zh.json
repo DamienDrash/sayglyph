@@ -564,7 +564,7 @@
       "title": "隐私",
       "statementTitle": "一切都留在这台 Mac 上",
       "statement": "音频在内存中处理，转写后立即丢弃。文本、历史记录和设置只加密存储在这里。无需账户，无遥测，不用云端。",
-      "network": "唯一的网络访问：从 huggingface.co 下载模型，版本固定，经 SHA-256 校验。",
+      "network": "仅在以下情况访问网络：从 huggingface.co 下载模型（版本固定，经 SHA-256 校验），以及在 github.com 检查更新（已签名，可关闭）。",
       "history": "保留历史记录",
       "historyText": "将听写存储在这台 Mac 上，以便搜索和重复使用。",
       "retention": "听写保留时长",
@@ -595,6 +595,28 @@
       "resetConfirmText": "你的历史记录、词典、文本片段和设置将从这台 Mac 上删除。此操作无法撤销。",
       "resetType": "输入 {word} 以确认",
       "resetWord": "重置"
+    },
+    "updates": {
+      "title": "更新",
+      "auto": "自动检查更新",
+      "autoText": "Sayglyph 每天最多向 GitHub 询问一次是否有新版本。请求不含任何标识符，在你确认之前不会下载任何内容。",
+      "version": "Sayglyph {version}",
+      "check": "立即检查",
+      "checking": "正在检查……",
+      "upToDate": "Sayglyph 已是最新版本。",
+      "lastCheck": "上次检查：{time}。",
+      "never": "尚未检查。",
+      "available": "版本 {version} 可用。",
+      "notes": "新功能",
+      "install": "安装并重新启动",
+      "downloading": "正在下载…… {percent}%",
+      "downloadingUnknown": "正在下载……",
+      "installing": "正在安装…… Sayglyph 即将重新启动。",
+      "unsupported": "此安装由其安装程序或软件包管理器更新，而不是由 Sayglyph 更新。",
+      "failed": "更新失败：{error}",
+      "policyOff": "你的组织统一分发更新，因此 Sayglyph 不会自行检查。",
+      "notConfigured": "此版本没有更新密钥（开发版本），因此更新已关闭。",
+      "signed": "每个更新都经过签名。Sayglyph 在安装前校验签名，绝不会安装更旧的版本。"
     },
     "permissions": {
       "title": "权限",
@@ -806,7 +828,9 @@
     "history": "历史记录",
     "settings": "设置……",
     "quit": "退出 Sayglyph",
-    "loading": "正在载入{what}……"
+    "loading": "正在载入{what}……",
+    "checkUpdates": "检查更新……",
+    "updateAvailable": "安装更新 {version}……"
   },
   "brand": {
     "tagline": "只留在这台 Mac 上"

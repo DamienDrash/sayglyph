@@ -27,6 +27,7 @@ keyring = "4.2"
 plist = "1.10"
 hound = "3.5"
 whatlang = "0.18"
+semver = "1"
 
 [features]
 # GPU back ends for speech recognition on Windows and Linux (macOS always

@@ -8,7 +8,18 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import * as fx from "./fixtures";
 import * as shortcuts from "./shortcuts";
-import type { Category, Done, Mode, Phase, Settings, Style } from "../lib/types";
+import type { Category, Done, Mode, Phase, Settings, Style, UpdateView } from "../lib/types";
+
+// Preview: ?update=1 finds an update, ?policy=updates as if the organisation switched them off.
+const params = new URLSearchParams(location.search);
+const updateView: UpdateView = {
+  status: { state: "idle" },
+  blocked: params.get("policy") === "updates" ? "policy" : null,
+  auto: true,
+  locked: false,
+  last_check: null,
+  current: "0.2.1",
+};
 
 type Args = Record<string, unknown>;
 
@@ -280,6 +291,15 @@ const handlers: Record<string, (a: Args) => unknown> = {
     return null;
   },
   show_main: () => null,
+  update_status: () => structuredClone(updateView),
+  check_update: () => {
+    updateView.last_check = new Date().toISOString();
+    updateView.status = params.get("update") === "1"
+      ? { state: "available", version: "1.0.0", notes: "Signed automatic updates.\nFaster start.", date: null }
+      : { state: "up_to_date" };
+    return structuredClone(updateView);
+  },
+  install_update: () => null,
   // @tauri-apps/plugin-dialog
   "plugin:dialog|save": () => "/Users/alex/Desktop/sayglyph-export.json",
   "plugin:dialog|open": () => "/Users/alex/Desktop/sayglyph-import.json",

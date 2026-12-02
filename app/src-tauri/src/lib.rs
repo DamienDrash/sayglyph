@@ -9,6 +9,7 @@ mod commands;
 mod notch;
 mod permissions;
 mod tray_text;
+mod updater;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -68,6 +69,9 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        // Endpoint, public key, signed version and no downgrades: tauri.conf.json.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updater::Updates::default())
         .setup(|app| {
             // SIGTERM (logout, shutdown, kill) and SIGINT take the normal exit
             // path, so the engine frees its GPU resources before exit.
@@ -98,6 +102,7 @@ pub fn run() {
                 show_main(app.handle());
             }
             sync_autostart(app.handle(), s.launch_at_login);
+            updater::start(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -156,6 +161,9 @@ pub fn run() {
             commands::show_main,
             commands::shortcut_presets,
             commands::record_shortcut,
+            updater::update_status,
+            updater::check_update,
+            updater::install_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Sayglyph")
@@ -513,6 +521,13 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let raw = MenuItem::with_id(app, "insert_raw", t("tray.insertRaw"), true, None::<&str>)?;
     let open = MenuItem::with_id(app, "open", t("tray.open"), true, None::<&str>)?;
     let history = MenuItem::with_id(app, "history", t("tray.history"), true, None::<&str>)?;
+    let updates = MenuItem::with_id(
+        app,
+        "check_updates",
+        t("tray.checkUpdates"),
+        true,
+        None::<&str>,
+    )?;
     let settings = MenuItem::with_id(
         app,
         "settings",
@@ -533,6 +548,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &open,
             &history,
             &settings,
+            &updates,
             &PredefinedMenuItem::separator(app)?,
             &quit,
         ],
@@ -561,6 +577,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "open" => navigate(app, "home"),
             "history" => navigate(app, "history"),
             "settings" => navigate(app, "settings"),
+            "check_updates" => {
+                // Shows Settings → Updates; looks unless an update already waits.
+                navigate(app, "settings#updates");
+                if updater::available_version(app).is_none() {
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move { updater::check(&app).await });
+                }
+            }
             "quit" => {
                 if let Some(s) = app.try_state::<AppState>() {
                     s.engine.shutdown();
@@ -578,6 +602,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         open,
         history,
         settings,
+        updates,
         quit,
     });
     Ok(())
@@ -591,6 +616,7 @@ struct TrayItems {
     open: MenuItem<tauri::Wry>,
     history: MenuItem<tauri::Wry>,
     settings: MenuItem<tauri::Wry>,
+    updates: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
 }
 
@@ -615,6 +641,12 @@ pub(crate) fn update_tray(app: &AppHandle) {
     let _ = items.open.set_text(t("tray.open"));
     let _ = items.history.set_text(t("tray.history"));
     let _ = items.settings.set_text(t("tray.settings"));
+    let _ = items
+        .updates
+        .set_text(match updater::available_version(app) {
+            Some(v) => tray_text::text(lang, "tray.updateAvailable", &[("version", &v)]),
+            None => t("tray.checkUpdates"),
+        });
     let _ = items.quit.set_text(t("tray.quit"));
     let _ = items
         .toggle

@@ -608,7 +608,7 @@
       "title": "Confidentialité",
       "statementTitle": "Tout reste sur ce Mac",
       "statement": "L’audio est traité en mémoire et effacé juste après la transcription. Textes, historique et réglages sont stockés uniquement ici, chiffrés. Pas de compte, pas de télémétrie, pas de cloud.",
-      "network": "Seul accès réseau : téléchargement des modèles depuis huggingface.co, révisions figées, vérifiées par SHA-256.",
+      "network": "Accès réseau uniquement pour télécharger les modèles depuis huggingface.co (révisions figées, vérifiées par SHA-256) et rechercher les mises à jour sur github.com (signées, désactivable).",
       "history": "Conserver un historique",
       "historyText": "Enregistrer les dictées sur ce Mac pour les rechercher et les réutiliser.",
       "retention": "Conserver les dictées pendant",
@@ -641,6 +641,28 @@
       "resetConfirmText": "Votre historique, dictionnaire, extraits et réglages seront supprimés de ce Mac. Action irréversible.",
       "resetType": "Tapez {word} pour confirmer",
       "resetWord": "RÉINITIALISER"
+    },
+    "updates": {
+      "title": "Mises à jour",
+      "auto": "Rechercher les mises à jour automatiquement",
+      "autoText": "Au plus une fois par jour, Sayglyph demande à GitHub si une version plus récente existe. La requête ne contient aucun identifiant et rien n’est téléchargé sans votre accord.",
+      "version": "Sayglyph {version}",
+      "check": "Rechercher",
+      "checking": "Recherche …",
+      "upToDate": "Sayglyph est à jour.",
+      "lastCheck": "Dernière recherche : {time}.",
+      "never": "Pas encore recherché.",
+      "available": "La version {version} est disponible.",
+      "notes": "Nouveautés",
+      "install": "Installer et redémarrer",
+      "downloading": "Téléchargement … {percent} %",
+      "downloadingUnknown": "Téléchargement …",
+      "installing": "Installation … Sayglyph redémarre dans un instant.",
+      "unsupported": "Cette installation est mise à jour par son installateur ou son gestionnaire de paquets, pas par Sayglyph.",
+      "failed": "La mise à jour a échoué : {error}",
+      "policyOff": "Votre organisation distribue les mises à jour ; Sayglyph ne les recherche donc pas.",
+      "notConfigured": "Cette version n’a pas de clé de mise à jour (version de développement) ; les mises à jour sont désactivées.",
+      "signed": "Chaque mise à jour est signée. Sayglyph vérifie la signature avant l’installation et n’installe jamais une version plus ancienne."
     },
     "permissions": {
       "title": "Autorisations",
@@ -856,7 +878,9 @@
     "history": "Historique",
     "settings": "Réglages …",
     "quit": "Quitter Sayglyph",
-    "loading": "Chargement de {what} …"
+    "loading": "Chargement de {what} …",
+    "checkUpdates": "Rechercher les mises à jour …",
+    "updateAvailable": "Installer la mise à jour {version} …"
   },
   "brand": {
     "tagline": "reste sur ce Mac"

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { liquidSelect } from "../lib/liquid";
+  import { listen } from "@tauri-apps/api/event";
   import { onMount, tick } from "svelte";
   import Keys from "../components/Keys.svelte";
   import Locked from "../components/Locked.svelte";
@@ -17,7 +18,7 @@
   import { LOCALES, t } from "../lib/i18n.svelte";
   import { FolderOpen, Keyboard, ScrollText, ShieldCheck } from "../lib/icons";
   import { keysText } from "../lib/keys";
-  import type { Conflict, InsertMethod, OverlayPosition, Settings, ShortcutView } from "../lib/types";
+  import type { Conflict, InsertMethod, OverlayPosition, Settings, ShortcutView, UpdateView } from "../lib/types";
 
   const s = $derived(app.settings!);
   const L = (k: keyof Settings) => app.isLocked(k);
@@ -83,13 +84,57 @@
     // Permissions change outside the app (System Settings): poll while shown.
     app.refreshInfo();
     const poll = setInterval(() => app.refreshInfo(), 1500);
-    if (app.anchor) {
-      const id = app.anchor;
-      app.anchor = null;
-      tick().then(() => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    }
-    return () => clearInterval(poll);
+    api.updateStatus().then((u) => (upd = u)).catch((e) => app.error(e));
+    const unlisten = listen<UpdateView>("update-status", (e) => (upd = e.payload));
+    return () => {
+      clearInterval(poll);
+      unlisten.then((f) => f());
+    };
   });
+
+  // A section to show (from Home or the tray menu), also while this screen is open.
+  $effect(() => {
+    const id = app.anchor;
+    if (!id) return;
+    app.anchor = null;
+    tick().then(() => document.getElementById(`set-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  });
+
+  // ---------------------------------------------------------------- updates
+  let upd = $state<UpdateView | null>(null);
+  const updBusy = $derived(["checking", "downloading", "installing"].includes(upd?.status.state ?? ""));
+  const updText = $derived.by(() => {
+    const st = upd?.status;
+    if (!upd || !st) return "";
+    switch (st.state) {
+      case "checking":
+        return t("settings.updates.checking");
+      case "up_to_date":
+        return t("settings.updates.upToDate");
+      case "available":
+        return t("settings.updates.available", { version: st.version });
+      case "downloading":
+        return st.total ? t("settings.updates.downloading", { percent: Math.floor((st.received / st.total) * 100) }) : t("settings.updates.downloadingUnknown");
+      case "installing":
+        return t("settings.updates.installing");
+      case "unsupported":
+        return t("settings.updates.unsupported");
+      case "failed":
+        return t("settings.updates.failed", { error: st.message });
+      default:
+        return upd.last_check ? t("settings.updates.lastCheck", { time: fmtDateTime(upd.last_check) }) : t("settings.updates.never");
+    }
+  });
+
+  async function checkUpdate() {
+    const r = await attempt(() => api.checkUpdate());
+    if (r) upd = r;
+  }
+
+  async function installUpdate() {
+    // On success the app restarts; progress arrives as "update-status" events.
+    await attempt(() => api.installUpdate());
+  }
 
   function commitMinPress() {
     const n = Math.round(Number(minPress));
@@ -144,7 +189,7 @@
 </PageHeader>
 
 <nav class="jump" aria-label={t("settings.sections")}>
-  {#each ["dictation", "microphone", "language", "privacy", ...(PERMS.length ? ["permissions"] : []), "about"] as sec (sec)}
+  {#each ["dictation", "microphone", "language", "privacy", "updates", ...(PERMS.length ? ["permissions"] : []), "about"] as sec (sec)}
     <button type="button" class="ghost" onclick={() => document.getElementById(`set-${sec}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}>{t(`settings.${sec}.title`)}</button>
   {/each}
 </nav>
@@ -355,6 +400,39 @@
   </div>
 </section>
 
+<!-- ------------------------------------------------------------ updates -->
+<section class="card" id="set-updates" aria-labelledby="h-updates">
+  <h2 id="h-updates">{t("settings.updates.title")}</h2>
+  {#if upd?.blocked === "policy"}
+    <p class="small muted"><Locked /> {t("settings.updates.policyOff")}</p>
+  {:else if upd?.blocked === "not_configured"}
+    <p class="small muted">{t("settings.updates.notConfigured")}</p>
+  {/if}
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-upd">{t("settings.updates.auto")}</p><p class="rdesc">{t("settings.updates.autoText")}</p></div>
+    <div class="rctl">{#if L("update_check")}<Locked />{/if}<Toggle labelledby="l-upd" checked={s.update_check} disabled={L("update_check") || !!upd?.blocked} onchange={(v) => app.patch({ update_check: v })} /></div>
+  </div>
+  <div class="row">
+    <div class="rtext">
+      <p class="rtitle">{t("settings.updates.version", { version: upd?.current ?? app.info?.version ?? "–" })}</p>
+      <p class="rdesc" role="status" aria-live="polite">{updText}</p>
+      <p class="rdesc small muted">{t("settings.updates.signed")}</p>
+    </div>
+    <div class="rctl">
+      {#if upd?.status.state === "available" || upd?.status.state === "downloading" || upd?.status.state === "installing"}
+        <button type="button" class="primary" disabled={updBusy || !!upd?.blocked} onclick={installUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.install")}</button>
+      {:else}
+        <button type="button" disabled={updBusy || !!upd?.blocked} onclick={checkUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.check")}</button>
+      {/if}
+    </div>
+  </div>
+  {#if upd?.status.state === "available" && upd.status.notes}
+    <h3 class="notes-h">{t("settings.updates.notes")}</h3>
+    <!-- Plain text only: the notes come from the release manifest. -->
+    <pre class="notes small">{upd.status.notes}</pre>
+  {/if}
+</section>
+
 <!-- ------------------------------------------------------------ permissions -->
 {#if PERMS.length}
 <section class="card" id="set-permissions" aria-labelledby="h-permissions">
@@ -520,8 +598,21 @@
     color: var(--card-raised);
     flex: none;
   }
-  .lic-h {
+  .lic-h,
+  .notes-h {
     margin: 18px 0 6px;
+  }
+  .notes {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+    border-radius: 12px;
+    background: var(--card-raised);
+    border: 1px solid var(--line);
   }
   .lic {
     list-style: none;

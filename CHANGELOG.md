@@ -12,6 +12,12 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - The threat model covers Windows and Linux: keyboard hook, UI Automation, clipboard, credential stores, registry and file policy, X11, Wayland portals, unsigned builds.
 - Learning dictionary (macOS, Windows): when you correct a dictated name or term within a minute, Sayglyph proposes a dictionary entry ("heard as X → write Y") under Dictionary → Suggestions and in a notice. Nothing is added without your consent; password fields and blocked apps are never read. On by default, switch off in Settings → Privacy or with the policy key `LearnFromCorrections`. MCP tools `list_dictionary_suggestions`, `accept_dictionary_suggestion` and `dismiss_dictionary_suggestion`.
 - Names from the field (macOS, Windows; opt-in): names and rare terms in the text before the cursor become spelling hints for recognition and clean-up. Only single capped terms are used, never sentences; a clean-up answer that adds such a term you did not say is discarded. Settings → Privacy, policy key `ContextFromField`.
+- Signed automatic updates for the macOS app, the Windows installer and the Linux AppImage. Sayglyph looks for a new version at most once a day (and on *Check for updates* in the menu bar menu or Settings → Updates), shows the release notes, and installs only after you confirm. Every update is signed; the signature binds the version, and an older version is never installed. The check sends no identifier and can be switched off ([Privacy](docs/PRIVACY.md#update-check)).
+- Policy key `UpdatesEnabled` (managed preferences, Group Policy, `/etc/sayglyph/policy.json`): `false` stops every update request, `true` keeps the daily check on ([Deploying](docs/enterprise/DEPLOYMENT.md#updates)).
+- [Releasing](docs/RELEASING.md): release procedure, updater key set-up, rotation and leak handling; `scripts/release-macos.sh` builds, notarizes and adds macOS to the draft release.
+
+### Changed
+- The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.
 
 ### Changed
 - Upgrades keep your data: a settings value this version cannot read takes its default instead of resetting the whole file, settings of a newer version are kept, and copies of the settings file and the encrypted database are made (owner-only) before they are upgraded. An older Sayglyph leaves a database upgraded by a newer one untouched.

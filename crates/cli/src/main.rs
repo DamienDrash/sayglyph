@@ -414,6 +414,15 @@ fn main() -> Result<()> {
                         apps.join(", ")
                     );
                 }
+                match p.updates_enabled {
+                    Some(false) => println!(
+                        "# updates: off; the app never looks for updates (your organisation distributes them)"
+                    ),
+                    Some(true) => println!(
+                        "# updates: the automatic daily check is on and cannot be switched off"
+                    ),
+                    None => {}
+                }
             }
             Ok(())
         }

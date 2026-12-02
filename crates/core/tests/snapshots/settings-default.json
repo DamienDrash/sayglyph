@@ -37,5 +37,6 @@
     ]
   },
   "ui_language": "system",
+  "update_check": true,
   "version": 1
 }

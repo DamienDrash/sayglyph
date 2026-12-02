@@ -239,7 +239,7 @@ It **cannot** start the microphone, type into other apps, change settings or del
 
 | Not | Why |
 |---|---|
-| Send audio or text to a server | Recognition and clean-up run on your device. The only network access is a model download you start, pinned and hash-checked |
+| Send audio or text to a server | Recognition and clean-up run on your device. The only network access is a model download you start (pinned and hash-checked) and a daily update check on GitHub that carries no identifier (signed updates, installed only when you confirm; can be switched off) |
 | Collect telemetry, crash reports or usage | There is no server to send it to – and none is planned |
 | Require an account or a subscription | Nothing to sign in to; no licence check |
 | Record when you are not holding the key | The microphone is open only while the shortcut is held (or hands-free is on) |
@@ -252,7 +252,7 @@ It **cannot** start the microphone, type into other apps, change settings or del
 
 Sayglyph fits where voice must not leave the device: legal, health, public sector, finance, engineering under NDA. Because nothing is processed anywhere but on the device, it adds no processor or sub-processor in the GDPR sense.
 
-- **Central policy** – managed preferences on macOS (`dev.sayglyph.app`, [sample profile](packaging/mdm/Sayglyph-policy.mobileconfig)), Group Policy on Windows ([ADMX template](packaging/windows/Sayglyph.admx)), `/etc/sayglyph/policy.json` on Linux: history on or off and retention, allowed models, no downloads, no local endpoint, clean-up level, language, command mode, audit log. Managed settings are marked in the app and cannot be changed there.
+- **Central policy** – managed preferences on macOS (`dev.sayglyph.app`, [sample profile](packaging/mdm/Sayglyph-policy.mobileconfig)), Group Policy on Windows ([ADMX template](packaging/windows/Sayglyph.admx)), `/etc/sayglyph/policy.json` on Linux: history on or off and retention, allowed models, no downloads, no local endpoint, clean-up level, language, command mode, audit log, updates on or off. Managed settings are marked in the app and cannot be changed there.
 - **Apps without dictation** (`BlockedApps`): list the apps in which dictation is refused – checked when the recording starts and again before the text goes in, so nothing reaches them, not even through the clipboard.
 - **Audit log** with metadata per dictation (never text), as evidence that dictation stayed local.
 - **Offline roll-out**: distribute the models with your software tool, verify them with `sayglyph models verify`.

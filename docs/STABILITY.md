@@ -16,7 +16,7 @@ From version 1.0, Sayglyph follows [Semantic Versioning](https://semver.org): a 
 | **Audit log** (`audit.jsonl`) | one JSON object per line with `ts`, `event` and `version`; event names and their fields | – |
 | **Data folder and variables** | where the files live ([PLATFORMS.md](PLATFORMS.md#files)); `SAYGLYPH_HOME` and `SAYGLYPH_DB_KEY` | – |
 
-The snapshots list every current name, including the learning dictionary's policy keys (`LearnFromCorrections`, `ContextFromField`), settings and MCP tools (`list_dictionary_suggestions`, `accept_dictionary_suggestion`, `dismiss_dictionary_suggestion`).
+The snapshots list every current name, including the learning dictionary's policy keys (`LearnFromCorrections`, `ContextFromField`), settings and MCP tools (`list_dictionary_suggestions`, `accept_dictionary_suggestion`, `dismiss_dictionary_suggestion`), and the updater's policy key `UpdatesEnabled`, setting `update_check` and audit event `update_installed`.
 
 Adding is not breaking: a new command, flag, MCP tool, optional argument, result key, policy key, settings key or audit event can come in any minor release. Clients should ignore keys they do not know. A new MCP tool can appear in `tools/list`; a client that pins the list should expect that.
 
@@ -24,6 +24,7 @@ Adding is not breaking: a new command, flag, MCP tool, optional argument, result
 
 - **The Rust crates** (`sayglyph-core`, `sayglyph-llm-protocol` …) are not published and have no stable API.
 - **The desktop app's internal interface**: the Tauri commands and events between the Rust backend and the Svelte UI ([APP-API.md](APP-API.md)). Both ship in the same app and change together.
+- **The updater's state file** (`update.json`) and its Tauri commands (`update_status`, `check_update`, `install_update`): internal to the app. What is covered: `UpdatesEnabled` switches every update request off, and updates stay signed.
 - **The protocol between the app and `sayglyph-llm`**, the model host. It is bundled with the app and always matches it.
 - **Text meant for people**: the plain output of commands without `--json`, error and log messages, MCP tool descriptions and server instructions, the app's wording.
 - **Defaults**: the default shortcut, models, clean-up level, styles and other default values can change. A choice you made is kept.

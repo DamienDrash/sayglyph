@@ -78,7 +78,8 @@
     "Language": "null",
     "LearnFromCorrections": "null",
     "MaxHistoryRetentionDays": "null",
-    "Organization": "null"
+    "Organization": "null",
+    "UpdatesEnabled": "null"
   },
   "settings": {
     "audit_forced": "bool",
@@ -125,6 +126,7 @@
         ]
       },
       "ui_language": "string",
+      "update_check": "bool",
       "version": "int"
     }
   },

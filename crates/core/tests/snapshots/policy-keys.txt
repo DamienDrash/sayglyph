@@ -12,3 +12,4 @@ Language
 LearnFromCorrections
 MaxHistoryRetentionDays
 Organization
+UpdatesEnabled
