@@ -19,7 +19,7 @@ use sayglyph_core::{engine, llm::Llm, models, pipeline, text};
 const PROTOCOLS: [&str; 4] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 const INSTRUCTIONS: &str = "Sayglyph is the person's local dictation app on this computer. \
-These tools manage its dictionary (correct spellings of names and terms) and snippets \
+These tools manage its dictionary (correct spellings of names and terms, and proposals learnt from corrections) and snippets \
 (spoken cues that expand to stored text), clean up dictated text with the local model, \
 transcribe audio files and read usage statistics. Everything runs on this computer. \
 You cannot start the microphone or type into other apps.";
@@ -33,17 +33,44 @@ pub struct Server {
     llm: Llm,
 }
 
-fn tool(name: &str, description: &str, schema: Value, read_only: bool) -> Value {
+/// What a tool does to the person's data, for the MCP annotations.
+#[derive(Clone, Copy)]
+enum Effect {
+    /// Reads only; calling it twice gives the same answer.
+    Read,
+    /// Adds or changes data; `idempotent`: repeating it changes nothing more.
+    Write { idempotent: bool },
+    /// Deletes or overwrites data.
+    Destroy { idempotent: bool },
+}
+
+fn tool(name: &str, title: &str, description: &str, schema: Value, effect: Effect) -> Value {
+    let (read_only, destructive, idempotent) = match effect {
+        Effect::Read => (true, false, true),
+        Effect::Write { idempotent } => (false, false, idempotent),
+        Effect::Destroy { idempotent } => (false, true, idempotent),
+    };
     json!({
         "name": name,
+        "title": title,
         "description": description,
         "inputSchema": schema,
         "annotations": {
+            "title": title,
             "readOnlyHint": read_only,
-            "destructiveHint": name.starts_with("remove_"),
-            "idempotentHint": read_only,
+            "destructiveHint": destructive,
+            "idempotentHint": idempotent,
             "openWorldHint": false
         }
+    })
+}
+
+fn id_arg(what: &str, from: &str) -> Value {
+    json!({
+        "type": "integer",
+        "minimum": 1,
+        "description": format!("Id of the {what}, as returned by `{from}`."),
+        "examples": [3]
     })
 }
 
@@ -107,113 +134,204 @@ impl Server {
         let mut t = vec![
             tool(
                 "get_status",
-                "Sayglyph version, installed models and the active settings that matter for dictation.",
+                "Sayglyph status",
+                "Report Sayglyph's version, which speech, voice-activity and language models are installed, and the settings that shape dictation (speech model, recognition language, clean-up level, whether the history is kept). Use it first to check that Sayglyph is set up before `transcribe_file` or `clean_text`. Read-only. Returns {version, models: [{id, kind, installed}], speech_model, language, cleanup, history}.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ),
             tool(
                 "get_stats",
-                "Dictation statistics: words today, this week and in total, words per minute, streaks, top apps.",
+                "Dictation statistics",
+                "Return the person's dictation statistics: words today, this week and in total, number of dictations, words per minute, minutes saved against typing, current and longest streak in days, median time from release to text, words per day and the top apps and categories. Counts only, never text. Read-only. Returns {total_words, total_dictations, words_today, words_week, wpm, minutes_saved, current_streak, longest_streak, median_latency_ms, days: [{day, words, dictations}], apps: [{name, words}], categories: [{name, words}]}.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ),
             tool(
                 "list_dictionary",
-                "Terms Sayglyph spells exactly, and misrecognised spellings it replaces.",
+                "List dictionary",
+                "List the person's dictionary: terms Sayglyph always spells exactly (names, products, jargon), each optionally with a `heard_as` misrecognition it replaces. Use it before `add_dictionary_term` to avoid duplicates, or to find the id for `remove_dictionary_term`. Pending proposals are not included (see `list_dictionary_suggestions`). Read-only. Returns {entries: [{id, term, heard_as, created_at}]}, sorted by term.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ),
             tool(
                 "list_dictionary_suggestions",
-                "Dictionary entries Sayglyph proposes because the person corrected a dictated word (learning dictionary). Pending only; none is in effect until accepted.",
+                "List dictionary suggestions",
+                "List dictionary entries Sayglyph proposes because the person corrected a dictated word soon after it was inserted (learning dictionary). They are pending: none is in effect until accepted with `accept_dictionary_suggestion`; `dismiss_dictionary_suggestion` rejects one. Read-only. Returns {suggestions: [{id, term, heard_as, created_at}]}; empty when there is nothing to review.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ),
             tool(
                 "list_snippets",
-                "Spoken cues and the text each expands to.",
+                "List snippets",
+                "List the person's snippets: spoken cues (`trigger`) that Sayglyph replaces with stored text (`expansion`) when they are dictated, e.g. \"my address\". Use it to find a snippet's id for `remove_snippet` or to check a cue before `add_snippet`. Read-only. Returns {snippets: [{id, trigger, expansion, created_at, uses}]}.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ),
             tool(
                 "clean_text",
-                "Clean up dictated text like Sayglyph does before inserting it: fillers, self-corrections, punctuation, dictionary spellings, snippets.",
+                "Clean up text",
+                "Clean up text the way Sayglyph cleans a dictation before inserting it: removes fillers (\"um\", \"äh\"), keeps only the last version of a self-correction, adds punctuation, applies the dictionary and expands snippets, in the chosen style. Uses the local language model if the clean-up level is full and the model is installed, otherwise rules only (`used_model` is false then). Runs entirely on this computer; stores nothing and inserts nothing. Returns {text, used_model, words}. Errors if the text is empty or longer than 20,000 characters.",
                 obj(
                     json!({
-                        "text": {"type": "string", "minLength": 1, "maxLength": 20000},
-                        "style": {"type": "string", "enum": styles, "description": "Default: formal"}
+                        "text": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20000,
+                            "description": "Raw, spoken-style text to clean up.",
+                            "examples": ["um so the deploy is moving to friday uh I'll update the release notes"]
+                        },
+                        "style": {
+                            "type": "string",
+                            "enum": styles,
+                            "default": "formal",
+                            "description": "Tone of the result: formal (complete sentences), casual, very_casual (chat, no final full stop), excited, or verbatim (punctuation and fillers only, no rewording). Default: formal."
+                        }
                     }),
                     &["text"],
                 ),
-                true,
+                Effect::Read,
             ),
             tool(
                 "transcribe_file",
-                "Transcribe an audio file on this computer (wav, m4a, mp3, aiff, caf) with the local speech model.",
+                "Transcribe an audio file",
+                "Transcribe an audio file on this computer with Sayglyph's local speech model (Whisper), optionally followed by the same clean-up as `clean_text`. Formats: wav, m4a, mp3, aiff, caf. Nothing is uploaded and nothing is stored in the history. Needs the speech model to be installed (see `get_status`); long files take a while. Read-only. Returns {text, raw, language}: the final text, the transcript before clean-up, and the detected language code.",
                 obj(
                     json!({
-                        "path": {"type": "string", "description": "Absolute path of the audio file"},
-                        "cleanup": {"type": "boolean", "description": "Also clean up the text (default true)"}
+                        "path": {
+                            "type": "string",
+                            "minLength": 1,
+                            "description": "Absolute path of the audio file on this computer; relative paths are refused.",
+                            "examples": ["/Users/alex/Recordings/meeting.m4a"]
+                        },
+                        "cleanup": {
+                            "type": "boolean",
+                            "default": true,
+                            "description": "true (default): clean up the transcript; false: return it as recognised."
+                        }
                     }),
                     &["path"],
                 ),
-                true,
+                Effect::Read,
             ),
         ];
         if self.history_tools {
             t.push(tool(
                 "search_history",
-                "Search the person's recent dictations (text as inserted, app, time).",
+                "Search dictation history",
+                "Search the person's own recent dictations, newest first. Matches the query as a case-insensitive substring of the inserted text, the raw transcript and the app name; without a query returns the latest dictations. Only offered when the person keeps a history and the server was not started with --no-history. The returned text goes to your AI provider. Read-only. Returns {entries: [{id, at, app, mode, text, words}]} where `mode` is \"dictate\" or \"command\".",
                 obj(
                     json!({
-                        "query": {"type": "string", "maxLength": 200},
-                        "limit": {"type": "integer", "minimum": 1, "maximum": 50}
+                        "query": {
+                            "type": "string",
+                            "maxLength": 200,
+                            "description": "Text to look for. Omit for the latest dictations.",
+                            "examples": ["invoice"]
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50,
+                            "default": 10,
+                            "description": "Most entries to return (1–50, default 10)."
+                        }
                     }),
                     &[],
                 ),
-                true,
+                Effect::Read,
             ));
             t.push(tool(
                 "get_last_raw_text",
-                "The person's last dictation as recognised, before clean-up (with their dictionary spellings), next to the cleaned text. Returns text only; it never pastes.",
+                "Last dictation before clean-up",
+                "Return the person's last dictation as it was recognised, before clean-up (with their dictionary spellings applied), next to the cleaned text that was inserted. Use it when the clean-up changed too much and the person wants their own words back. Command-mode answers are skipped. Returns text only; it never pastes. Read-only. Returns {entry: null} when there is no dictation, else {entry: {id, at, app, raw, text}}.",
                 obj(json!({}), &[]),
-                true,
+                Effect::Read,
             ));
         }
         if !self.read_only {
             t.extend([
                 tool(
                     "add_dictionary_term",
-                    "Teach Sayglyph a term. With `heard_as`, that misrecognised spelling is replaced by the term.",
-                    obj(json!({
-                        "term": {"type": "string", "minLength": 1, "maxLength": 100},
-                        "heard_as": {"type": "string", "maxLength": 100}
-                    }), &["term"]),
-                    false,
+                    "Add dictionary term",
+                    "Teach Sayglyph to spell a term exactly in future dictations (a name, product or jargon). With `heard_as`, that misrecognised spelling is replaced by the term. Writes to the person's encrypted dictionary; adding the same pair again changes nothing and returns the existing id. Returns {id}. Errors if `term` is empty or longer than 100 characters.",
+                    obj(
+                        json!({
+                            "term": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100,
+                                "description": "The correct spelling.",
+                                "examples": ["Kubernetes"]
+                            },
+                            "heard_as": {
+                                "type": "string",
+                                "maxLength": 100,
+                                "description": "Optional: how recognition writes it wrongly; replaced by `term` (whole words, case-insensitive).",
+                                "examples": ["cooper netties"]
+                            }
+                        }),
+                        &["term"],
+                    ),
+                    Effect::Write { idempotent: true },
                 ),
-                tool("remove_dictionary_term", "Remove a dictionary entry by id.", obj(json!({"id": {"type": "integer"}}), &["id"]), false),
+                tool(
+                    "remove_dictionary_term",
+                    "Remove dictionary term",
+                    "Delete one entry from the person's dictionary by id (see `list_dictionary`). Cannot be undone. Returns {removed}: false if there was no entry with that id.",
+                    obj(json!({"id": id_arg("dictionary entry", "list_dictionary")}), &["id"]),
+                    Effect::Destroy { idempotent: true },
+                ),
                 tool(
                     "accept_dictionary_suggestion",
-                    "Add a proposed entry (by id from list_dictionary_suggestions) to the dictionary.",
-                    obj(json!({"id": {"type": "integer"}}), &["id"]),
-                    false,
+                    "Accept dictionary suggestion",
+                    "Accept a pending suggestion from `list_dictionary_suggestions`: it becomes a dictionary entry (term with its heard_as spelling) and leaves the list. Ask the person first; this changes how their future dictations are written. Returns {id} of the new dictionary entry. Errors if there is no pending suggestion with that id.",
+                    obj(
+                        json!({"id": id_arg("suggestion", "list_dictionary_suggestions")}),
+                        &["id"],
+                    ),
+                    Effect::Write { idempotent: false },
                 ),
                 tool(
                     "dismiss_dictionary_suggestion",
-                    "Dismiss a proposed entry by id; it is not proposed again.",
-                    obj(json!({"id": {"type": "integer"}}), &["id"]),
-                    false,
+                    "Dismiss dictionary suggestion",
+                    "Reject a pending suggestion from `list_dictionary_suggestions`: it leaves the list and the same pair is not proposed again. Nothing is added to the dictionary. Returns {dismissed}: false if there was no pending suggestion with that id.",
+                    obj(
+                        json!({"id": id_arg("suggestion", "list_dictionary_suggestions")}),
+                        &["id"],
+                    ),
+                    Effect::Write { idempotent: true },
                 ),
                 tool(
                     "add_snippet",
-                    "Add or replace a snippet: saying `cue` inserts `text`.",
-                    obj(json!({
-                        "cue": {"type": "string", "minLength": 2, "maxLength": 80},
-                        "text": {"type": "string", "minLength": 1, "maxLength": 10000}
-                    }), &["cue", "text"]),
-                    false,
+                    "Add or replace snippet",
+                    "Store a snippet: when the person dictates `cue`, Sayglyph inserts `text` instead. Cues are matched case-insensitively; adding a cue that exists replaces its text (the old text is lost). Writes to the person's encrypted store. Returns {id}. Errors if the cue is not 2–80 characters or the text is empty or longer than 10,000 characters.",
+                    obj(
+                        json!({
+                            "cue": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 80,
+                                "description": "The spoken phrase that triggers the snippet.",
+                                "examples": ["my address"]
+                            },
+                            "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 10000,
+                                "description": "The text inserted for the cue; may contain line breaks.",
+                                "examples": ["Example Street 1\n12345 Berlin"]
+                            }
+                        }),
+                        &["cue", "text"],
+                    ),
+                    Effect::Destroy { idempotent: true },
                 ),
-                tool("remove_snippet", "Remove a snippet by id.", obj(json!({"id": {"type": "integer"}}), &["id"]), false),
+                tool(
+                    "remove_snippet",
+                    "Remove snippet",
+                    "Delete one snippet by id (see `list_snippets`). Cannot be undone. Returns {removed}: false if there was no snippet with that id.",
+                    obj(json!({"id": id_arg("snippet", "list_snippets")}), &["id"]),
+                    Effect::Destroy { idempotent: true },
+                ),
             ]);
         }
         t

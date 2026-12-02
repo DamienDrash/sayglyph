@@ -16,6 +16,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 ### Changed
 - Upgrades keep your data: a settings value this version cannot read takes its default instead of resetting the whole file, settings of a newer version are kept, and copies of the settings file and the encrypted database are made (owner-only) before they are upgraded. An older Sayglyph leaves a database upgraded by a newer one untouched.
 - Unknown keys in an organisation policy (such as a misspelt `HistoryEnable`) are logged as a warning.
+- MCP tools describe when to use them, what they return and their limits; every argument has a description, limits and examples, and each tool a title. `add_snippet` is marked as replacing data, `add_dictionary_term` and `dismiss_dictionary_suggestion` as idempotent. Names, arguments and results are unchanged.
 - `sayglyph doctor` shows the Accessibility and Input Monitoring checks only on macOS.
 
 ### Security

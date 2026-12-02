@@ -77,3 +77,10 @@ path = "fuzz_targets/shortcut_parse.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "text_pipeline"
+path = "fuzz_targets/text_pipeline.rs"
+test = false
+doc = false
+bench = false
