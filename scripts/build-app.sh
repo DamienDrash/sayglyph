@@ -22,6 +22,11 @@ for arg in "$@"; do
 done
 
 triple="$(rustc -vV | sed -n 's/^host: //p')"
+# Build for every supported Mac, not only this one: the oldest macOS the app declares
+# (tauri.conf.json minimumSystemVersion) and the Apple-silicon baseline instead of this
+# CPU's features (ggml would otherwise use -mcpu=native).
+export MACOSX_DEPLOYMENT_TARGET=13.0
+export GGML_NATIVE=OFF
 cargo build --release --locked -p sayglyph-model-host -p sayglyph
 mkdir -p app/src-tauri/binaries
 install -m 0755 target/release/sayglyph-llm "app/src-tauri/binaries/sayglyph-llm-$triple"
