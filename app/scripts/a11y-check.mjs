@@ -11,6 +11,8 @@
 //   npm run a11y                     # bundled Chromium (npx playwright install chromium)
 //   npm run a11y -- --channel chrome # an installed Chrome instead
 //   npm run a11y -- --only home,settings --json /tmp/a11y.json --tree /tmp/a11y-tree
+//   npm run a11y -- --tokens-only    # only the colour-token contrast, no browser
+//   npm run a11y -- --verbose        # also list moderate and minor findings
 //
 // Exit code 0: no serious or critical violation; 1: violations; 2: the run broke.
 
@@ -60,6 +62,9 @@ const STATES = [
   { id: "settings-recording", url: "/#/settings", act: (p) => click(p, "#set-dictation .shortcut .rctl > button") },
   { id: "settings-audit", url: "/#/settings", act: (p) => click(p, "#set-privacy .rctl > button:not(.danger)") },
   { id: "settings-reset", url: "/#/settings", act: (p) => click(p, "#set-privacy button.danger") },
+  { id: "settings-update-available", url: "/?update=1#/settings", act: (p) => click(p, "#set-updates .rctl > button") },
+  { id: "settings-update-policy", url: "/?policy=updates#/settings" },
+  { id: "dictionary-no-suggestions", url: "/?suggestions=0#/dictionary" },
   { id: "settings-windows", url: "/?platform=windows&first=0#/settings" },
   { id: "settings-linux", url: "/?platform=linux#/settings" },
   {

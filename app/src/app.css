@@ -288,7 +288,8 @@ button,
 button:hover:not(:disabled) {
   background: var(--sel);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
 }
 button.primary {

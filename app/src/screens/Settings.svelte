@@ -114,6 +114,8 @@
   });
 
   // ---------------------------------------------------------------- updates
+  // While busy the buttons are aria-disabled, not disabled: the focus stays
+  // on them (a disabled button drops it) and the status line is announced.
   let upd = $state<UpdateView | null>(null);
   const updBusy = $derived(["checking", "downloading", "installing"].includes(upd?.status.state ?? ""));
   const updText = $derived.by(() => {
@@ -434,9 +436,9 @@
     </div>
     <div class="rctl">
       {#if upd?.status.state === "available" || upd?.status.state === "downloading" || upd?.status.state === "installing"}
-        <button type="button" class="primary" disabled={updBusy || !!upd?.blocked} onclick={installUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.install")}</button>
+        <button type="button" class="primary" disabled={!!upd?.blocked} aria-disabled={updBusy} onclick={() => !updBusy && installUpdate()}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.install")}</button>
       {:else}
-        <button type="button" disabled={updBusy || !!upd?.blocked} onclick={checkUpdate}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.check")}</button>
+        <button type="button" disabled={!!upd?.blocked} aria-disabled={updBusy} onclick={() => !updBusy && checkUpdate()}>{#if updBusy}<span class="spin" aria-hidden="true"></span> {/if}{t("settings.updates.check")}</button>
       {/if}
     </div>
   </div>
