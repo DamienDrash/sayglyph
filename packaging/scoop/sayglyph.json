@@ -1,5 +1,5 @@
 {
-    "version": "0.2.0",
+    "version": "0.2.1",
     "description": "Local push-to-talk dictation with Whisper and a local language model (desktop app and command line)",
     "homepage": "https://github.com/DamienDrash/sayglyph",
     "license": "MIT|Apache-2.0",
@@ -12,8 +12,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/DamienDrash/sayglyph/releases/download/v0.2.0/Sayglyph_0.2.0_x64_en-US.msi",
-            "hash": "1a4c801269b6112297b3292ee2deff712723c6dff410d60db67a084a79fabf81"
+            "url": "https://github.com/DamienDrash/sayglyph/releases/download/v0.2.1/Sayglyph_0.2.1_x64_en-US.msi",
+            "hash": "767caab77cd83171a37cf1ac1a7e8bf566737c1085983543511f1478b6e16c03"
         }
     },
     "extract_dir": "PFiles\\Sayglyph",
