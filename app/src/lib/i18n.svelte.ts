@@ -128,6 +128,11 @@ function lookup(key: string): { leaf: Leaf; locale: string } | null {
   return null;
 }
 
+/** Whether `key` has a text (in the current locale or English). */
+export function has(key: string): boolean {
+  return lookup(key) !== null;
+}
+
 /** Translate `key` for the current locale. Reactive inside templates and $derived. */
 export function t(key: string, params?: Params): string {
   const found = lookup(key);

@@ -800,5 +800,19 @@
   },
   "brand": {
     "tagline": "bleibt auf diesem Mac"
+  },
+  "notice": {
+    "store_unavailable": "Verlauf, Wörterbuch und Bausteine sind nicht verfügbar: {detail}",
+    "key_listener": "Sayglyph kann nicht auf dein Tastenkürzel achten: {detail}",
+    "paste_failed": "Einfügen ging nicht: {detail}",
+    "nothing_dictated": "Noch nichts diktiert.",
+    "max_length": "Maximale Aufnahmelänge erreicht.",
+    "not_ready": "Sayglyph ist noch nicht bereit: {detail}",
+    "still_loading": "Das Spracherkennungsmodell lädt noch – versuch es gleich noch einmal.",
+    "microphone": "Das Mikrofon ließ sich nicht öffnen: {detail}",
+    "nothing_heard": "Es war nichts zu hören.",
+    "dictation_failed": "Das Diktat ist fehlgeschlagen: {detail}",
+    "copied_instead": "Der Text ließ sich nicht einfügen und liegt jetzt in der Zwischenablage. Füge ihn mit ⌘V ein.",
+    "cleanup_unavailable": "Das Glättungsmodell startet nicht; bis dahin glätten nur die Regeln. ({detail})"
   }
 }

@@ -4,6 +4,7 @@
   import { app } from "./lib/app.svelte";
   import { t } from "./lib/i18n.svelte";
   import { isScreen } from "./lib/app.svelte";
+  import { noticeText } from "./lib/keys";
   import type { Done, Notice, Phase, SettingsView } from "./lib/types";
   import Toasts from "./components/Toasts.svelte";
   import Sidebar from "./components/Sidebar.svelte";
@@ -30,7 +31,7 @@
         app.doneTick++;
         app.refreshStats();
       }),
-      listen<Notice>("notice", (e) => app.toast(e.payload.message, e.payload.level)),
+      listen<Notice>("notice", (e) => app.toast(noticeText(e.payload), e.payload.level)),
       listen<{ id: string; done: number; total: number }>("model-progress", (e) => {
         app.progress = { ...app.progress, [e.payload.id]: { done: e.payload.done, total: e.payload.total } };
       }),

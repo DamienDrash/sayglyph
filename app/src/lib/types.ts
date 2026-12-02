@@ -147,7 +147,10 @@ export interface Done {
 
 export interface Notice {
   level: "info" | "warning" | "error";
-  message: string;
+  /** Names the case; the UI shows `notice.<code>` in the app language. */
+  code?: string;
+  message: string; // English fallback
+  detail?: string | null; // technical cause, if any
 }
 
 export interface HistoryEntry {

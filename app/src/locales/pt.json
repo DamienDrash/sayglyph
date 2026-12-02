@@ -825,5 +825,19 @@
   },
   "brand": {
     "tagline": "fica neste Mac"
+  },
+  "notice": {
+    "store_unavailable": "Histórico, dicionário e trechos estão indisponíveis: {detail}",
+    "key_listener": "O Sayglyph não consegue detectar seu atalho: {detail}",
+    "paste_failed": "Não foi possível colar: {detail}",
+    "nothing_dictated": "Nada foi ditado ainda.",
+    "max_length": "Duração máxima de gravação atingida.",
+    "not_ready": "O Sayglyph ainda não está pronto: {detail}",
+    "still_loading": "O modelo de fala ainda está carregando – tente de novo em instantes.",
+    "microphone": "Não foi possível abrir o microfone: {detail}",
+    "nothing_heard": "Nada foi ouvido.",
+    "dictation_failed": "O ditado falhou: {detail}",
+    "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
+    "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})"
   }
 }

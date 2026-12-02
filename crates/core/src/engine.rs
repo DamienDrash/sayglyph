@@ -75,9 +75,19 @@ pub struct Done {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Event {
     Phase(Phase),
-    Level { level: f32, seconds: f32 },
+    Level {
+        level: f32,
+        seconds: f32,
+    },
     Done(Done),
-    Notice { level: NoticeLevel, message: String },
+    /// `code` names the case for translation (UI key `notice.<code>`);
+    /// `message` is the English text, `detail` the technical cause, if any.
+    Notice {
+        level: NoticeLevel,
+        code: &'static str,
+        message: String,
+        detail: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -231,7 +241,9 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
             log::error!("store: {e:#}");
             callback(Event::Notice {
                 level: NoticeLevel::Error,
+                code: "store_unavailable",
                 message: format!("History, dictionary and snippets are unavailable: {e}"),
+                detail: Some(format!("{e:#}")),
             });
             None
         }
@@ -254,7 +266,9 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
     if listen_keys && let Err(e) = handle.start_key_listener() {
         callback(Event::Notice {
             level: NoticeLevel::Error,
+            code: "key_listener",
             message: e.to_string(),
+            detail: Some(format!("{e:#}")),
         });
     }
     let mut worker = Worker::new(shared, options, callback);
@@ -312,10 +326,22 @@ impl Worker {
         (self.cb)(Event::Phase(p));
     }
 
-    fn notice(&self, level: NoticeLevel, message: impl Into<String>) {
+    fn notice(&self, level: NoticeLevel, code: &'static str, message: impl Into<String>) {
+        self.notice_with(level, code, message, None);
+    }
+
+    fn notice_with(
+        &self,
+        level: NoticeLevel,
+        code: &'static str,
+        message: impl Into<String>,
+        detail: Option<String>,
+    ) {
         (self.cb)(Event::Notice {
             level,
+            code,
             message: message.into(),
+            detail,
         });
     }
 
@@ -342,10 +368,19 @@ impl Worker {
         }
         if s.cleanup == CleanupLevel::Full {
             self.llm.unload();
-            if let Err(e) = self.llm.warm_up(&s.llm) {
-                self.notice(
+            // A built-in model that is not installed yet (first set-up, still
+            // downloading) is no fault: the Models screen shows it, and
+            // clean-up uses the rules until it is there.
+            let missing = matches!(&s.llm, crate::settings::LlmProvider::Builtin { model }
+                if crate::models::find(model).is_ok_and(|m| !crate::models::installed(m)));
+            if missing {
+                log::info!("clean-up model not installed yet; using rules");
+            } else if let Err(e) = self.llm.warm_up(&s.llm) {
+                self.notice_with(
                     NoticeLevel::Warning,
+                    "cleanup_unavailable",
                     format!("Clean-up model unavailable, using rules only: {e:#}"),
+                    Some(format!("{e:#}")),
                 );
             }
         } else {
@@ -501,10 +536,19 @@ impl Worker {
                 match last {
                     Some(t) => {
                         if let Err(e) = insert::insert(&t, s.insert, s.restore_clipboard) {
-                            self.notice(NoticeLevel::Error, e.to_string());
+                            self.notice_with(
+                                NoticeLevel::Error,
+                                "paste_failed",
+                                e.to_string(),
+                                Some(e.to_string()),
+                            );
                         }
                     }
-                    None => self.notice(NoticeLevel::Info, "Nothing dictated yet."),
+                    None => self.notice(
+                        NoticeLevel::Info,
+                        "nothing_dictated",
+                        "Nothing dictated yet.",
+                    ),
                 }
             }
             Command::ReloadSettings | Command::ReloadModels => {
@@ -528,19 +572,31 @@ impl Worker {
             return;
         }
         if rec.started.elapsed() > Duration::from_secs(s.max_recording_secs as u64) {
-            self.notice(NoticeLevel::Info, "Maximum recording length reached.");
+            self.notice(
+                NoticeLevel::Info,
+                "max_length",
+                "Maximum recording length reached.",
+            );
             self.finish();
         }
     }
 
     fn start(&mut self, mode: Mode, hands_free: bool) {
         if !self.ready() {
-            let msg = match &*self.shared.phase.read().unwrap() {
-                Phase::Unavailable { message } => message.clone(),
-                Phase::Loading { .. } => "Still loading the speech model.".into(),
-                _ => return,
-            };
-            self.notice(NoticeLevel::Warning, msg);
+            match &*self.shared.phase.read().unwrap() {
+                Phase::Unavailable { message } => self.notice_with(
+                    NoticeLevel::Warning,
+                    "not_ready",
+                    message.clone(),
+                    Some(message.clone()),
+                ),
+                Phase::Loading { .. } => self.notice(
+                    NoticeLevel::Warning,
+                    "still_loading",
+                    "Still loading the speech model.",
+                ),
+                _ => {}
+            }
             return;
         }
         let s = self.settings();
@@ -548,7 +604,12 @@ impl Worker {
         if self.options.audio_override.is_none()
             && let Err(e) = self.recorder.start(s.input_device.as_deref())
         {
-            self.notice(NoticeLevel::Error, format!("Microphone: {e:#}"));
+            self.notice_with(
+                NoticeLevel::Error,
+                "microphone",
+                format!("Microphone: {e:#}"),
+                Some(format!("{e:#}")),
+            );
             if s.sounds {
                 sounds::play(Cue::Error);
             }
@@ -593,12 +654,17 @@ impl Worker {
                 self.last_text = Some(done.text.clone());
                 (self.cb)(Event::Done(done));
             }
-            Ok(None) => self.notice(NoticeLevel::Info, "Nothing was heard."),
+            Ok(None) => self.notice(NoticeLevel::Info, "nothing_heard", "Nothing was heard."),
             Err(e) => {
                 if s.sounds {
                     sounds::play(Cue::Error);
                 }
-                self.notice(NoticeLevel::Error, format!("{e:#}"));
+                self.notice_with(
+                    NoticeLevel::Error,
+                    "dictation_failed",
+                    format!("{e:#}"),
+                    Some(format!("{e:#}")),
+                );
                 audit::log("dictation_failed", json!({"mode": rec.mode}));
             }
         }
@@ -688,9 +754,11 @@ impl Worker {
             Err(e) => {
                 // Keep the text reachable: copy it and tell the user.
                 insert::copy_to_clipboard(&final_text);
-                self.notice(
+                self.notice_with(
                     NoticeLevel::Warning,
+                    "copied_instead",
                     format!("{e}. The text was copied to the clipboard."),
+                    Some(e.to_string()),
                 );
                 false
             }

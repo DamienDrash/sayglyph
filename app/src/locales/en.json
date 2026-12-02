@@ -800,5 +800,19 @@
   },
   "brand": {
     "tagline": "stays on this Mac"
+  },
+  "notice": {
+    "store_unavailable": "History, dictionary and snippets are unavailable: {detail}",
+    "key_listener": "Sayglyph cannot listen for your shortcut: {detail}",
+    "paste_failed": "Could not paste: {detail}",
+    "nothing_dictated": "Nothing dictated yet.",
+    "max_length": "Maximum recording length reached.",
+    "not_ready": "Sayglyph is not ready yet: {detail}",
+    "still_loading": "Still loading the speech model – try again in a moment.",
+    "microphone": "The microphone could not be opened: {detail}",
+    "nothing_heard": "Nothing was heard.",
+    "dictation_failed": "The dictation failed: {detail}",
+    "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",
+    "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})"
   }
 }

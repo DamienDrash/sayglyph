@@ -775,5 +775,19 @@
   },
   "brand": {
     "tagline": "只留在这台 Mac 上"
+  },
+  "notice": {
+    "store_unavailable": "历史记录、词典和文本片段不可用：{detail}",
+    "key_listener": "Sayglyph 无法监听你的快捷键：{detail}",
+    "paste_failed": "无法粘贴：{detail}",
+    "nothing_dictated": "还没有听写内容。",
+    "max_length": "已达到最长录音时长。",
+    "not_ready": "Sayglyph 尚未就绪：{detail}",
+    "still_loading": "语音模型仍在加载——请稍后再试。",
+    "microphone": "无法打开麦克风：{detail}",
+    "nothing_heard": "没有听到任何声音。",
+    "dictation_failed": "听写失败：{detail}",
+    "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 ⌘V 粘贴。",
+    "cleanup_unavailable": "润色模型无法启动；目前润色仅使用规则。（{detail}）"
   }
 }

@@ -131,7 +131,8 @@ class AppState {
   toast(text: string, kind: Toast["kind"] = "info") {
     const id = this.nextToast++;
     this.toasts = [...this.toasts.slice(-3), { id, text, kind }];
-    setTimeout(() => this.dismiss(id), kind === "error" ? 9000 : 4500);
+    // Long enough to read a warning or an error; info goes sooner.
+    setTimeout(() => this.dismiss(id), kind === "error" ? 10000 : kind === "warning" ? 8000 : 4500);
   }
 
   dismiss(id: number) {

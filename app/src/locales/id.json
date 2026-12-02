@@ -775,5 +775,19 @@
   },
   "brand": {
     "tagline": "tetap di Mac ini"
+  },
+  "notice": {
+    "store_unavailable": "Riwayat, kamus, dan cuplikan tidak tersedia: {detail}",
+    "key_listener": "Sayglyph tidak dapat mendeteksi pintasan Anda: {detail}",
+    "paste_failed": "Tidak dapat menempel: {detail}",
+    "nothing_dictated": "Belum ada yang didiktekan.",
+    "max_length": "Durasi perekaman maksimum tercapai.",
+    "not_ready": "Sayglyph belum siap: {detail}",
+    "still_loading": "Model ucapan masih dimuat – coba lagi sebentar lagi.",
+    "microphone": "Mikrofon tidak dapat dibuka: {detail}",
+    "nothing_heard": "Tidak ada yang terdengar.",
+    "dictation_failed": "Dikte gagal: {detail}",
+    "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
+    "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})"
   }
 }

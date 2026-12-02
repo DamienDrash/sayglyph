@@ -8,7 +8,7 @@
   import { api } from "./lib/api";
   import { fmtTimer } from "./lib/format";
   import { t } from "./lib/i18n.svelte";
-  import { useView } from "./lib/keys";
+  import { noticeText, useView } from "./lib/keys";
   import { Check, Mic, WandSparkles } from "./lib/icons";
   import type { Done, Notice, Phase, SettingsView } from "./lib/types";
 
@@ -101,7 +101,7 @@
             ? t("overlay.inserted")
             : t("overlay.copied")
           : view === "notice"
-            ? (notice?.message ?? "")
+            ? (notice ? noticeText(notice) : "")
             : "",
   );
 </script>

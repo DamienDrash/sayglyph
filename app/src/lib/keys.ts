@@ -2,8 +2,8 @@
 // (ShortcutView.caps): symbols such as "⌃", names such as "space", and
 // "right ⌥" for one side of a modifier. Only the word "right" is translated.
 
-import { i18n, t } from "./i18n.svelte";
-import type { SettingsView } from "./types";
+import { has, i18n, t } from "./i18n.svelte";
+import type { Notice, SettingsView } from "./types";
 
 /** One cap for display, e.g. "right ⌥" → "rechte ⌥", "Space" → "space" (Mac key caps are lower-case words). */
 export function capLabel(cap: string): string {
@@ -26,4 +26,10 @@ export function useView(view: Pick<SettingsView, "settings" | "shortcut">) {
   // Isolated left to right (U+2066 … U+2069), so "⌃+⇧+space" keeps its order inside Arabic text.
   const ltr = (s: string) => `\u2066${s}\u2069`;
   if (sc) i18n.defaults = { key: ltr(keysText(sc.caps)), command: ltr(capLabel(sc.command_caps[sc.command_caps.length - 1])) };
+}
+
+/** A notice from the engine in the app language (English text as fallback). */
+export function noticeText(n: Notice): string {
+  const key = `notice.${n.code}`;
+  return n.code && has(key) ? t(key, { detail: n.detail ?? "" }) : n.message;
 }

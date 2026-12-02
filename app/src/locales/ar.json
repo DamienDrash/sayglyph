@@ -900,5 +900,19 @@
   },
   "brand": {
     "tagline": "يبقى على هذا الـMac"
+  },
+  "notice": {
+    "store_unavailable": "السجل والقاموس والمقتطفات غير متوفرة: {detail}",
+    "key_listener": "لا يستطيع Sayglyph رصد اختصارك: {detail}",
+    "paste_failed": "تعذّر اللصق: {detail}",
+    "nothing_dictated": "لا يوجد إملاء بعد.",
+    "max_length": "تم بلوغ أقصى مدة للتسجيل.",
+    "not_ready": "Sayglyph غير جاهز بعد: {detail}",
+    "still_loading": "لا يزال نموذج الكلام قيد التحميل – حاول مرة أخرى بعد قليل.",
+    "microphone": "تعذّر فتح الميكروفون: {detail}",
+    "nothing_heard": "لم يُسمع أي شيء.",
+    "dictation_failed": "فشل الإملاء: {detail}",
+    "copied_instead": "تعذّر إدراج النص، لذا نُسخ إلى الحافظة. الصقه باستخدام ⌘V.",
+    "cleanup_unavailable": "تعذّر تشغيل نموذج التنقيح؛ يعتمد التنقيح حاليًا على القواعد فقط. ({detail})"
   }
 }

@@ -12,6 +12,11 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Every text, key cap and hint names the shortcut you chose instead of fn. Command mode adds the first of ⌃, ⌥, ⇧ that your shortcut does not use.
 - Pressing another key while holding the shortcut (for example fn+F5) cancels the recording, so key combinations with fn no longer insert text.
 - The app language is chosen from a list; unknown values in settings.json are refused.
+- Notices and error messages appear in the app language and stay longer (errors 10 s, warnings 8 s) so they can be read.
+
+### Fixed
+- The app no longer quits when it inserts text on macOS 27. The keyboard layout is now looked up on the main thread when a recording starts, so ⌘V still hits the right key on Dvorak, AZERTY and other layouts.
+- No "clean-up model unavailable" warning appears while the clean-up model is still being downloaded.
 
 ## Sayglyph v0.1.0 — 2026-12-02
 

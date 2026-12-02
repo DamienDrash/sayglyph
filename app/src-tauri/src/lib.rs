@@ -47,6 +47,8 @@ pub fn run() {
             // path, so the engine frees its GPU resources before exit.
             let quit = app.handle().clone();
             let _ = ctrlc::set_handler(move || quit.exit(0));
+            // Main thread: learn which key types "v" before the first paste.
+            sayglyph_core::insert::refresh_paste_key();
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             create_main(app.handle())?;
@@ -226,7 +228,13 @@ fn on_engine_event(app: &AppHandle, e: Event) {
             let _ = app.emit("phase", p);
             let app2 = app.clone();
             let visible = matches!(p, Phase::Recording { .. } | Phase::Processing { .. });
+            let recording = matches!(p, Phase::Recording { .. });
             let _ = app.run_on_main_thread(move || {
+                if recording {
+                    // The layout may have changed since the last paste; the
+                    // lookup must run here, on the main thread.
+                    sayglyph_core::insert::refresh_paste_key();
+                }
                 if visible {
                     show_overlay(&app2);
                 } else {
@@ -266,10 +274,15 @@ fn on_engine_event(app: &AppHandle, e: Event) {
         Event::Done(d) => {
             let _ = app.emit("done", d);
         }
-        Event::Notice { level, message } => {
+        Event::Notice {
+            level,
+            code,
+            message,
+            detail,
+        } => {
             let _ = app.emit(
                 "notice",
-                serde_json::json!({"level": level, "message": message}),
+                serde_json::json!({"level": level, "code": code, "message": message, "detail": detail}),
             );
         }
     }
