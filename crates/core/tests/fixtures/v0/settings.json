@@ -1,0 +1,10 @@
+{
+  "trigger": "right_option",
+  "language": "en",
+  "overlay": "bottom",
+  "cleanup": "full",
+  "history_retention_days": 14,
+  "app_categories": {
+    "com.apple.Terminal": "code"
+  }
+}
