@@ -95,12 +95,12 @@ impl Store {
     pub fn open(path: &Path, key: &[u8; 32]) -> Result<Self> {
         let conn = Connection::open(path).with_context(|| format!("open {}", path.display()))?;
         conn.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(key)))?;
+        // Fails here, not later, when the key is wrong.
+        conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(()))
+            .context("the encrypted database cannot be opened with the key in the keychain")?;
         conn.execute_batch(
             "PRAGMA cipher_memory_security = ON; PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON;",
         )?;
-        // Fails here, not later, when the key is wrong.
-        conn.query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(()))
-            .context("database key does not match")?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -529,6 +529,27 @@ pub fn streaks(days: &[NaiveDate], today: NaiveDate) -> (u32, u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wrong_key_is_reported_clearly() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("t.db");
+        Store::open(&path, &[1; 32])
+            .unwrap()
+            .add_dictionary("Sayglyph", None)
+            .unwrap();
+        let err = Store::open(&path, &[2; 32]).err().unwrap();
+        assert!(format!("{err}").contains("key in the keychain"), "{err:#}");
+        // The right key still opens it, and the data is there.
+        assert_eq!(
+            Store::open(&path, &[1; 32])
+                .unwrap()
+                .dictionary()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
 
     fn entry(text: &str) -> HistoryEntry {
         HistoryEntry {
