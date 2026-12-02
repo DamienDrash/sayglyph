@@ -206,12 +206,43 @@ fn paste_wayland(terminal: bool) -> Result<()> {
     }
 }
 
-/// Typing method on Wayland: only `wtype` can type arbitrary text.
+/// The arguments for `wtype` to type text: `-` makes it read the text from
+/// stdin. The dictated text never goes into the argument list, which every
+/// local user can read in the process list (`ps`, `/proc/<pid>/cmdline`).
+const WTYPE_STDIN_ARGS: &[&str] = &["-"];
+
+/// Runs `cmd` with `input` on its stdin (not in its arguments).
+fn run_with_stdin(cmd: &mut Command, input: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let mut child = cmd
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    let write = child
+        .stdin
+        .take()
+        .context("stdin")
+        .and_then(|mut stdin| stdin.write_all(input).map_err(Into::into));
+    // stdin is closed here (dropped), so the tool sees the end of the text.
+    let out = child.wait_with_output()?;
+    if !out.status.success() {
+        bail!("{}", String::from_utf8_lossy(&out.stderr).trim())
+    }
+    write
+}
+
+/// Typing method on Wayland: only `wtype` can type arbitrary text. The text
+/// goes through stdin, never through the command line.
 pub fn type_wayland(text: &str) -> Result<()> {
     if !on_path("wtype") {
         bail!("typing on Wayland needs wtype; use the paste method instead");
     }
-    run(Command::new("wtype").arg("--").arg(text)).context("wtype")
+    run_with_stdin(
+        Command::new("wtype").args(WTYPE_STDIN_ARGS),
+        text.as_bytes(),
+    )
+    .context("wtype")
 }
 
 /// Asks the desktop for keyboard access now (the permissions screen), so the
@@ -329,6 +360,31 @@ mod remote {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_text_never_goes_into_argv() {
+        // Only the stdin placeholder, no "--" followed by text.
+        assert_eq!(WTYPE_STDIN_ARGS, &["-"]);
+        // `cat` stands in for wtype: the text arrives on stdin unchanged,
+        // also with newlines, quotes and non-ASCII letters.
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("out");
+        let text = "secret: Grüße\n\"-k\" --x";
+        let mut c = Command::new("sh");
+        c.arg("-c").arg("cat > \"$1\"").arg("sh").arg(&out);
+        run_with_stdin(&mut c, text.as_bytes()).unwrap();
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), text);
+        assert!(!c.get_args().any(|a| a.to_string_lossy().contains("secret")));
+        // A failing tool reports its stderr.
+        let err = run_with_stdin(
+            Command::new("sh").args(["-c", "echo nope >&2; exit 3"]),
+            b"x",
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("nope"));
+    }
+
     #[test]
     fn terminals_paste_with_shift() {
         assert!(super::is_terminal(Some("Gnome-terminal")));
