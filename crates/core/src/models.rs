@@ -337,7 +337,7 @@ impl Fingerprint {
             use std::os::windows::fs::MetadataExt;
             Self {
                 len: md.len(),
-                modified_ns: i128::from(md.last_write_time()),
+                modified_ns,
                 changed_ns: i128::from(md.creation_time()),
                 dev: 0,
                 ino: 0,
