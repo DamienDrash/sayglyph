@@ -3,7 +3,8 @@
 //! Audio is recorded only while the trigger key is held, recognised with
 //! whisper.cpp, cleaned up by a local language model and inserted into the
 //! focused app. Nothing leaves the computer; the only network access is the
-//! explicit, hash-verified model download in [`models`].
+//! explicit, hash-verified model download in [`models`] and the signed update
+//! check of the desktop app ([`update`]).
 
 pub mod audio;
 pub mod audit;
@@ -27,5 +28,6 @@ pub mod sounds;
 pub mod store;
 pub mod stt;
 pub mod text;
+pub mod update;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
