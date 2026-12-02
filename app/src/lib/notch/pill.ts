@@ -304,7 +304,9 @@ export class NotchPill {
     const top = this.top(H);
     const d = notch ? notchPath(cx, Math.max(Wd, 1), H, b) : capsulePath(cx, top, Wd, H);
     setA(this.path, "d", d);
-    if (!notch) setA(this.path, "fill-opacity", f2(clamp(H / (this.nh() * 0.6))));
+    // Always set: a floating pill fades its body out while it hides, and the
+    // next show may be on a screen with a notch (moving between displays).
+    setA(this.path, "fill-opacity", notch ? "1" : f2(clamp(H / (this.nh() * 0.6))));
     const gq = eIO(clamp((t - (this.fromIdle ? 120 : 0)) / 360));
     this.rimA = lerp(this.rimA0, S.live ? 1 : 0, this.toIdle ? eIO(clamp(t / 200)) : gq);
     this.rimC = mix(this.rimC0, S.c, gq);

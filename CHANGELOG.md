@@ -22,6 +22,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Dictated text no longer sticks to the sentence before it ("jetzt.Wir"): when the character before the cursor is not a space, a line break or an opening bracket or quote, and the text starts with a letter or digit, a space is put in front. Text that starts with punctuation, Chinese, Japanese and Thai, and fields whose text the app does not expose are left as they are.
 - The app no longer quits when it inserts text on macOS 27. The keyboard layout is now looked up on the main thread when a recording starts, so ⌘V still hits the right key on Dvorak, AZERTY and other layouts.
 - No "clean-up model unavailable" warning appears while the clean-up model is still being downloaded.
+- The recording indicator stays black at the notch after it was shown on a screen without a notch (it turned see-through when you moved between displays).
 - Allowing Accessibility while Sayglyph is running now takes effect at once: the shortcut's own key (for example the space of ⌃⇧Space) no longer reaches the app you type in, without a restart.
 
 ## Sayglyph v0.1.0 — 2026-12-02
