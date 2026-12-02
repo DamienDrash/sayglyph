@@ -87,11 +87,44 @@ impl Policy {
     }
 
     pub fn from_file(path: &std::path::Path) -> Result<Self> {
-        if path.extension().is_some_and(|e| e == "json") {
-            Ok(serde_json::from_slice(&std::fs::read(path)?)?)
+        let bytes = std::fs::read(path)?;
+        let (policy, unknown) = if path.extension().is_some_and(|e| e == "json") {
+            Self::from_json(&bytes)?
         } else {
-            Ok(plist::from_file(path)?)
+            Self::from_plist(&bytes)?
+        };
+        if !unknown.is_empty() {
+            log::warn!(
+                "policy {}: unknown keys ignored: {}",
+                path.display(),
+                unknown.join(", ")
+            );
         }
+        Ok(policy)
+    }
+
+    /// The policy keys, as an administrator writes them (`HistoryEnabled` …).
+    pub fn keys() -> Vec<String> {
+        match serde_json::to_value(Self::default()) {
+            Ok(serde_json::Value::Object(m)) => m.keys().cloned().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Parses `/etc/sayglyph/policy.json` (or a JSON test file). Returns the
+    /// policy and the keys it does not know, which are ignored: a typo in a
+    /// key name must be visible to the administrator, not silently dropped.
+    pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
+        let value: serde_json::Value = serde_json::from_slice(bytes)?;
+        let unknown = unknown_keys(value.as_object().map(|m| m.keys()));
+        Ok((serde_json::from_value(value)?, unknown))
+    }
+
+    /// Parses a managed-preferences plist (XML or binary).
+    pub fn from_plist(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
+        let value: plist::Value = plist::from_bytes(bytes)?;
+        let unknown = unknown_keys(value.as_dictionary().map(|d| d.keys()));
+        Ok((plist::from_value(&value)?, unknown))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -182,6 +215,16 @@ impl Policy {
     }
 }
 
+fn unknown_keys<'a>(keys: Option<impl Iterator<Item = &'a String>>) -> Vec<String> {
+    let known = Policy::keys();
+    keys.into_iter()
+        .flatten()
+        // Profiles may carry their own Payload… keys next to the policy.
+        .filter(|k| !known.contains(k) && !k.starts_with("Payload"))
+        .cloned()
+        .collect()
+}
+
 /// Lower case, trimmed, without a trailing `.exe`.
 fn normalize_app_id(id: &str) -> String {
     let id = id.trim().to_lowercase();
@@ -243,6 +286,96 @@ fn check_linux_file(path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
+/// Turning raw Windows registry values into a policy. Pure functions over
+/// bytes, so that they are tested and fuzzed on every platform; the
+/// Windows-only reader below supplies the bytes.
+pub mod registry_value {
+    use super::Policy;
+    use crate::settings::CleanupLevel;
+
+    /// The registry types the policy uses.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Kind {
+        Dword,
+        Sz,
+        MultiSz,
+    }
+
+    /// Little-endian UTF-16 code units; an odd trailing byte is ignored.
+    pub fn utf16(bytes: &[u8]) -> Vec<u16> {
+        bytes
+            .chunks_exact(2)
+            .map(|c| u16::from_le_bytes([c[0], c[1]]))
+            .collect()
+    }
+
+    pub fn dword(bytes: &[u8]) -> Option<u32> {
+        Some(u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?))
+    }
+
+    /// REG_SZ: trailing NULs and white space removed; empty is no value.
+    pub fn sz(bytes: &[u8]) -> Option<String> {
+        let s = String::from_utf16_lossy(&utf16(bytes));
+        let s = s.trim_end_matches('\0').trim().to_string();
+        (!s.is_empty()).then_some(s)
+    }
+
+    /// REG_MULTI_SZ: NUL-separated strings, empty ones dropped.
+    pub fn multi_sz(bytes: &[u8]) -> Vec<String> {
+        String::from_utf16_lossy(&utf16(bytes))
+            .split('\0')
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(String::from)
+            .collect()
+    }
+
+    pub fn cleanup_level(s: &str) -> Option<CleanupLevel> {
+        match s {
+            "none" => Some(CleanupLevel::None),
+            "light" => Some(CleanupLevel::Light),
+            "full" => Some(CleanupLevel::Full),
+            other => {
+                log::error!("policy CleanupLevel {other:?}: use none, light or full");
+                None
+            }
+        }
+    }
+
+    /// Builds the policy from a value lookup. `get(name, kind)` returns the
+    /// raw bytes of a value (HKLM first, then HKCU); `get_list(name)` the
+    /// values "1", "2", … of the subkey an ADMX `<list>` element writes.
+    pub fn policy(
+        get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
+        get_list: &dyn Fn(&str) -> Vec<Vec<u8>>,
+    ) -> Policy {
+        let boolean = |n: &str| get(n, Kind::Dword).and_then(|b| dword(&b)).map(|v| v != 0);
+        let string = |n: &str| get(n, Kind::Sz).and_then(|b| sz(&b));
+        let list = |n: &str| {
+            if let Some(b) = get(n, Kind::MultiSz) {
+                return Some(multi_sz(&b));
+            }
+            let v: Vec<String> = get_list(n).iter().filter_map(|b| sz(b)).collect();
+            (!v.is_empty()).then_some(v)
+        };
+        Policy {
+            history_enabled: boolean("HistoryEnabled"),
+            max_history_retention_days: get("MaxHistoryRetentionDays", Kind::Dword)
+                .and_then(|b| dword(&b)),
+            allow_model_download: boolean("AllowModelDownload"),
+            allowed_models: list("AllowedModels"),
+            allow_local_endpoint: boolean("AllowLocalEndpoint"),
+            cleanup_level: string("CleanupLevel").and_then(|s| cleanup_level(&s)),
+            language: string("Language"),
+            command_mode_enabled: boolean("CommandModeEnabled"),
+            context_from_selection: boolean("ContextFromSelection"),
+            audit_log: boolean("AuditLog"),
+            organization: string("Organization"),
+            blocked_apps: list("BlockedApps"),
+        }
+    }
+}
+
 #[cfg(windows)]
 mod registry {
     use windows::Win32::System::Registry::{
@@ -252,7 +385,7 @@ mod registry {
     use windows::core::HSTRING;
 
     use super::Policy;
-    use crate::settings::CleanupLevel;
+    use super::registry_value::{self, Kind};
 
     const KEY: &str = r"Software\Policies\Sayglyph";
 
@@ -281,92 +414,34 @@ mod registry {
         Some(buf)
     }
 
-    fn utf16(bytes: &[u8]) -> Vec<u16> {
-        bytes
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| u16::from_le_bytes(*c))
-            .collect()
-    }
-
-    /// HKLM first, then HKCU.
-    fn get(name: &str, flags: u32) -> Option<Vec<u8>> {
+    /// HKLM first, then HKCU, value by value (as Group Policy does).
+    fn get(name: &str, kind: Kind) -> Option<Vec<u8>> {
+        let flags = match kind {
+            Kind::Dword => RRF_RT_REG_DWORD.0,
+            Kind::Sz => RRF_RT_REG_SZ.0,
+            Kind::MultiSz => RRF_RT_REG_MULTI_SZ.0,
+        };
         [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER]
             .into_iter()
             .find_map(|root| raw(root, KEY, name, flags))
     }
 
-    fn dword(name: &str) -> Option<u32> {
-        let b = get(name, RRF_RT_REG_DWORD.0)?;
-        Some(u32::from_le_bytes(b.get(..4)?.try_into().ok()?))
-    }
-
-    fn boolean(name: &str) -> Option<bool> {
-        dword(name).map(|v| v != 0)
-    }
-
-    fn string(name: &str) -> Option<String> {
-        let b = get(name, RRF_RT_REG_SZ.0)?;
-        let s = String::from_utf16_lossy(&utf16(&b));
-        let s = s.trim_end_matches('\0').trim().to_string();
-        (!s.is_empty()).then_some(s)
-    }
-
-    fn list(name: &str) -> Option<Vec<String>> {
-        if let Some(b) = get(name, RRF_RT_REG_MULTI_SZ.0) {
-            let s = String::from_utf16_lossy(&utf16(&b));
-            let v: Vec<String> = s
-                .split('\0')
-                .map(str::trim)
-                .filter(|p| !p.is_empty())
-                .map(String::from)
-                .collect();
-            return Some(v);
-        }
-        // ADMX <list> element: a subkey with values "1", "2", … per model.
+    /// ADMX `<list>` element: a subkey with values "1", "2", … (HKLM first).
+    fn get_list(name: &str) -> Vec<Vec<u8>> {
         let sub = format!(r"{KEY}\{name}");
         for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
-            let v: Vec<String> = (1..=64)
+            let v: Vec<Vec<u8>> = (1..=64)
                 .map_while(|i| raw(root, &sub, &i.to_string(), RRF_RT_REG_SZ.0))
-                .map(|b| {
-                    String::from_utf16_lossy(&utf16(&b))
-                        .trim_end_matches('\0')
-                        .trim()
-                        .to_string()
-                })
-                .filter(|s| !s.is_empty())
                 .collect();
-            if !v.is_empty() {
-                return Some(v);
+            if v.iter().any(|b| registry_value::sz(b).is_some()) {
+                return v;
             }
         }
-        None
+        Vec::new()
     }
 
     pub fn load() -> Policy {
-        Policy {
-            history_enabled: boolean("HistoryEnabled"),
-            max_history_retention_days: dword("MaxHistoryRetentionDays"),
-            allow_model_download: boolean("AllowModelDownload"),
-            allowed_models: list("AllowedModels"),
-            allow_local_endpoint: boolean("AllowLocalEndpoint"),
-            cleanup_level: string("CleanupLevel").and_then(|s| match s.as_str() {
-                "none" => Some(CleanupLevel::None),
-                "light" => Some(CleanupLevel::Light),
-                "full" => Some(CleanupLevel::Full),
-                other => {
-                    log::error!("policy CleanupLevel {other:?}: use none, light or full");
-                    None
-                }
-            }),
-            language: string("Language"),
-            command_mode_enabled: boolean("CommandModeEnabled"),
-            context_from_selection: boolean("ContextFromSelection"),
-            audit_log: boolean("AuditLog"),
-            organization: string("Organization"),
-            blocked_apps: list("BlockedApps"),
-        }
+        registry_value::policy(&get, &get_list)
     }
 }
 
@@ -477,5 +552,120 @@ mod tests {
         let e = Policy::default().apply(Settings::default());
         assert!(e.locked.is_empty());
         assert_eq!(e.settings, Settings::default());
+    }
+
+    fn utf16le(s: &str) -> Vec<u8> {
+        s.encode_utf16().flat_map(u16::to_le_bytes).collect()
+    }
+
+    #[test]
+    fn registry_values_become_a_policy() {
+        use registry_value::{Kind, policy};
+        let get = |name: &str, kind: Kind| -> Option<Vec<u8>> {
+            match (name, kind) {
+                ("HistoryEnabled", Kind::Dword) => Some(0u32.to_le_bytes().to_vec()),
+                ("MaxHistoryRetentionDays", Kind::Dword) => Some(14u32.to_le_bytes().to_vec()),
+                ("AuditLog", Kind::Dword) => Some(vec![1, 0]), // too short: ignored
+                ("CleanupLevel", Kind::Sz) => Some(utf16le("light\0")),
+                ("Language", Kind::Sz) => Some(utf16le("  \0")), // empty: ignored
+                ("Organization", Kind::Sz) => Some(utf16le("ACME GmbH\0")),
+                ("BlockedApps", Kind::MultiSz) => Some(utf16le("notepad.exe\0\0cmd.exe\0\0")),
+                _ => None,
+            }
+        };
+        let get_list = |name: &str| -> Vec<Vec<u8>> {
+            match name {
+                "AllowedModels" => vec![utf16le("whisper-small\0"), utf16le("\0")],
+                _ => Vec::new(),
+            }
+        };
+        let p = policy(&get, &get_list);
+        assert_eq!(p.history_enabled, Some(false));
+        assert_eq!(p.max_history_retention_days, Some(14));
+        assert_eq!(p.audit_log, None);
+        assert_eq!(p.cleanup_level, Some(CleanupLevel::Light));
+        assert_eq!(p.language, None);
+        assert_eq!(p.organization.as_deref(), Some("ACME GmbH"));
+        assert_eq!(
+            p.blocked_apps,
+            Some(vec!["notepad.exe".to_string(), "cmd.exe".to_string()])
+        );
+        assert_eq!(p.allowed_models, Some(vec!["whisper-small".to_string()]));
+        assert_eq!(registry_value::cleanup_level("FULL"), None);
+        assert_eq!(registry_value::utf16(&[0x41, 0, 0x42]), vec![0x41]);
+    }
+
+    #[test]
+    fn unknown_keys_are_reported() {
+        let (p, unknown) =
+            Policy::from_json(br#"{"HistoryEnabled":false,"HistoryEnable":true,"auditLog":false}"#)
+                .unwrap();
+        assert_eq!(p.history_enabled, Some(false));
+        assert_eq!(
+            unknown,
+            vec!["HistoryEnable".to_string(), "auditLog".to_string()]
+        );
+        let (_, unknown) = Policy::from_plist(
+            br#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>PayloadUUID</key><string>x</string><key>Langauge</key><string>de</string></dict></plist>"#,
+        )
+        .unwrap();
+        assert_eq!(unknown, vec!["Langauge".to_string()]);
+    }
+
+    /// The Group Policy template, the sample configuration profile and the
+    /// Linux example offer exactly the keys the app reads.
+    #[test]
+    fn packaging_templates_match_the_policy_keys() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+        let mut keys = Policy::keys();
+        keys.sort();
+        let between = |text: &str, open: &str, close: &str| -> Vec<String> {
+            let mut v: Vec<String> = text
+                .split(open)
+                .skip(1)
+                .filter_map(|rest| rest.split(close).next())
+                .map(String::from)
+                .collect();
+            v.sort();
+            v.dedup();
+            v
+        };
+        let admx = between(
+            &read("packaging/windows/Sayglyph.admx"),
+            "<policy name=\"",
+            "\"",
+        );
+        assert_eq!(admx, keys, "packaging/windows/Sayglyph.admx");
+        let adml = read("packaging/windows/en-US/Sayglyph.adml");
+        for k in &keys {
+            assert!(adml.contains(&format!("id=\"{k}\"")), "ADML string {k}");
+            assert!(adml.contains(&format!("id=\"{k}_Help\"")), "ADML help {k}");
+        }
+        let profile =
+            plist::Value::from_file(root.join("packaging/mdm/Sayglyph-policy.mobileconfig"))
+                .unwrap();
+        let content = profile.as_dictionary().unwrap()["PayloadContent"]
+            .as_array()
+            .unwrap();
+        let mut mdm: Vec<String> = content
+            .iter()
+            .flat_map(|p| p.as_dictionary().unwrap().keys().cloned())
+            .filter(|k| !k.starts_with("Payload"))
+            .collect();
+        mdm.sort();
+        assert_eq!(mdm, keys, "packaging/mdm/Sayglyph-policy.mobileconfig");
+        let linux = read("packaging/linux/policy.example.json");
+        let (_, unknown) = Policy::from_json(linux.as_bytes()).unwrap();
+        assert!(unknown.is_empty(), "{unknown:?}");
+        let mut lk: Vec<String> =
+            serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(&linux)
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect();
+        lk.sort();
+        assert_eq!(lk, keys, "packaging/linux/policy.example.json");
     }
 }
