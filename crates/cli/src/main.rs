@@ -1,4 +1,4 @@
-//! `sayglyph`: command line of Sayglyph, local dictation for macOS.
+//! `sayglyph`: command line of Sayglyph, local dictation for macOS, Windows and Linux.
 
 mod mcp;
 
@@ -18,7 +18,7 @@ use sayglyph_core::store::Store;
 use sayglyph_core::{audit, context, llm::Llm, models, paths, pipeline, secrets};
 
 #[derive(Parser)]
-#[command(name = "sayglyph", version, about = "Local dictation for macOS: hold Fn, speak, release.", long_about = None)]
+#[command(name = "sayglyph", version, about = "Local dictation: hold the shortcut, speak, release.", long_about = None)]
 struct Cli {
     /// Print machine-readable JSON.
     #[arg(long, global = true)]
