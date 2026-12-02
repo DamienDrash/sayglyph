@@ -1,5 +1,11 @@
 //! Tauri commands: a thin JSON bridge to `sayglyph-core`. Every rule (policy,
 //! validation, loopback-only endpoints) lives in the core, not here.
+//!
+//! A command without `async` runs on the main thread (macOS: the thread that
+//! draws every window and the recording indicator). Commands that touch the
+//! disk, the encrypted store, the keychain, audio devices or other processes
+//! are `#[tauri::command(async)]` and run on Tauri's thread pool; only quick
+//! reads of in-memory state stay on the main thread.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -106,7 +112,7 @@ pub fn get_settings(state: State<AppState>) -> R<Value> {
     Ok(eff_view(&state.engine.shared.effective.read().unwrap()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_settings(app: AppHandle, state: State<AppState>, settings: Settings) -> R<Value> {
     let login = settings.launch_at_login;
     let eff = state.engine.update_settings(settings).map_err(err)?;
@@ -229,7 +235,7 @@ pub fn cancel_download(state: State<AppState>, id: String) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn remove_model(state: State<AppState>, id: String) -> R<()> {
     models::remove(models::find(&id).map_err(err)?).map_err(err)?;
     audit::log("model_removed", json!({"model": id}));
@@ -237,7 +243,7 @@ pub fn remove_model(state: State<AppState>, id: String) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn list_input_devices() -> Vec<String> {
     sayglyph_core::audio::input_devices()
 }
@@ -286,7 +292,7 @@ fn history_suspended(state: &AppState) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_history(
     state: State<AppState>,
     search: Option<String>,
@@ -307,7 +313,7 @@ pub fn get_history(
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_history(state: State<AppState>, id: i64) -> R<()> {
     history_suspended(&state)?;
     state
@@ -316,7 +322,7 @@ pub fn delete_history(state: State<AppState>, id: i64) -> R<()> {
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn clear_history(state: State<AppState>) -> R<u64> {
     history_suspended(&state)?;
     let n = state
@@ -332,7 +338,7 @@ fn write_json(path: &str, v: &impl Serialize) -> R<()> {
     std::fs::write(&p, serde_json::to_vec_pretty(v).map_err(err)?).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn export_history(state: State<AppState>, path: String) -> R<usize> {
     history_suspended(&state)?;
     let rows = state
@@ -344,12 +350,12 @@ pub fn export_history(state: State<AppState>, path: String) -> R<usize> {
     Ok(rows.len())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_dictionary(state: State<AppState>) -> R<Vec<DictionaryEntry>> {
     state.engine.with_store(|st| st.dictionary()).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn add_dictionary(state: State<AppState>, term: String, heard_as: Option<String>) -> R<i64> {
     state
         .engine
@@ -357,7 +363,7 @@ pub fn add_dictionary(state: State<AppState>, term: String, heard_as: Option<Str
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_dictionary(state: State<AppState>, id: i64) -> R<()> {
     state
         .engine
@@ -366,13 +372,13 @@ pub fn delete_dictionary(state: State<AppState>, id: i64) -> R<()> {
 }
 
 /// Proposals of the learning dictionary, newest first.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_dictionary_suggestions(state: State<AppState>) -> R<Vec<DictionarySuggestion>> {
     state.engine.with_store(|st| st.suggestions()).map_err(err)
 }
 
 /// Adds a proposal to the dictionary; returns the new entry's id.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn accept_dictionary_suggestion(state: State<AppState>, id: i64) -> R<i64> {
     state
         .engine
@@ -381,7 +387,7 @@ pub fn accept_dictionary_suggestion(state: State<AppState>, id: i64) -> R<i64> {
         .ok_or_else(|| "this suggestion is no longer pending".to_string())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn dismiss_dictionary_suggestion(state: State<AppState>, id: i64) -> R<()> {
     state
         .engine
@@ -389,7 +395,7 @@ pub fn dismiss_dictionary_suggestion(state: State<AppState>, id: i64) -> R<()> {
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_dictionary(state: State<AppState>, path: String) -> R<usize> {
     let text = std::fs::read_to_string(&path).map_err(err)?;
     state
@@ -418,19 +424,19 @@ pub fn import_dictionary(state: State<AppState>, path: String) -> R<usize> {
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn export_dictionary(state: State<AppState>, path: String) -> R<usize> {
     let rows = state.engine.with_store(|st| st.dictionary()).map_err(err)?;
     write_json(&path, &rows)?;
     Ok(rows.len())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_snippets(state: State<AppState>) -> R<Vec<SnippetEntry>> {
     state.engine.with_store(|st| st.snippets()).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn save_snippet(state: State<AppState>, trigger: String, expansion: String) -> R<i64> {
     state
         .engine
@@ -438,7 +444,7 @@ pub fn save_snippet(state: State<AppState>, trigger: String, expansion: String) 
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn delete_snippet(state: State<AppState>, id: i64) -> R<()> {
     state
         .engine
@@ -446,7 +452,7 @@ pub fn delete_snippet(state: State<AppState>, id: i64) -> R<()> {
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn import_snippets(state: State<AppState>, path: String) -> R<usize> {
     let v: Vec<Value> =
         serde_json::from_str(&std::fs::read_to_string(&path).map_err(err)?).map_err(err)?;
@@ -465,14 +471,14 @@ pub fn import_snippets(state: State<AppState>, path: String) -> R<usize> {
         .map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn export_snippets(state: State<AppState>, path: String) -> R<usize> {
     let rows = state.engine.with_store(|st| st.snippets()).map_err(err)?;
     write_json(&path, &rows)?;
     Ok(rows.len())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_stats(state: State<AppState>) -> R<Stats> {
     state.engine.with_store(|st| st.stats()).map_err(err)
 }
@@ -538,12 +544,17 @@ pub async fn transcribe_file(state: State<'_, AppState>, path: String) -> R<Valu
     let s = state.engine.settings();
     let engine = state.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let guard = engine.shared.store.lock().unwrap();
-        sayglyph_core::engine::transcribe_file(
+        // Read up front: holding the store while the model loads and runs
+        // would block dictation and every screen that reads the store.
+        let (dictionary, snippets) = engine
+            .with_store(|st| Ok((st.dictionary()?, st.snippets()?)))
+            .unwrap_or_default();
+        sayglyph_core::engine::transcribe_file_with(
             std::path::Path::new(&path),
             &s,
             true,
-            guard.as_ref(),
+            &dictionary,
+            &snippets,
         )
         .map(|(text, raw, language)| json!({"text": text, "raw": raw, "language": language}))
         .map_err(|e| format!("{e:#}"))
@@ -552,17 +563,17 @@ pub async fn transcribe_file(state: State<'_, AppState>, path: String) -> R<Valu
     .map_err(err)?
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_permission(kind: String) -> R<()> {
     crate::permissions::request(&kind).map_err(err)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_audit(limit: usize) -> Vec<Value> {
     audit::tail(limit.min(1000))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_data_folder() -> R<()> {
     let dir = paths::ensure_home().map_err(err)?;
     #[cfg(target_os = "macos")]
@@ -575,7 +586,7 @@ pub fn open_data_folder() -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn reset_all(state: State<AppState>) -> R<()> {
     {
         let mut guard = state.engine.shared.store.lock().unwrap();
