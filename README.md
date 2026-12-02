@@ -1,3 +1,4 @@
+<!-- mcp-name: io.github.DamienDrash/sayglyph -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph – hold a key, speak, release: clean text in any app. Whisper and a local language model on your own computer. Local only, 99 languages, encrypted history, MDM policy, MCP server.">
 </p>
@@ -18,9 +19,8 @@
   <br>
   <a href="#installation"><img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Apple%20silicon-0b1020?logo=apple" alt="macOS 13+ on Apple silicon"></a>
   <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-beta-0b1020" alt="Windows and Linux: beta"></a>
-  <a href="#installation"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
-  <a href="#installation"><img src="https://img.shields.io/winget/v/DamienDrash.Sayglyph?label=winget&color=0b1020" alt="winget"></a>
-  <a href="#installation"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
+  <a href="#package-managers"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
+  <a href="#package-managers"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
   <br>
   <img src="https://img.shields.io/badge/runs-100%25%20local-ee7f2d" alt="Runs 100 % local">
   <img src="https://img.shields.io/badge/telemetry-none-ee7f2d" alt="Telemetry: none">
@@ -35,6 +35,15 @@
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml/badge.svg" alt="REUSE compliant"></a>
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
   <a href="docs/enterprise/DEPLOYMENT.md"><img src="https://img.shields.io/badge/MDM-managed%20preferences-0b1020" alt="MDM: managed preferences"></a>
+  <!-- Add each badge once the listing is live (docs/PACKAGING.md):
+  <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/DamienDrash/Sayglyph"><img src="https://img.shields.io/winget/v/DamienDrash.Sayglyph?label=winget&color=0b1020" alt="winget"></a>
+  <a href="https://aur.archlinux.org/packages/sayglyph-bin"><img src="https://img.shields.io/aur/version/sayglyph-bin?label=AUR&color=0b1020&logo=archlinux" alt="AUR"></a>
+  <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph"><img src="https://img.shields.io/badge/MCP%20Registry-io.github.DamienDrash%2Fsayglyph-7c5cff" alt="Official MCP Registry"></a>
+  <a href="https://glama.ai/mcp/servers/DamienDrash/sayglyph"><img src="https://glama.ai/mcp/servers/DamienDrash/sayglyph/badges/score.svg" alt="Sayglyph MCP server on Glama" height="20"></a>
+  <a href="https://mcpservers.org/servers/damiendrash/sayglyph"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" height="20"></a>
+  <a href="https://lobehub.com/mcp/damiendrash-sayglyph"><img src="https://lobehub.com/badge/mcp/damiendrash-sayglyph" alt="MCP Badge" height="20"></a>
+  <a href="https://github.com/punkpeye/awesome-mcp-servers"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome MCP Servers"></a>
+  -->
 </p>
 
 <p align="center">
@@ -52,7 +61,7 @@
 > [!TIP]
 > **Sayglyph is free and stays free – no subscription, no account, no tracking.** The leading cloud dictation apps cost $120–144 a year ([comparison](docs/COMPARISON.md)) and send your voice to their servers. If Sayglyph replaces one for you, consider [sponsoring the project](https://github.com/sponsors/DamienDrash).
 
-> Status: **alpha** · version 0.1.0. Everything below works end to end on macOS and is covered by a live test that drives the bundled app into TextEdit. Signed and notarized downloads follow with the first public release. **Windows and Linux are new and in beta**: the same app builds and its tests run on both systems in CI, but it has not yet been tried by hand on real Windows and Linux desktops – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)).
+> Status: **alpha** · version 0.2.0. Everything below works end to end on macOS and is covered by a live test that drives the bundled app into TextEdit. Signed and notarized downloads follow with the first public release. **Windows and Linux are new and in beta**: the same app builds and its tests run on both systems in CI, but it has not yet been tried by hand on real Windows and Linux desktops – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)).
 
 ---
 
@@ -152,6 +161,25 @@ A menu bar app with guided set-up for the three macOS permissions (microphone, i
 > [!NOTE]
 > **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech and clean-up run on the processor on Windows and Linux (GPU builds from source). Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
 
+### Package managers
+
+```bash
+brew install --cask damiendrash/tap/sayglyph      # macOS: app + `sayglyph` command (Homebrew may ask: brew trust damiendrash/tap)
+```
+
+```powershell
+scoop bucket add sayglyph https://github.com/DamienDrash/scoop-bucket
+scoop install sayglyph/sayglyph                   # Windows: app + `sayglyph` command, no installer, no admin rights
+winget install DamienDrash.Sayglyph               # Windows, once accepted into winget
+```
+
+```bash
+yay -S sayglyph-bin                               # Arch Linux (AUR), once published
+docker run -i --rm -v sayglyph-data:/data -e SAYGLYPH_DB_KEY=<64 hex> ghcr.io/damiendrash/sayglyph   # MCP server only
+```
+
+The manifests are generated from each release's checksums and installed on real machines in CI before they are published ([docs/PACKAGING.md](docs/PACKAGING.md)).
+
 Requirements on macOS: 8 GB memory (16 GB recommended for the default clean-up model) and about 3.5 GB of disk space for the models. After the one-time model download, Sayglyph works offline.
 
 **Desktop app** from source:
@@ -199,6 +227,8 @@ Every command takes `--json`. Step by step: [docs/USER-GUIDE.md](docs/USER-GUIDE
 ```bash
 claude mcp add sayglyph -- /Applications/Sayglyph.app/Contents/MacOS/sayglyph-cli mcp
 ```
+
+On Windows the program is `sayglyph-cli.exe` in the install folder, on Linux `/usr/bin/sayglyph-cli`; with Homebrew, Scoop or the AUR simply `sayglyph`. A container image (`ghcr.io/damiendrash/sayglyph`) runs the server without the desktop app. Every client and path: [llms-install.md](llms-install.md).
 
 It **cannot** start the microphone, type into other apps, change settings or delete anything – an assistant must never be able to listen in. `--read-only` and `--no-history` narrow it further. What a tool returns goes to your assistant's provider; details in [docs/MCP.md](docs/MCP.md).
 

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.DamienDrash/sayglyph",
+  "title": "Sayglyph",
+  "description": "Local dictation tools: clean up text, transcribe audio files, dictionary, snippets. No network.",
+  "websiteUrl": "https://github.com/DamienDrash/sayglyph",
+  "repository": {
+    "url": "https://github.com/DamienDrash/sayglyph",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/damiendrash/sayglyph:0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-v",
+          "value": "sayglyph-data:/data",
+          "description": "Keep models, dictionary, snippets and history in a Docker volume"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "SAYGLYPH_DB_KEY",
+          "description": "Key of the encrypted database, 64 hex characters (the image's default is a public demo key)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

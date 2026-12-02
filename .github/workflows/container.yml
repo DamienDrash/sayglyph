@@ -1,0 +1,153 @@
+name: Container and MCP Registry
+
+# Builds packaging/docker/Dockerfile from a published release's Linux .deb and checks that the
+# MCP server in it answers initialize, tools/list and a tool call over stdio.
+# When a release is published (or on a manual run with `publish`), it also pushes the image to
+# ghcr.io/damiendrash/sayglyph:<version> with build provenance and publishes server.json to the
+# official MCP Registry as io.github.DamienDrash/sayglyph (registryType "oci"). The registry
+# reads the image's io.modelcontextprotocol.server.name label, so the ghcr.io package must be
+# public before that step can pass.
+# Manual publish of an existing release: gh workflow run container.yml -f tag=v0.2.0 -f publish=true
+on:
+  pull_request:
+    paths: ["packaging/docker/**", "server.json", ".github/workflows/container.yml"]
+  push:
+    branches: [main]
+    paths: ["packaging/docker/**", "server.json", ".github/workflows/container.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.2.0 (empty: the Dockerfile's VERSION)"
+        required: false
+      publish:
+        description: "Push the image to ghcr.io and publish to the MCP Registry"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/damiendrash/sayglyph
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io (publish only)
+      id-token: write # build provenance (publish only)
+      attestations: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      pushed: ${{ steps.push.outputs.digest != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REL_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -euo pipefail
+          tag="${REL_TAG:-$(sed -n 's/^ARG VERSION=//p' packaging/docker/Dockerfile)}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || { echo "unexpected tag $tag" >&2; exit 1; }
+          if [ "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null)" != "false" ]; then
+            echo "::notice::Release $tag is not published yet; nothing to build."
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Build
+        if: steps.tag.outputs.tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: docker build --build-arg "VERSION=$TAG" -t "$IMAGE:${TAG#v}" packaging/docker
+      - name: MCP handshake
+        if: steps.tag.outputs.tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_status","arguments":{}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"clean_text","arguments":{"text":"um so the meeting is on tuesday"}}}' \
+            | docker run -i --rm "$IMAGE:${TAG#v}" > out.jsonl
+          python3 - "${TAG#v}" <<'PY'
+          import json, sys
+          r = {m["id"]: m for m in map(json.loads, open("out.jsonl")) if "id" in m}
+          info = r[1]["result"]["serverInfo"]
+          assert info["name"] == "sayglyph" and info["version"] == sys.argv[1], info
+          tools = {t["name"] for t in r[2]["result"]["tools"]}
+          assert {"get_status", "clean_text", "transcribe_file", "list_dictionary"} <= tools, tools
+          for i in (3, 4):
+              assert not r[i]["result"].get("isError"), r[i]
+          print("ok:", len(tools), "tools;", r[4]["result"]["content"][0]["text"][:200])
+          PY
+      - name: Push to ghcr.io
+        id: push
+        if: steps.tag.outputs.tag && (github.event_name == 'release' || inputs.publish)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${TAG#v}"
+          docker tag "$IMAGE:${TAG#v}" "$IMAGE:latest"
+          docker push "$IMAGE:latest"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:${TAG#v}" | cut -d@ -f2)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        if: steps.push.outputs.digest
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  registry:
+    name: Publish to the MCP Registry
+    needs: image
+    if: needs.image.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # MCP Registry login with GitHub OIDC
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.21
+      TAG: ${{ needs.image.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: server.json for this release
+        run: |
+          set -euo pipefail
+          v="${TAG#v}"
+          jq --arg v "$v" --arg id "$IMAGE:$v" \
+            '.version = $v | .packages[0].identifier = $id' server.json > server.release.json
+          mv server.release.json server.json
+          cat server.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
