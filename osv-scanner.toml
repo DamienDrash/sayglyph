@@ -1,0 +1,59 @@
+# OSV-Scanner configuration (https://google.github.io/osv-scanner/configuration/), also read by
+# the OpenSSF Scorecard "Vulnerabilities" check. None of these is a vulnerability: they are
+# "unmaintained" or "unsound" notices explained in .cargo/audit.toml, where `cargo audit` still
+# reports them in each CI run. Keep both files in step; every entry expires and must be reviewed.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0429"
+ignoreUntil = 2027-06-01
+reason = "glib 0.18 unsound VariantStrIter; Linux-only Tauri dependency, never compiled for macOS. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-06-01
+reason = "chrono 0.4 marked unmaintained; no vulnerability; no drop-in successor yet. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0370"
+ignoreUntil = 2027-06-01
+reason = "proc-macro-error unmaintained; build time only, Linux only via glib-macros 0.18. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0075"
+ignoreUntil = 2027-06-01
+reason = "unic-* 0.9 unmaintained, via urlpattern in tauri-utils; no vulnerability. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0080"
+ignoreUntil = 2027-06-01
+reason = "unic-* 0.9 unmaintained, via urlpattern in tauri-utils; no vulnerability. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0081"
+ignoreUntil = 2027-06-01
+reason = "unic-* 0.9 unmaintained, via urlpattern in tauri-utils; no vulnerability. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0098"
+ignoreUntil = 2027-06-01
+reason = "unic-* 0.9 unmaintained, via urlpattern in tauri-utils; no vulnerability. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0100"
+ignoreUntil = 2027-06-01
+reason = "unic-* 0.9 unmaintained, via urlpattern in tauri-utils; no vulnerability. See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-06-01
+reason = "zvariant unmaintained notice, via zbus (Linux only). See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-06-01
+reason = "zbus_names unmaintained notice, via zbus (Linux only). See .cargo/audit.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-06-01
+reason = "zvariant_derive unmaintained notice, via zbus (Linux only). See .cargo/audit.toml."

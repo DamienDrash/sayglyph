@@ -1,0 +1,19 @@
+Sayglyph – local dictation for macOS
+Copyright 2026 Damien Frigewski and the Sayglyph contributors
+
+This product is licensed under the MIT License or the Apache License 2.0,
+at your option (see LICENSE-MIT and LICENSE-APACHE).
+
+Sayglyph builds on these projects, linked into the binaries:
+- whisper.cpp and ggml (MIT), through whisper-rs (Unlicense)
+- llama.cpp (MIT), through llama-cpp-2 (MIT OR Apache-2.0)
+- SQLCipher (BSD-3-Clause) and OpenSSL (Apache-2.0), through rusqlite
+- Tauri (MIT OR Apache-2.0)
+
+Models are not part of this product. They are downloaded on request from
+their publishers on Hugging Face, pinned to a revision and checked against
+a SHA-256 hash, and keep their own licences:
+- Whisper large-v3-turbo, small, base (OpenAI, MIT; GGML conversions by ggerganov)
+- Silero VAD v5 (Silero Team, MIT; GGML conversion by ggml-org)
+- Qwen3-4B (Alibaba Cloud, Apache-2.0; GGUF by Qwen)
+- Qwen2.5-1.5B-Instruct (Alibaba Cloud, Apache-2.0; GGUF by Qwen)

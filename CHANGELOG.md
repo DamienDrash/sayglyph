@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org).
+
+## Unreleased
+
+## Sayglyph v0.1.0 — 2026-12-02
+
+Stage: alpha. First complete version, not yet published.
+
+### Added
+- Push-to-talk dictation in every app: hold fn (or right ⌥, ⌘, ⌃), speak, release; double tap or fn+space for hands-free, esc to cancel, accidental short presses ignored.
+- On-device recognition with Whisper large-v3-turbo (Metal) and Silero voice activity detection, 99 languages.
+- On-device clean-up with Qwen3 4B in a separate model host: fillers, punctuation, self-corrections; guards against rewording, translation and prompt injection with a rule-based fallback.
+- Styles per app category (personal, work, email, code, other): formal, casual, very casual, excited, verbatim.
+- Personal dictionary with "heard as" corrections, snippets, spoken layout commands ("new line", "neuer Absatz").
+- Command mode: rewrite selected text by voice (fn+⌃).
+- Encrypted history, dictionary, snippets and stats (SQLCipher, key in the login keychain), retention from 1 to 3650 days or off.
+- Home screen with words per minute, time saved, streaks, heatmap and top apps.
+- Desktop app in the 404ME design language: eight screens, onboarding for the three macOS permissions, recording overlay that never takes the focus, light and dark, English and German.
+- Organisation policy through managed preferences (11 keys), sample configuration profile, audit log without text.
+- Command line `sayglyph` with 14 commands and `--json`; MCP server without microphone or insertion tools.
+- Pinned, hash-checked model downloads; optional loopback-only OpenAI-compatible server.
+
+### Security
+- Nothing is inserted into password fields or while the screen is locked; the text is only copied.
+- Pasteboard entries carry transient and concealed markers; the previous clipboard is restored.
+- All files owner-only; strict CSP and one permission per app command.

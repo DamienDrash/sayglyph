@@ -1,31 +1,65 @@
-# Roadmap · Sayglyph
+# ROADMAP · Sayglyph
 
-## M1 · MVP: Fn halten, sprechen, Text einfügen · Gewicht 25 · erfüllt: 18
-- [x] **M1.1 Rust-Workspace (core + app), fmt/clippy sauber** — `cargo clippy --all-targets` ohne Warnung, 3 Tests, 2026-12-02
-- [x] **M1.2 Lokale Erkennung mit whisper.cpp (Metal)** — `sayglyph transcribe`: 7,1 s deutsche Testsprache in 0,8–1,6 s auf dem Mac, 2026-12-02
-- [x] **M1.3 Modell-Download mit fester Revision und SHA-256** — `large-v3-turbo-q5` geladen und geprüft, 2026-12-02
-- [x] **M1.4 Menüleisten-App, Fn per Event Tap, Einfügen per ⌘V mit Rücksicherung der Zwischenablage** — baut, `scripts/bundle.sh` erzeugt signiertes `Sayglyph.app` (ad hoc)
-- [ ] **M1.5 Handtest: Diktat in TextEdit, Mail, Slack, Terminal** 👤 — Rechte (Mikrofon, Eingabeüberwachung, Bedienungshilfen) und Fn-Druck brauchen Damien
-- [ ] **M1.6 Einstellungsfenster statt Umgebungsvariablen** ⚙
+**Stand:** 2026-12-02 · **Fortschritt: 84,0 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
-## M2 · Flow-Schicht · Gewicht 30 · erfüllt: 0
-- [ ] **M2.1 Lokale LLM-Bereinigung (Füllwörter, Satzzeichen, Selbstkorrekturen)** ⚙ — llama.cpp, Modell 1–4B, fester Prompt
-- [ ] **M2.2 Ton je App (Mail förmlich, Chat locker, Code wörtlich)** ⚙
-- [ ] **M2.3 Persönliches Wörterbuch und Ersetzungen** ⚙ — z. B. „Seigliff“ → „Sayglyph“
-- [ ] **M2.4 Snippets per Sprachkürzel** ⚙
-- [ ] **M2.5 Verlauf (SQLite), abschaltbar, lokal** ⚙
+Sayglyph: lokale Diktier-App für macOS in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Mac). „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
-## M3 · Command Mode · Gewicht 15 · erfüllt: 0
-- [ ] **M3.1 Markierten Text per Sprache umschreiben** ⚙ — Accessibility-API
-- [ ] **M3.2 Einfügen ohne Zwischenablage über AXUIElement, wo möglich** ⚙
+Referenzdokumente: [README](README.md) · [Benutzerhandbuch](docs/USER-GUIDE.md) · [Unternehmen](docs/enterprise/DEPLOYMENT.md) · [Bedrohungsmodell](docs/THREAT-MODEL.md) · [Architektur](docs/ARCHITECTURE.md) · [Marktrecherche](docs/research/2026-12-02-dictation-market.md)
 
-## M4 · Tempo und Qualität · Gewicht 15 · erfüllt: 0
-- [ ] **M4.1 VAD und Erkennung schon während des Sprechens** ⚙
-- [ ] **M4.2 Parakeet (ONNX) als schnelle Alternative** ⚙
-- [ ] **M4.3 Latenz-Messreihe mit echter Sprache** ⚙
+## M1 · Diktat-Kern · Gewicht 25 · erfüllt: 25
+- [x] **M1.1 Rust-Workspace core, llm, cli, app** — `cargo clippy --workspace --all-targets -- -D warnings` ohne Befund, 2026-12-02
+- [x] **M1.2 Erkennung mit whisper.cpp (Metal) und Silero-VAD** — `crates/core/src/stt.rs`; Live-Test: 9 s deutsche Sprache in 1,4 s erkannt
+- [x] **M1.3 Modellkatalog mit fester Revision und SHA-256** — `crates/core/src/models.rs`, 7 Modelle; `sayglyph models verify` grün
+- [x] **M1.4 Trigger-Taste per Event Tap (Fn, rechte ⌥/⌘/⌃), Freihändig, Esc, Mindestdruckdauer** — `hotkey.rs`, `engine.rs`; Live-Test: kurzer Tipp verworfen, Doppeltipp freihändig
+- [x] **M1.5 Einfügen per ⌘V mit Rücksicherung der Zwischenablage** — `insert.rs`; Live-Test: Text in TextEdit, Zwischenablage wiederhergestellt
+- [x] **M1.6 Kein Einfügen in Passwortfelder und Sperrbildschirm** — `context.rs::secure_input_active`; Live-Test bei gesperrtem Bildschirm: Einfügen verweigert
+- [x] **M1.7 Lokale LLM-Bereinigung (Qwen3 4B, eigener Prozess)** — `crates/llm`; Selbstkorrektur „Dienstag – nein, Mittwoch“ → „Mittwoch“, 0,9–1,3 s
+- [x] **M1.8 Schutz vor Umformulieren, Übersetzen und Prompt-Injection** — Längen-, Wort- und Sprachprüfung mit Rückfall auf Regeln, Tests in `pipeline.rs`
+- [x] **M1.9 Stil je App-Kategorie** — 5 Kategorien, 5 Stile, `settings.rs`, `prompt.rs`
+- [x] **M1.10 Wörterbuch, Textbausteine, gesprochene Befehle** — `text.rs`; Live-Test: „Seigliff“ → „Sayglyph“, „meine Signatur“ → Grußformel
+- [x] **M1.11 Befehlsmodus (Fn+⌃) für markierten Text** — `engine.rs` Mode::Command
+- [x] **M1.12 Sauberes Beenden (GPU-Ressourcen vor Prozessende frei)** — `Handle::shutdown`, SIGTERM-Pfad; Live-Test ohne GGML-Assert
 
-## M5 · Verteilung · Gewicht 15 · erfüllt: 0
-- [ ] **M5.1 Signiert und notarisiert (Developer ID)** 👤
-- [ ] **M5.2 Lizenz festlegen** 👤
-- [ ] **M5.3 Öffentliches Repo und erste Version** 👤 GO-1
-- [ ] **M5.4 MCP-Schnittstelle (Diktat auslösen, Verlauf lesen)** ⚙
+## M2 · Desktop-App · Gewicht 20 · erfüllt: 16,7
+- [x] **M2.1 Tauri-Shell: Menüleiste, Overlay ohne Fokus, Einzelinstanz, Autostart** — `app/src-tauri/src/lib.rs`
+- [x] **M2.2 Oberfläche im 404ME-Stil (8 Bildschirme, hell/dunkel, DE/EN)** — `app/src`, `npm run build` mit svelte-check 0 Warnungen, 57 Screenshots
+- [x] **M2.3 Einrichtung in 5 Schritten mit den drei macOS-Rechten** — `Onboarding.svelte`, `permissions.rs`
+- [x] **M2.4 Strikte Rechte je Befehl, Overlay nur Ereignisse, CSP** — `capabilities/`, `tauri.conf.json`
+- [x] **M2.5 Live-Test der gebündelten App bis in TextEdit** — `scripts/e2e-app.sh` PASS 2026-12-02 05:16 (2,5 s vom Loslassen bis Text)
+- [ ] **M2.6 Handtest mit echtem Mikrofon und echter Fn-Taste** 👤 — Mikrofonrecht kann nur Damien erteilen; Schritte in PO-STATUS
+
+## M3 · Unternehmen · Gewicht 15 · erfüllt: 15
+- [x] **M3.1 Verschlüsselte Ablage (SQLCipher, Schlüssel im Schlüsselbund, Dateien 0600)** — `store.rs`, `secrets.rs`, `paths.rs`
+- [x] **M3.2 MDM-Richtlinie über Managed Preferences** — 11 Schlüssel, `policy.rs`; Beispielprofil `packaging/mdm/Sayglyph-policy.mobileconfig`, `plutil -lint` OK, `sayglyph policy` liest es
+- [x] **M3.3 Audit-Log ohne Text, abschaltbar per Richtlinie** — `audit.rs`
+- [x] **M3.4 Offline-Verteilung der Modelle** — `docs/enterprise/DEPLOYMENT.md`
+- [x] **M3.5 Unterlagen für die Sicherheitsprüfung** — THREAT-MODEL, PRIVACY, ARCHITECTURE, SECURITY ✍
+
+## M4 · Kommandozeile und MCP · Gewicht 10 · erfüllt: 10
+- [x] **M4.1 CLI mit 14 Befehlen und `--json`** — `crates/cli`, `sayglyph doctor` grün
+- [x] **M4.2 MCP-Server ohne Mikrofon- und Einfügewerkzeuge** — `crates/cli/src/mcp.rs`, 11 Werkzeuge, Protokolltests
+- [x] **M4.3 `sayglyph listen` ohne App** — Ctrl+C beendet sauber
+
+## M5 · Qualität und Sicherheit · Gewicht 15 · erfüllt: 11,3
+- [x] **M5.1 Unit-Tests** — 39 Tests grün (`cargo test --workspace`), 2026-12-02
+- [x] **M5.2 Live-End-to-End-Test des Kerns** — `scripts/e2e-live.sh` PASS 2026-12-02 05:10
+- [x] **M5.3 Live-Test der App** — siehe M2.5
+- [x] **M5.4 fmt, clippy `-D warnings`, svelte-check ohne Warnung** — 2026-12-02
+- [x] **M5.5 `cargo audit` ohne Schwachstelle** — 10 Hinweise „unmaintained“ dokumentiert in `.cargo/audit.toml`
+- [x] **M5.6 Bedrohungsmodell (STRIDE)** — `docs/THREAT-MODEL.md`
+- [ ] **M5.7 CI auf GitHub einmal grün** ⚙ — `.github/workflows/ci.yml` vorbereitet, läuft erst nach dem Push (GO-1)
+- [ ] **M5.8 `reuse lint` grün** ⚙ — `REUSE.toml` vorhanden, Prüfung läuft im CI
+
+## M6 · Verteilung · Gewicht 15 · erfüllt: 6
+- [x] **M6.1 Build von `Sayglyph.app` und `.dmg`** — `scripts/build-app.sh`, 49 MB App, 19 MB dmg, ad hoc signiert
+- [x] **M6.2 Notarisierungsskript** — `scripts/notarize.sh` (Keychain-Profil, kein Passwort im Repo)
+- [ ] **M6.3 Developer-ID-Signatur und Notarisierung** 👤 — braucht Damiens Zertifikat und ein notarytool-Profil
+- [ ] **M6.4 GitHub-Repo anlegen und pushen** 👤 GO-1
+- [ ] **M6.5 Version v0.1.0 taggen und veröffentlichen** 👤 GO-2
+
+## Ideen nach v0.1 (aus der Marktrecherche, nicht gewichtet)
+- Live-Transkription schon während des Sprechens (Streaming), Parakeet als schnelle Alternative
+- Kontext aus dem fokussierten Feld (Namen aus der Mail, auf die man antwortet)
+- Weitere UI-Sprachen (FR, ES, IT wie bei 404ME)
+- Homebrew-Cask, MCP-Registry-Eintrag, `.mcpb`-Paket für Claude Desktop
+- Windows-Version (Tauri ist plattformübergreifend; Tastenhaken und Einfügen fehlen)

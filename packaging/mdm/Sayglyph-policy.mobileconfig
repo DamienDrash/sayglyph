@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Sample configuration profile for Sayglyph (docs/enterprise/DEPLOYMENT.md).
+  Every key is optional; a key that is present is enforced and shown as
+  "Managed" in the app. Remove what you do not want to fix. Replace both
+  PayloadUUID values with your own (uuidgen) and adjust PayloadOrganization.
+-->
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>dev.sayglyph.app</string>
+      <key>PayloadIdentifier</key>
+      <string>com.example.sayglyph.policy</string>
+      <key>PayloadUUID</key>
+      <string>BFA44E6D-CB6D-4D71-8279-1C6ACABDEC0C</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>PayloadDisplayName</key>
+      <string>Sayglyph policy</string>
+
+      <key>Organization</key>
+      <string>Example Corp</string>
+      <key>HistoryEnabled</key>
+      <true/>
+      <key>MaxHistoryRetentionDays</key>
+      <integer>14</integer>
+      <key>AllowModelDownload</key>
+      <false/>
+      <key>AllowedModels</key>
+      <array>
+        <string>whisper-large-v3-turbo-q5</string>
+        <string>silero-vad-v5</string>
+        <string>qwen3-4b</string>
+      </array>
+      <key>AllowLocalEndpoint</key>
+      <false/>
+      <key>CleanupLevel</key>
+      <string>full</string>
+      <key>Language</key>
+      <string>auto</string>
+      <key>CommandModeEnabled</key>
+      <true/>
+      <key>ContextFromSelection</key>
+      <false/>
+      <key>AuditLog</key>
+      <true/>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key>
+  <string>Sayglyph</string>
+  <key>PayloadDescription</key>
+  <string>Policy for the Sayglyph dictation app.</string>
+  <key>PayloadIdentifier</key>
+  <string>com.example.sayglyph</string>
+  <key>PayloadOrganization</key>
+  <string>Example Corp</string>
+  <key>PayloadScope</key>
+  <string>System</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>34CE4E17-4D70-47E6-82A6-FA87C22CD81F</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>

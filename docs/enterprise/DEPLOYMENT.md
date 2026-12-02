@@ -1,0 +1,106 @@
+# Deploying Sayglyph in an organisation
+
+Sayglyph is built for organisations that cannot send voice or text to a cloud service: legal, health, public sector, finance, engineering under NDA. Recognition and clean-up run on each Mac, there is no account and no server, and every setting that matters for compliance can be fixed centrally with a configuration profile.
+
+## Contents
+
+1. [What leaves the Mac](#what-leaves-the-mac)
+2. [Rolling out the app](#rolling-out-the-app)
+3. [Pre-approving permissions (PPPC)](#pre-approving-permissions-pppc)
+4. [Providing models without internet access](#providing-models-without-internet-access)
+5. [Policy keys](#policy-keys)
+6. [Audit log](#audit-log)
+7. [Data on the Mac](#data-on-the-mac)
+8. [Checklist for your security review](#checklist-for-your-security-review)
+
+## What leaves the Mac
+
+| Connection | When | Can be blocked |
+|---|---|---|
+| `huggingface.co` and its CDN (HTTPS) | only when a user downloads a model | `AllowModelDownload = false` |
+| a loopback address (`127.0.0.1`, `::1`) | only if a user selects a local OpenAI-compatible server | `AllowLocalEndpoint = false` |
+
+Nothing else. No telemetry, no crash reporting, no update check, no licence check. Audio is held in memory only for the length of one dictation and never written to disk.
+
+## Rolling out the app
+
+Distribute `Sayglyph.app` (from the signed and notarized `.dmg`) with your software distribution tool (Jamf Pro, Kandji, Intune, Mosyle, Munki, …) into `/Applications`. The bundle identifier is `dev.sayglyph.app`. The app is a menu bar app (no Dock icon) and needs macOS 13 or later on Apple silicon.
+
+The command line `sayglyph` is inside the bundle at `Sayglyph.app/Contents/MacOS/sayglyph-cli`. Link it onto the `PATH` if your users want it.
+
+## Pre-approving permissions (PPPC)
+
+With a Privacy Preferences Policy Control payload, your MDM can pre-approve **Accessibility** for Sayglyph. Apple does not allow an MDM to grant **Microphone** or **Input Monitoring** (ListenEvent); users confirm those once during set-up.
+
+| Service | Identifier | Code requirement |
+|---|---|---|
+| Accessibility | `dev.sayglyph.app` | `identifier "dev.sayglyph.app" and anchor apple generic and certificate leaf[subject.OU] = "<TEAMID>"` |
+
+Get the exact code requirement of your copy with `codesign -dr - /Applications/Sayglyph.app`.
+
+## Providing models without internet access
+
+Models live in `~/Library/Application Support/dev.Sayglyph.Sayglyph/models/`. On a Mac with internet access, download them once (`sayglyph models download <id>`), then distribute the files with your tool into that folder for each user. Sayglyph checks the size of every file at start and `sayglyph models verify` checks the SHA-256 against the pinned catalogue. Combine with `AllowModelDownload = false` and `AllowedModels`.
+
+| Model id | File | SHA-256 and revision |
+|---|---|---|
+| `whisper-large-v3-turbo-q5` | `ggml-large-v3-turbo-q5_0.bin` | `sayglyph models list --json` |
+| `silero-vad-v5` | `ggml-silero-v5.1.2.bin` | |
+| `qwen3-4b` | `Qwen3-4B-Q4_K_M.gguf` | |
+| `qwen2.5-1.5b` | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | |
+
+## Policy keys
+
+Sayglyph reads the managed preferences of the domain **`dev.sayglyph.app`**. A sample profile is in [`packaging/mdm/Sayglyph-policy.mobileconfig`](../../packaging/mdm/Sayglyph-policy.mobileconfig). Every key is optional; a key that is set is enforced and shown as *Managed by <Organization>* in the app, and users cannot change it there or in `settings.json`.
+
+| Key | Type | Effect |
+|---|---|---|
+| `Organization` | string | name shown next to managed settings |
+| `HistoryEnabled` | bool | `false`: no dictation is stored at all |
+| `MaxHistoryRetentionDays` | integer | upper limit; older entries are deleted hourly |
+| `AllowModelDownload` | bool | `false`: no network access at all; models must be pre-installed |
+| `AllowedModels` | array of strings | only these model ids can be selected or downloaded |
+| `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used |
+| `CleanupLevel` | string | `none`, `light` or `full` |
+| `Language` | string | `auto` or a language code such as `de`, `en` |
+| `CommandModeEnabled` | bool | `false`: no rewriting of selected text |
+| `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
+| `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
+
+Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences.
+
+## Audit log
+
+`~/Library/Application Support/dev.Sayglyph.Sayglyph/audit.jsonl` – one JSON object per line, owner-only, rotated at 5 MB (one previous file is kept). It contains **metadata only, never dictated text**:
+
+| Event | Fields |
+|---|---|
+| `app_started` | version, whether a policy is active |
+| `dictation` | mode, app category, words, audio/recognition/clean-up/total milliseconds, inserted, stored in history, fallback used |
+| `dictation_failed` | mode |
+| `settings_changed` | – |
+| `model_downloaded` / `model_removed` | model id, SHA-256 |
+| `history_exported` / `history_cleared` | number of entries |
+| `reset` | – |
+
+Collect it with your log shipper if you need evidence that dictation stayed local; `sayglyph audit --tail 50 --json` prints the latest entries.
+
+## Data on the Mac
+
+| What | Where | Protection |
+|---|---|---|
+| History, dictionary, snippets, stats | `sayglyph.db` | SQLCipher (AES-256), `cipher_memory_security`, `secure_delete`; random 256-bit key in the login keychain (service `Sayglyph`, account `database-key`) |
+| Settings | `settings.json` | owner-only (0600), written atomically |
+| Audit log | `audit.jsonl` | owner-only, no text |
+| Models | `models/` | pinned revision, SHA-256 checked |
+| Audio | memory only | discarded after each dictation |
+
+The folder itself is created with permissions 0700. `sayglyph reset --yes` (or Settings → Data → Delete all data) removes the database and its key.
+
+## Checklist for your security review
+
+- [Threat model](../THREAT-MODEL.md) – assets, trust boundaries, STRIDE table, residual risks.
+- [Privacy](../PRIVACY.md) – what is processed, where, and for how long.
+- [Architecture](../ARCHITECTURE.md) – processes, permissions and data flow.
+- [MCP server](../MCP.md) – what an AI assistant can and cannot do.
+- Source code under MIT OR Apache-2.0; `Cargo.lock` committed; `cargo audit` in CI; dependencies pinned.

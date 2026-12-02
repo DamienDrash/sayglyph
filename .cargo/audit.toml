@@ -1,0 +1,33 @@
+# cargo-audit configuration (https://github.com/rustsec/rustsec/tree/main/cargo-audit).
+# Used locally (`cargo audit`) and by the "Security audit" job in .github/workflows/ci.yml.
+#
+# Policy:
+# - Vulnerabilities always fail the build.
+# - Unsound and yanked crates fail the build too, unless listed below with a reason.
+# - Unmaintained crates are reported as warnings (visible in every run) and listed at the
+#   bottom; they are not ignored.
+# Every ignored ID needs a comment: why it cannot be fixed now, why it does not affect
+# Sayglyph, and when to look again. Review this file with every release.
+
+[advisories]
+ignore = [
+    # RUSTSEC-2024-0429 – glib 0.18.5: unsound Iterator impls on `glib::VariantStrIter`.
+    # In Cargo.lock only because Tauri 2 declares gtk-rs 0.18 for Linux; Sayglyph ships
+    # for macOS only, so this code is never compiled into a release. Re-check when Tauri
+    # moves off gtk-rs 0.18.
+    "RUSTSEC-2024-0429",
+]
+informational_warnings = ["unmaintained", "unsound", "notice"]
+
+[output]
+deny = ["unsound", "yanked"]
+quiet = false
+
+# Known "unmaintained" warnings (not ignored, listed for review), as of 2026-12-02.
+# osv-scanner.toml lists the same IDs; CI checks that every ID there is explained here:
+# - RUSTSEC-2026-0543 chrono 0.4: dates of history and stats. No drop-in successor yet.
+# - RUSTSEC-2024-0370 proc-macro-error 1.0 via glib-macros 0.18 (Linux only, build time).
+# - RUSTSEC-2025-0075, RUSTSEC-2025-0080, RUSTSEC-2025-0081, RUSTSEC-2025-0098,
+#   RUSTSEC-2025-0100: unic-* 0.9 via urlpattern -> tauri-utils.
+# - RUSTSEC-2026-0370, RUSTSEC-2026-0371, RUSTSEC-2026-0372: zvariant, zbus_names,
+#   zvariant_derive via zbus (Linux only, Tauri plugins and keyring).

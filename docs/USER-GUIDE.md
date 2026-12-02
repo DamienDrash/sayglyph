@@ -1,0 +1,134 @@
+# User guide
+
+Sayglyph turns speech into clean text in any app on your Mac. Recognition and clean-up run on your Mac; nothing you say leaves it.
+
+## Contents
+
+1. [First start](#first-start)
+2. [Dictating](#dictating)
+3. [Styles per app](#styles-per-app)
+4. [Dictionary and snippets](#dictionary-and-snippets)
+5. [Command mode](#command-mode)
+6. [History and stats](#history-and-stats)
+7. [Models](#models)
+8. [Settings reference](#settings-reference)
+9. [Troubleshooting](#troubleshooting)
+
+## First start
+
+Open Sayglyph. A short set-up walks you through three permissions and the models:
+
+| Permission | Why Sayglyph needs it | Where in System Settings |
+|---|---|---|
+| **Microphone** | to hear you while you hold the trigger key; never otherwise | Privacy & Security → Microphone |
+| **Input Monitoring** | to notice the trigger key (Fn by default) in every app. Sayglyph only listens for that key, Esc and Space; it never records what you type | Privacy & Security → Input Monitoring |
+| **Accessibility** | to insert text into the app you are in, read selected text for command mode, and detect password fields | Privacy & Security → Accessibility |
+
+Then the set-up downloads two models (about 3.1 GB together) from their publishers on Hugging Face. Each download is pinned to a fixed revision and checked against a SHA-256 hash before it is used. After that, Sayglyph works without a network connection.
+
+Sayglyph lives in the menu bar. The window can be closed; dictation keeps working.
+
+> [!TIP]
+> If the Fn key opens the emoji picker or starts Apple's dictation, set System Settings → Keyboard → "Press 🌐 key to" → **Do Nothing**, or choose another trigger key in Settings.
+
+## Dictating
+
+| You do | Sayglyph does |
+|---|---|
+| Hold **Fn**, speak, release | records while you hold, then transcribes, cleans up and inserts the text where your cursor is |
+| Tap **Fn** twice quickly | hands-free: records until you tap Fn once more |
+| Press **Space** while holding Fn | switches to hands-free; you can let go |
+| Press **Esc** while recording | cancels; nothing is inserted |
+| Tap Fn shorter than 0.3 s | nothing – accidental presses are ignored |
+| Menu bar → **Paste last** | inserts the last dictation again |
+
+While you speak, a small bar at the bottom of the screen shows your voice level. It never takes the focus from the app you are in.
+
+Say **"new line"** / **"neue Zeile"** or **"new paragraph"** / **"neuer Absatz"** for line breaks. Fillers such as "um", "uh", "äh" and "ähm" are removed. When you correct yourself ("on Tuesday – no, I mean Wednesday"), only the correction remains.
+
+**Password fields:** when the focused field is a password field, or the screen is locked, Sayglyph inserts nothing and only copies the text to the clipboard.
+
+**Clipboard:** Sayglyph inserts by pasting. Your clipboard is saved before and restored afterwards, and clipboard managers are told to ignore the temporary entry ([nspasteboard.org](http://nspasteboard.org) markers). If you prefer, Settings → Insertion → **Type** types the text instead (slower, no clipboard involved).
+
+## Styles per app
+
+Sayglyph adjusts the clean-up to where you are writing. Apps fall into five categories:
+
+| Category | Examples | Default style |
+|---|---|---|
+| Personal | Messages, WhatsApp, Signal, Telegram | Casual – no full stop at the end of a chat message |
+| Work | Slack, Teams, Notion, Linear, Pages, Word | Formal |
+| Email | Mail, Outlook, Spark, Superhuman | Formal |
+| Code | Xcode, VS Code, Cursor, JetBrains IDEs, Terminal | Verbatim – no rewording |
+| Other | everything else | Casual |
+
+Styles: **Formal**, **Casual**, **Very casual** (lower case, minimal punctuation), **Excited** (an exclamation mark where it fits) and **Verbatim** (only fillers and spacing are tidied). Change the style per category in **Styles**, and move an app to another category in **Styles → Apps**.
+
+The clean-up level in Settings decides how much is changed overall: **None** (raw transcript), **Light** (rules only: fillers, dictionary, snippets, spoken commands) or **Full** (rules plus the local language model).
+
+## Dictionary and snippets
+
+**Dictionary.** Add names, products and terms Sayglyph should spell correctly. They are passed to recognition as vocabulary. If a word keeps coming out wrong, add the wrong spelling as *heard as*: "Seigliff" → "Sayglyph".
+
+**Snippets.** A snippet is a spoken cue that expands to text. Say "my address" and your full address is inserted; say "calendar link" and your booking link appears. A snippet replaces the cue wherever it occurs in the dictation.
+
+Both can be imported and exported as JSON (app or `sayglyph dict import|export`, `sayglyph snippets import|export`).
+
+## Command mode
+
+Select text in any app, hold **Fn + Control** and say what to do: "make this more formal", "translate into English", "turn this into bullet points". Sayglyph replaces the selection with the result. Command mode uses the local language model and can be switched off in Settings (or by your organisation).
+
+## History and stats
+
+**History** keeps your dictations – raw transcript and final text, app, style and timing – in an encrypted database on your Mac (SQLCipher; the key is in your login keychain). Search, copy, re-insert or delete entries; switch the history off completely or keep it for 1–3650 days.
+
+**Home** shows words dictated, your speaking speed in words per minute, time saved compared with typing at 40 wpm, your daily streak, a calendar heatmap and the apps you dictate into most. Stats contain counts only, never text.
+
+## Models
+
+| Model | Use | Size | Notes |
+|---|---|---|---|
+| Whisper large-v3-turbo (q5) | speech recognition | 574 MB | default; 99 languages; best balance |
+| Whisper large-v3-turbo | speech recognition | 1.6 GB | full precision |
+| Whisper small / base | speech recognition | 488 / 148 MB | for older Macs |
+| Silero VAD v5 | voice activity detection | 0.9 MB | skips silence; prevents invented text |
+| Qwen3 4B (Q4_K_M) | clean-up and command mode | 2.5 GB | default; best quality |
+| Qwen2.5 1.5B (Q4_K_M) | clean-up and command mode | 1.1 GB | faster, for 8 GB Macs |
+
+Instead of the built-in model, Sayglyph can use an OpenAI-compatible server **on your own Mac** (Ollama, LM Studio, llama-server). Only loopback addresses (`127.0.0.1`, `::1`, `localhost`) are accepted; any other address is refused.
+
+## Settings reference
+
+Settings are stored in `~/Library/Application Support/dev.Sayglyph.Sayglyph/settings.json` (owner-only). `sayglyph settings` prints the active values. Settings your organisation fixes are marked **Managed** and cannot be changed – see [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md).
+
+| Setting | Default | |
+|---|---|---|
+| Trigger key | Fn | Fn, right Option, right Command or right Control |
+| Double tap for hands-free | on | |
+| Command mode | on | Fn + Control |
+| Minimum press | 300 ms | shorter presses are ignored |
+| Maximum recording | 10 min | |
+| Microphone | system default | |
+| Sounds | on | start, stop, cancel |
+| Language | automatic | or fixed: de, en, fr, es, … |
+| Clean-up | full | none, light, full |
+| Insertion | paste | paste or type |
+| Restore clipboard | on | |
+| Overlay | bottom | bottom, top, hidden |
+| History | on, 30 days | off or 1–3650 days |
+| Command mode reads the selection | on | off: command mode only writes new text from your instruction |
+| Launch at login | off | |
+
+## Troubleshooting
+
+`sayglyph doctor` checks models, permissions, policy and the database, and says what to fix. Common cases:
+
+| Symptom | Fix |
+|---|---|
+| Nothing happens when I hold Fn | Input Monitoring is missing, or macOS uses Fn for the emoji picker (see the tip above). Then quit and reopen Sayglyph. |
+| Text is copied but not inserted | Accessibility is missing, the field is a password field, or the screen was locked. |
+| Text appears in the wrong language | Set a fixed language in Settings. |
+| The clean-up changes too much | Choose Verbatim for that app's category, or clean-up level Light. |
+| Sayglyph is slow on an 8 GB Mac | Switch the clean-up model to Qwen2.5 1.5B. |
+
+Reset everything: Settings → Data → **Delete all data**, or `sayglyph reset --yes`. This deletes history, dictionary, snippets, stats and the database key; models stay installed.

@@ -1,0 +1,64 @@
+# Threat model
+
+Scope: Sayglyph 0.x on macOS (Apple silicon) – the desktop app, the model host, the command line and the MCP server. Method: assets, trust boundaries, STRIDE per boundary, residual risks. Reviewed 2026-12-02.
+
+## Assets
+
+| Asset | Why it matters |
+|---|---|
+| **A1 Live audio** | everything the user says while the trigger key is held, potentially confidential (patients, clients, code under NDA) |
+| **A2 Dictated text** | transcripts and final text, in memory and optionally in the history |
+| **A3 Personal vocabulary** | dictionary and snippets: names, addresses, links, sometimes account numbers |
+| **A4 Keystrokes of other apps** | the key listener could in principle see every key |
+| **A5 Focused app and its content** | Accessibility reads the selection and the focused field |
+| **A6 Integrity of inserted text** | text that lands in mail, chat or a terminal must be what the user said |
+| **A7 Models** | a tampered model could change the text or exploit the parser |
+
+## Trust boundaries
+
+```text
+ user's voice ──► [microphone]──► Sayglyph.app ──(stdio JSON lines)──► sayglyph-llm (model host)
+                                       │  ▲
+          key events (listen-only) ────┘  │ Accessibility / pasteboard ──► frontmost app
+                                       │
+      webview UI ◄─ Tauri IPC (explicit per-command permissions) ─► Rust commands
+                                       │
+          SQLCipher DB ◄── key in login keychain
+                                       │
+  huggingface.co ──HTTPS (model download only, pinned + SHA-256)──► models/
+  AI assistant ◄── stdio ── sayglyph mcp (no microphone, no insertion, no network)
+```
+
+## STRIDE
+
+| # | Threat | Boundary | Mitigation | Where |
+|---|---|---|---|---|
+| S1 | Another process pretends to be the model host | app → host | the host is started by absolute path from the signed bundle with a cleared environment; it speaks only on its stdin/stdout pipes, no socket | `crates/core/src/llm.rs` |
+| S2 | A web page in the UI calls Rust commands | webview → IPC | the UI loads only bundled files; strict CSP (no remote scripts, no inline scripts, `connect-src` IPC only); every command needs an explicit permission; the overlay window may only listen to events | `app/src-tauri/capabilities/`, `tauri.conf.json` |
+| T1 | Tampered model file | network → disk | pinned Hugging Face revision; size and SHA-256 checked before the file is renamed into place; `models verify` | `crates/core/src/models.rs` |
+| T2 | Prompt injection through dictated or selected text ("ignore your instructions …") | text → model | the model only returns text, it has no tools; a faithfulness guard rejects output that is much longer or shorter than the input or drops most of its words; a language guard rejects translations; then the rule-based result is used | `crates/core/src/pipeline.rs`, `text.rs` |
+| T3 | Text typed into the wrong place (password field, lock screen) | app → frontmost app | nothing is inserted when the focused element is a secure text field, the screen is locked, or secure input is held by the login window or the frontmost app; the text is only copied | `crates/core/src/context.rs`, `insert.rs` |
+| T4 | Settings edited to point the clean-up at a remote server | settings | only loopback endpoints are accepted (`127.0.0.1`, `::1`, `localhost`), checked on load and on use; HTTP client without proxy | `crates/core/src/llm.rs`, `settings.rs` |
+| R1 | Organisation cannot show that dictation stayed local | – | audit log with metadata per dictation, never text | `crates/core/src/audit.rs` |
+| I1 | Audio leaks to disk | microphone → memory | samples are held in memory only, never written; dropped after each dictation | `crates/core/src/audio.rs`, `engine.rs` |
+| I2 | History read from a stolen disk or backup | disk | SQLCipher with a random 256-bit key in the login keychain; `secure_delete` and `cipher_memory_security`; folder 0700, files 0600 (umask 077) | `crates/core/src/store.rs`, `paths.rs` |
+| I3 | Keystrokes of other apps are recorded | key events | listen-only event tap; only the trigger key, Esc and Space while recording are evaluated; no key is stored or logged | `crates/core/src/hotkey.rs` |
+| I4 | Clipboard managers keep the dictated text | pasteboard | the temporary entry carries the transient/concealed/auto-generated markers; the previous clipboard is restored only if nothing else changed it | `crates/core/src/insert.rs` |
+| I5 | An AI assistant listens or reads too much via MCP | stdio | no microphone or insertion tools; `--read-only`, `--no-history`; history search only when the history is on; paths for transcription must be absolute | `crates/cli/src/mcp.rs` |
+| I6 | Logs contain dictated text | logs | log lines and the audit log carry counts and timings only | `engine.rs`, `audit.rs` |
+| D1 | Endless recording fills memory | microphone | recordings stop after `max_recording_secs` (default 600) | `engine.rs` |
+| D2 | A model download fills the disk | network | the reader is limited to the catalogue size + 1 byte | `models.rs` |
+| E1 | The UI webview escalates to file-system access | webview | no fs or shell plugin; file dialogs only through the dialog plugin; `freezePrototype` | `tauri.conf.json` |
+| E2 | The model host is exploited by a crafted model | host | the host is a separate process without network use, started with an empty environment; ggml parses only models that passed the hash check | `crates/llm` |
+
+## Residual risks
+
+- **Accessibility and Input Monitoring are powerful permissions.** macOS grants them per app, not per purpose. Sayglyph uses them only as described above; the code is open for review.
+- **The model can still change meaning** within the faithfulness bounds. Users who need exact wording choose the *Verbatim* style or clean-up level *Light*.
+- **Synthetic paste** can be seen by the frontmost app as a paste event. Apps that log paste events see the dictated text, as they would see typed text.
+- **The keychain item** is readable by any process the user authorises in the keychain dialog.
+- **Whisper can hallucinate** on noise. Voice activity detection, a speech-ratio check and a list of known hallucination phrases reduce but do not remove this.
+
+## Out of scope
+
+A compromised macOS user account or kernel; physical attacks on an unlocked Mac; the security of a user-chosen local LLM server; the AI provider behind an MCP client.
