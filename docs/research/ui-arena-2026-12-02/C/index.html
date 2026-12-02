@@ -706,7 +706,7 @@ function viewOnboarding(){
 }
 
 /* ================= boot ================= */
-{const V=new Map(Object.entries({home:()=>viewShell(0),settings:()=>viewShell(6),notch:viewNotch,onboarding:viewOnboarding,strip:viewStrip}));(V.get(VIEW)||V.get('home'))()}
+{const V={home:()=>viewShell(0),settings:()=>viewShell(6),notch:viewNotch,onboarding:viewOnboarding,strip:viewStrip};(Object.entries(V).find(([k])=>k===VIEW)?.[1]??V.home)()}
 </script>
 </body>
 </html>

@@ -31,13 +31,13 @@ The MSI, `.deb` and `.rpm` packages have no updater entry: they are updated by w
 
 Done once by the maintainer, never by an agent or CI.
 
-**Already done (2026-12-02).** The key pair exists, key id `E0785705BFF7F8AF`. The public key is in `tauri.conf.json`; the private key and its password are the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` of the `release` environment, and on the maintainer's Mac generic passwords in the login keychain (account `sayglyph-updater`, services `sayglyph-updater-key` and `sayglyph-updater-password`). The backup is in Vaultwarden, entry **"Sayglyph Updater-Signaturschlüssel"**.
+**Already done (2026-12-02).** The key pair exists, key id `E0785705BFF7F8AF`. The public key is in `tauri.conf.json`; the private key and its password are the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` of the `release` environment, and on the maintainer's Mac generic passwords in the login keychain (account `sayglyph-updater`, services `sayglyph-updater-key` and `sayglyph-updater-password`). The backup is in the maintainer's password manager.
 
 For reference, or for a new key (see [rotation](#rotating-the-updater-key)):
 
 ```sh
 cd app
-# Prompts for a password: long and random, stored in Vaultwarden with the key.
+# Prompts for a password: long and random, stored in the password manager with the key.
 npx tauri signer generate -w ~/.tauri/sayglyph-updater.key
 cat ~/.tauri/sayglyph-updater.key.pub          # → plugins.updater.pubkey (one base64 line)
 
@@ -49,7 +49,7 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD -R DamienDrash/sayglyph   # typ
 security add-generic-password -a sayglyph-updater -s sayglyph-updater-key -w   # paste the key file's one line
 security add-generic-password -a sayglyph-updater -s sayglyph-updater-password -w
 
-# Back up key file and password in Vaultwarden ("Sayglyph Updater-Signaturschlüssel"),
+# Back up key file and password in the maintainer's password manager,
 # then delete the key file from disk:
 rm -P ~/.tauri/sayglyph-updater.key
 ```
@@ -82,9 +82,9 @@ The app trusts exactly one public key, the one compiled in. A rotation therefore
 
 1. Generate the new key pair (commands above); keep the old key.
 2. **Release N**: put the **new** public key into `tauri.conf.json`, but sign release N with the **old** key (the secrets and the keychain still hold the old one). Installations verify N with the old key they have and from then on trust the new one.
-3. Replace the secrets, the keychain entries and the Vaultwarden backup with the new key.
+3. Replace the secrets, the keychain entries and the password-manager backup with the new key.
 4. **Release N+1** and later: signed with the new key.
-5. Keep the old key in Vaultwarden until no supported installation is older than N; then destroy it.
+5. Keep the old key in the password manager until no supported installation is older than N; then destroy it.
 
 Installations that skip release N cannot verify N+1. Announce the rotation in the release notes and keep N as the newest release long enough (a few weeks); afterwards, such installations need a manual download once.
 

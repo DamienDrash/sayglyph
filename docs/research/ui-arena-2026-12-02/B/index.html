@@ -573,7 +573,7 @@ function sheetView(){
     app.querySelectorAll('.navmock').forEach((m,i)=>{const svg=m.querySelector('svg'),its=m.querySelectorAll('.nav-item'),c=j=>its[j].offsetTop+15;navSVG(svg,navModel(T[i],c(0),c(4)),m.querySelector('ul').clientWidth)});
   }
 }
-({home:()=>windowView(0),settings:()=>windowView(6),onboarding:onboardingView,notch:notchView,sheet:sheetView}[VIEW]||(()=>windowView(0)))();
+{const V={home:()=>windowView(0),settings:()=>windowView(6),onboarding:onboardingView,notch:notchView,sheet:sheetView};(Object.entries(V).find(([k])=>k===VIEW)?.[1]??V.home)()}
 </script>
 </body>
 </html>

@@ -520,7 +520,7 @@ function viewStrip(){const kind=P.get('kind')||'toggle';
     app.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,380px)">${TS.map((t,i)=>`<div class="tile"><div class="bar" id="sn${i}" style="width:380px;height:84px"></div><div class="cap">${from} · <b>${t}</b> ms</div></div>`).join('')}</div>`;
     TS.forEach((t,i)=>frozenNotch(document.getElementById('sn'+i),to,t,380,84))}}
 
-({home:()=>viewApp('home'),settings:()=>viewApp('settings'),onboarding:viewOnboarding,notch:viewNotch,'notch-states':viewNotchStates,strip:viewStrip}[VIEW]||(()=>viewApp('home')))();
+{const V={home:()=>viewApp('home'),settings:()=>viewApp('settings'),onboarding:viewOnboarding,notch:viewNotch,'notch-states':viewNotchStates,strip:viewStrip};(Object.entries(V).find(([k])=>k===VIEW)?.[1]??V.home)()}
 </script>
 </body>
 </html>
