@@ -1,0 +1,27 @@
+pkgbase = sayglyph-bin
+	pkgdesc = Local push-to-talk dictation with Whisper and a local language model
+	pkgver = 0.2.0
+	pkgrel = 1
+	url = https://github.com/DamienDrash/sayglyph
+	arch = x86_64
+	license = MIT OR Apache-2.0
+	depends = webkit2gtk-4.1
+	depends = gtk3
+	depends = libayatana-appindicator
+	depends = alsa-lib
+	depends = libxkbcommon
+	depends = xdg-desktop-portal
+	depends = gcc-libs
+	depends = glibc
+	optdepends = wtype: text insertion on Wayland
+	provides = sayglyph
+	conflicts = sayglyph
+	noextract = Sayglyph_0.2.0_amd64.deb
+	options = !strip
+	options = !debug
+	source = https://github.com/DamienDrash/sayglyph/releases/download/v0.2.0/Sayglyph_0.2.0_amd64.deb
+	source = LICENSE-MIT::https://github.com/DamienDrash/sayglyph/raw/v0.2.0/LICENSE-MIT
+	sha256sums = cd2388bb40b33478c925c22635c78397dc73bfc1af3f1d67e3de4fbef00475b7
+	sha256sums = SKIP
+
+pkgname = sayglyph-bin
