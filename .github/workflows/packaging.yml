@@ -170,10 +170,14 @@ jobs:
           $p = Start-Process msiexec.exe -ArgumentList '/i', 'setup.msi', '/qn', '/norestart', '/l*v', 'msi.log' -Wait -PassThru
           "exit code $($p.ExitCode)"
           if ($p.ExitCode) { Get-Content msi.log -Tail 50; exit 1 }
-          if (-not (Test-Path "$env:ProgramFiles\Sayglyph\sayglyph-app.exe")) {
-            Get-ChildItem "$env:ProgramFiles\Sayglyph" -Recurse -ErrorAction SilentlyContinue | Format-Table FullName
-            throw "sayglyph-app.exe not in Program Files"
+          # Tauri's WiX template decides the folder; accept the usual ones and say which it was.
+          $dirs = @("$env:ProgramFiles\Sayglyph", "${env:ProgramFiles(x86)}\Sayglyph", "$env:LOCALAPPDATA\Programs\Sayglyph", "$env:LOCALAPPDATA\Sayglyph")
+          $exe = $dirs | ForEach-Object { Join-Path $_ 'sayglyph-app.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $exe) {
+            Select-String -Path msi.log -Pattern 'INSTALLDIR|APPLICATIONFOLDER|TARGETDIR|sayglyph-app' | Select-Object -Last 20 | ForEach-Object Line
+            throw "sayglyph-app.exe not found after the MSI install"
           }
+          "installed: $exe"
 
   aur:
     name: AUR (Arch Linux)
@@ -191,6 +195,9 @@ jobs:
             echo "::notice::No PKGBUILD yet: run scripts/packaging/generate.py after the release."; exit 0
           fi
           pacman -Syu --noconfirm --needed namcap
+          # makepkg runs as an unprivileged user without -s, so install the runtime dependencies first.
+          # shellcheck disable=SC1091
+          (source packaging/aur/sayglyph-bin/PKGBUILD && pacman -S --noconfirm --needed "${depends[@]}")
           useradd -m builder
           cp -r packaging/aur/sayglyph-bin /home/builder/pkg && chown -R builder /home/builder/pkg
           cd /home/builder/pkg

@@ -127,7 +127,7 @@ cask "sayglyph" do
   end
 
   depends_on arch: :arm64
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Sayglyph.app"
   binary "#{{appdir}}/Sayglyph.app/Contents/MacOS/sayglyph-cli", target: "sayglyph"
@@ -137,8 +137,8 @@ cask "sayglyph" do
 
   # The database key stays in the login keychain (service "Sayglyph"); zap does not remove it.
   zap trash: [
-    "~/Library/Application Support/dev.Sayglyph.Sayglyph",
     "~/Library/Application Support/dev.sayglyph.app",
+    "~/Library/Application Support/dev.Sayglyph.Sayglyph",
     "~/Library/Caches/dev.sayglyph.app",
     "~/Library/Caches/sayglyph",
     "~/Library/LaunchAgents/Sayglyph.plist",
