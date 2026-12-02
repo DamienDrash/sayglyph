@@ -4234,6 +4234,7 @@ dependencies = [
  "objc2-foundation",
  "plist",
  "rusqlite",
+ "sayglyph-llm-protocol",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -4246,13 +4247,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "sayglyph-llm-protocol"
+version = "0.2.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sayglyph-model-host"
 version = "0.2.1"
 dependencies = [
  "anyhow",
  "llama-cpp-2",
- "serde",
- "serde_json",
+ "sayglyph-llm-protocol",
 ]
 
 [[package]]

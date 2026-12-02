@@ -1,0 +1,13 @@
+[package]
+name = "sayglyph-llm-protocol"
+description = "Sayglyph: the JSON line protocol between the app and its language-model host"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
