@@ -29,6 +29,6 @@ cd ..
 app="target/release/bundle/macos/Sayglyph.app"
 if [[ $sign == 1 ]]; then
   codesign --verify --deep --strict "$app"
-  echo "signed: $(codesign -dv "$app" 2>&1 | sed -n 's/^Authority=//p;s/^Signature=//p' | head -1)"
+  echo "signed: $(codesign -dv --verbose=2 "$app" 2>&1 | sed -n 's/^Authority=//p;s/^Signature=//p' | head -1)"
 fi
 du -sh "$app" target/release/bundle/dmg/*.dmg

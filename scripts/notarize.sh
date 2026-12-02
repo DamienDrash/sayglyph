@@ -10,7 +10,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 profile="${SAYGLYPH_NOTARY_PROFILE:-sayglyph-notary}"
 dmg="$(ls target/release/bundle/dmg/*.dmg | head -1)"
-codesign -dv "$dmg" 2>&1 | grep -q "Developer ID" || codesign -dv target/release/bundle/macos/Sayglyph.app 2>&1 | grep -q "Developer ID" \
+# Capture first: with pipefail, grep -q closing the pipe early would fail codesign with SIGPIPE,
+# and codesign names the signing authority only with --verbose=2.
+sig="$(codesign -dv --verbose=2 target/release/bundle/macos/Sayglyph.app 2>&1 || true)"
+[[ $sig == *"Authority=Developer ID Application"* ]] \
   || { echo "Sayglyph.app is not signed with a Developer ID; notarization would fail." >&2; exit 1; }
 xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
 xcrun stapler staple "$dmg"
