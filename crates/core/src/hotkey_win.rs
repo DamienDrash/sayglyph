@@ -4,6 +4,10 @@
 //! (so Ctrl+Shift+Space does not also reach the app) exactly like the macOS
 //! event tap.
 //!
+//! Windows removes a low-level hook without notice when it does not answer
+//! in time, and may drop it across sleep: the thread installs it afresh
+//! after a sleep and every few minutes (never while the shortcut is held).
+//!
 //! Limits (Windows by design): keys typed into windows of elevated
 //! ("Run as administrator") apps do not reach a hook of a normal process,
 //! and nothing reaches it on the secure desktop (lock screen, UAC prompt,
@@ -17,12 +21,20 @@ use anyhow::{Result, anyhow};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, DispatchMessageW, GetMessageW, HC_ACTION, KBDLLHOOKSTRUCT, LLKHF_EXTENDED,
-    LLKHF_INJECTED, MSG, SetWindowsHookExW, TranslateMessage, WH_KEYBOARD_LL, WM_KEYDOWN,
-    WM_SYSKEYDOWN,
+    CallNextHookEx, DispatchMessageW, GetMessageW, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT,
+    LLKHF_EXTENDED, LLKHF_INJECTED, MSG, SetTimer, SetWindowsHookExW, TranslateMessage,
+    UnhookWindowsHookEx, WH_KEYBOARD_LL, WM_KEYDOWN, WM_SYSKEYDOWN, WM_TIMER,
 };
 
-use super::{ACTIVE_TAP, KeyEvent, LISTENING, Translator, Verdict, with_tracker};
+use super::{
+    ACTIVE_TAP, KeyEvent, LISTENING, REHOOK_TICK, Translator, Verdict, rehook_due, shortcut_held,
+    with_tracker,
+};
+
+fn install() -> windows::core::Result<HHOOK> {
+    let module = unsafe { GetModuleHandleW(None) }.ok();
+    unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), module.map(Into::into), 0) }
+}
 
 static SINK: Mutex<Option<Sender<KeyEvent>>> = Mutex::new(None);
 static STATE: Mutex<Option<Translator>> = Mutex::new(None);
@@ -68,23 +80,46 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
     std::thread::Builder::new()
         .name("sayglyph-keys".into())
         .spawn(move || {
-            let module = unsafe { GetModuleHandleW(None) }.ok();
-            let hhook =
-                unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), module.map(Into::into), 0) };
-            match hhook {
-                Ok(_) => {
+            let mut hhook = match install() {
+                Ok(h) => {
                     ACTIVE_TAP.store(true, Ordering::Release);
                     LISTENING.store(true, Ordering::Release);
                     let _ = ready_tx.send(Ok(()));
+                    h
                 }
                 Err(e) => {
                     let _ = ready_tx.send(Err(format!("keyboard hook: {e}")));
                     return;
                 }
-            }
+            };
+            // A thread timer: WM_TIMER arrives in this thread's queue.
+            unsafe { SetTimer(None, 0, REHOOK_TICK.as_millis() as u32, None) };
+            let mut last_tick = std::time::SystemTime::now();
+            let mut installed = std::time::SystemTime::now();
             // The hook runs inside this thread's message loop.
             let mut msg = MSG::default();
             while unsafe { GetMessageW(&mut msg, None, 0, 0) }.as_bool() {
+                if msg.message == WM_TIMER {
+                    let now = std::time::SystemTime::now();
+                    let since =
+                        |t: std::time::SystemTime| now.duration_since(t).unwrap_or_default();
+                    if rehook_due(since(last_tick), since(installed), shortcut_held()) {
+                        let _ = unsafe { UnhookWindowsHookEx(hhook) };
+                        match install() {
+                            Ok(h) => {
+                                hhook = h;
+                                installed = now;
+                            }
+                            Err(e) => {
+                                // The supervisor starts the listener again.
+                                log::warn!("keyboard hook could not be installed again: {e}");
+                                break;
+                            }
+                        }
+                    }
+                    last_tick = now;
+                    continue;
+                }
                 unsafe {
                     let _ = TranslateMessage(&msg);
                     DispatchMessageW(&msg);

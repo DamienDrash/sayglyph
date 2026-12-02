@@ -1,0 +1,71 @@
+name: Soak
+
+# A short soak test on Linux: dictations through the real engine for about ten
+# minutes (speech files replayed in real time, live passes, final pass,
+# clean-up rules, text written to a file instead of an app), failing when
+# memory, threads or file descriptors grow (scripts/soak.sh,
+# crates/core/examples/soak.rs). Multi-hour runs on a Mac:
+# docs/research/2026-12-03-soak.md.
+on:
+  schedule:
+    - cron: "41 4 * * 3"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes of dictation
+        default: "10"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  MODEL: whisper-base-q5
+
+jobs:
+  soak:
+    name: Soak (Linux, CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain pinned in rust-toolchain.toml (reproducible builds, docs/VERIFYING.md).
+      - shell: bash
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # whisper.cpp and SQLCipher (cmake, clang), audio (ALSA), keys (xkbcommon, D-Bus),
+      # speech for the test files (espeak-ng).
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev espeak-ng
+      - name: Build
+        run: |
+          cargo build --release --locked -p sayglyph-core --features test-hooks --example soak
+          cargo build --release --locked -p sayglyph
+      # Pinned and SHA-256-checked by the command line, as in the app.
+      - name: Speech model
+        shell: bash
+        run: SAYGLYPH_HOME="$RUNNER_TEMP/models-home" target/release/sayglyph models download "$MODEL"
+      - name: Soak
+        shell: bash
+        env:
+          MINUTES: ${{ inputs.minutes || '10' }}
+        run: |
+          SAYGLYPH_MODELS="$RUNNER_TEMP/models-home/models" SAYGLYPH_SOAK_NO_BUILD=1 \
+          SAYGLYPH_SOAK_OUT="$RUNNER_TEMP/soak" \
+            scripts/soak.sh --minutes "$MINUTES" --speech-model "$MODEL" --warmup 20 --gap-ms 500 \
+              --max-rss-kib-per-cycle 32 --max-thread-growth 2 --max-fd-growth 4
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          { echo '```'; cat "$RUNNER_TEMP/soak/summary.txt" 2>/dev/null || echo "no summary"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: soak-results
+          path: ${{ runner.temp }}/soak/soak.csv
+          retention-days: 14

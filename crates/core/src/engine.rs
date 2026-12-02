@@ -218,6 +218,54 @@ impl Handle {
         Ok(())
     }
 
+    /// Starts the key listener and keeps it running for the life of the
+    /// process: retries every two seconds until it can start (Input
+    /// Monitoring on macOS, the desktop's GlobalShortcuts portal on
+    /// Wayland), and starts it again when it stops (the portal closed its
+    /// session, the X server connection broke, the event tap could not be
+    /// rebuilt). A shortcut held while it stopped counts as released, so a
+    /// push-to-talk recording does not run on until its time limit.
+    pub fn keep_key_listener_running(&self) -> Result<()> {
+        let engine = self.clone();
+        std::thread::Builder::new()
+            .name("sayglyph-key-supervisor".into())
+            .spawn(move || {
+                let mut was_running = false;
+                let mut warned = false;
+                loop {
+                    let running = crate::hotkey::listening();
+                    match crate::hotkey::supervise(was_running, running) {
+                        crate::hotkey::Supervise::Wait => {}
+                        step => {
+                            if step == crate::hotkey::Supervise::Restart {
+                                log::warn!("the key listener stopped; starting it again");
+                                if let Some(k) = crate::hotkey::release_held() {
+                                    engine.send(Command::Key(k));
+                                }
+                            }
+                            match engine.start_key_listener() {
+                                Ok(()) => {
+                                    log::info!("trigger key listener running");
+                                    warned = false;
+                                }
+                                Err(e) if !warned => {
+                                    log::warn!("{e:#}");
+                                    warned = true;
+                                }
+                                Err(_) => {}
+                            }
+                        }
+                    }
+                    was_running = crate::hotkey::listening();
+                    if engine.worker.lock().unwrap().is_none() {
+                        break; // the engine was shut down
+                    }
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+            })?;
+        Ok(())
+    }
+
     pub fn with_store<T>(&self, f: impl FnOnce(&Store) -> Result<T>) -> Result<T> {
         let guard = self.shared.store.lock().unwrap();
         let store = guard
@@ -715,6 +763,23 @@ impl Worker {
     }
 
     fn tick(&mut self) {
+        if self.rec.is_none() {
+            return;
+        }
+        if let Some(why) = self.recorder.failure() {
+            // The microphone went away (unplugged, switched off, the system
+            // stopped the stream): keep what was said so far and tell the
+            // person. The next dictation opens the device that is the
+            // default then.
+            self.notice_with(
+                NoticeLevel::Error,
+                "microphone_lost",
+                format!("The microphone stopped while recording: {why}"),
+                Some(why),
+            );
+            self.finish();
+            return;
+        }
         let s = self.settings();
         let Some(rec) = &self.rec else { return };
         if let Some(t) = rec.tap_released
@@ -765,9 +830,12 @@ impl Worker {
             }
             return;
         }
-        if self.options.audio_override.is_none()
-            && let Err(e) = self.recorder.start(s.input_device.as_deref())
-        {
+        // The test hooks replay a recording in real time instead.
+        let started = match &self.options.audio_override {
+            Some(path) => crate::audio::read_wav(path).and_then(|a| self.recorder.start_replay(a)),
+            None => self.recorder.start(s.input_device.as_deref()),
+        };
+        if let Err(e) = started {
             self.notice_with(
                 NoticeLevel::Error,
                 "microphone",
@@ -804,7 +872,7 @@ impl Worker {
 
     /// Starts or collects a live-text pass while recording (see `live`).
     fn live_tick(&mut self) {
-        if self.rec.is_none() || !self.options.live_text || self.options.audio_override.is_some() {
+        if self.rec.is_none() || !self.options.live_text {
             return;
         }
         let s = self.settings();
@@ -979,10 +1047,7 @@ impl Worker {
         let Some(rec) = self.rec.take() else { return };
         self.live.stop();
         let s = self.settings();
-        let samples = match &self.options.audio_override {
-            Some(path) => crate::audio::read_wav(path).unwrap_or_default(),
-            None => self.recorder.stop(),
-        };
+        let samples = self.recorder.stop();
         if s.sounds {
             sounds::play(Cue::Stop);
         }
@@ -1205,12 +1270,25 @@ pub fn transcribe_file(
     cleanup: bool,
     store: Option<&Store>,
 ) -> Result<(String, String, Option<String>)> {
-    let wav = to_wav(path)?;
-    let samples = crate::audio::read_wav(&wav.0)?;
     let (dictionary, snippets) = match store {
         Some(st) => (st.dictionary()?, st.snippets()?),
         None => (Vec::new(), Vec::new()),
     };
+    transcribe_file_with(path, settings, cleanup, &dictionary, &snippets)
+}
+
+/// Like [`transcribe_file`], with the dictionary and snippets read
+/// beforehand, so the caller need not hold the store (and block everyone
+/// else who needs it) while the model loads and runs.
+pub fn transcribe_file_with(
+    path: &std::path::Path,
+    settings: &Settings,
+    cleanup: bool,
+    dictionary: &[crate::store::DictionaryEntry],
+    snippets: &[crate::store::SnippetEntry],
+) -> Result<(String, String, Option<String>)> {
+    let wav = to_wav(path)?;
+    let samples = crate::audio::read_wav(&wav.0)?;
     let policy = crate::policy::Policy::load()?;
     let t = Transcriber::load_configured(&settings.speech_model, &settings.language, |m| {
         policy.model_allowed(m.id)
@@ -1219,7 +1297,7 @@ pub fn transcribe_file(
         &samples,
         &stt::Options {
             language: (settings.language != "auto").then(|| settings.language.clone()),
-            vocabulary: pipeline::vocabulary(&dictionary),
+            vocabulary: pipeline::vocabulary(dictionary),
         },
     )?;
     if !cleanup || settings.cleanup == CleanupLevel::None {
@@ -1239,8 +1317,8 @@ pub fn transcribe_file(
             category: crate::settings::Category::Other,
             language: transcript.language.as_deref(),
             app_name: None,
-            dictionary: &dictionary,
-            snippets: &snippets,
+            dictionary,
+            snippets,
             context_terms: &[],
         },
         &mut |m| llm.complete(&provider, m, 4096),

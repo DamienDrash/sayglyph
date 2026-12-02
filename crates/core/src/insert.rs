@@ -26,6 +26,9 @@ pub fn insert(text: &str, method: InsertMethod, restore_clipboard: bool) -> Resu
     if text.is_empty() {
         return Ok(());
     }
+    if let Some(sink) = test_sink() {
+        return write_sink(&sink, text);
+    }
     if crate::context::screen_locked() {
         bail!("the screen is locked; nothing was inserted");
     }
@@ -36,6 +39,27 @@ pub fn insert(text: &str, method: InsertMethod, restore_clipboard: bool) -> Resu
         InsertMethod::Type => type_text(text),
         InsertMethod::Paste => paste(text, restore_clipboard),
     }
+}
+
+/// `SAYGLYPH_TEST_INSERT_SINK` (test hooks only, see [`crate::TEST_HOOKS`]):
+/// a file that receives the text instead of the focused app and the
+/// clipboard, so soak and end-to-end tests never type into other apps.
+fn test_sink() -> Option<std::path::PathBuf> {
+    crate::test_var("SAYGLYPH_TEST_INSERT_SINK").map(Into::into)
+}
+
+/// Replaces the sink file's content with `text` (owner-only on Unix).
+fn write_sink(path: &std::path::Path, text: &str) -> Result<()> {
+    use std::io::Write;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    opts.open(path)?.write_all(text.as_bytes())?;
+    Ok(())
 }
 
 /// Smart spacing: the text with a space in front when it would otherwise
@@ -315,6 +339,10 @@ fn paste(text: &str, _restore: bool) -> Result<()> {
 /// Writes text to the clipboard (for "copy" actions and when no text field
 /// has focus), marked transient so clipboard history tools skip it.
 pub fn copy_to_clipboard(text: &str) {
+    if let Some(sink) = test_sink() {
+        let _ = write_sink(&sink, text);
+        return;
+    }
     #[cfg(target_os = "macos")]
     clipboard::write_transient(text);
     #[cfg(any(windows, target_os = "linux"))]
@@ -427,6 +455,22 @@ mod tests {
                 .any(|l| l.contains(&needle)),
             "use a raw key code (Key::Other) instead"
         );
+    }
+
+    #[test]
+    fn the_test_sink_holds_the_last_text_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("sink.txt");
+        super::write_sink(&p, "first, longer text").unwrap();
+        super::write_sink(&p, "second").unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), "second");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&p).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        assert!(super::write_sink(&dir.path().join("no/such/dir"), "x").is_err());
     }
 
     #[test]

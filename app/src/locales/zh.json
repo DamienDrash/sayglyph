@@ -875,6 +875,7 @@
     "not_ready": "Sayglyph 尚未就绪：{detail}",
     "still_loading": "语音模型仍在加载——请稍后再试。",
     "microphone": "无法打开麦克风：{detail}",
+    "microphone_lost": "录音时麦克风停止了（已断开？）。已处理到目前为止所说的内容；下一次听写会重新打开麦克风。({detail})",
     "nothing_heard": "没有听到任何声音。",
     "dictation_failed": "听写失败：{detail}",
     "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 ⌘V 粘贴。",
