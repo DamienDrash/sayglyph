@@ -85,6 +85,9 @@ jobs:
         if: runner.os != 'macOS'
         shell: bash
         run: |
+          # Git Bash's perl lacks modules OpenSSL's Configure needs (vendored SQLCipher);
+          # openssl-src uses the runner's Strawberry Perl instead.
+          if [[ $RUNNER_OS == Windows ]]; then export OPENSSL_SRC_PERL='C:\Strawberry\perl\bin\perl.exe'; fi
           scripts/sidecars.sh
           cd app
           npm ci --no-audit --no-fund
