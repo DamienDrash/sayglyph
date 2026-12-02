@@ -1,8 +1,17 @@
 name: Coverage
 
 # Line and region coverage of the Rust tests (cargo-llvm-cov) on Linux, shown in the run
-# summary. No upload to an external service. The desktop app crate is left out: its code
-# needs a webview and a desktop session and is covered by the live end-to-end tests.
+# summary and the log. No upload to an external service. Fails when line coverage falls below
+# MIN_LINES (the value reached, rounded down), so it cannot go down unnoticed.
+#
+# Left out, each for a reason (CONTRIBUTING.md#tests):
+# - the desktop app crate: it needs a webview and a desktop session; the live end-to-end tests
+#   cover it;
+# - crates/core/src/stt.rs: speech recognition with whisper.cpp, needs a speech model (75 MB and
+#   more); covered by the live end-to-end test;
+# - crates/core/src/{context,hotkey,insert}_linux.rs: X11, Wayland, evdev, desktop portals and
+#   the clipboard; the CI machine has no display, keyboard or desktop session. Their pure
+#   functions still have unit tests, which run.
 on:
   push:
     branches: [main]
@@ -14,6 +23,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  MIN_LINES: "80"
+  IGNORE: '(^|/)crates/core/src/(stt|context_linux|hotkey_linux|insert_linux)\.rs$'
 
 jobs:
   coverage:
@@ -23,9 +34,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          components: llvm-tools-preview
+      # The toolchain pinned in rust-toolchain.toml (reproducible builds, docs/VERIFYING.md).
+      - shell: bash
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal -c llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         with:
@@ -36,21 +47,28 @@ jobs:
           sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
             libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev
       - name: Tests with coverage
-        run: cargo llvm-cov --workspace --exclude sayglyph-app --locked --json --summary-only --output-path coverage.json
-      - name: Summary
+        run: >-
+          cargo llvm-cov --workspace --exclude sayglyph-app --locked --json --summary-only
+          --ignore-filename-regex "$IGNORE" --output-path coverage.json
+      - name: Summary and threshold
+        shell: bash
         run: |
-          python3 -I - coverage.json >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          python3 -I - coverage.json "$MIN_LINES" <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, os, sys
           data = json.load(open(sys.argv[1]))["data"][0]
+          minimum = float(sys.argv[2])
           root = os.getcwd() + "/"
           def pct(s):
               return f"{s['percent']:.1f} % ({s['covered']}/{s['count']})"
           t = data["totals"]
-          print("## Rust test coverage (Linux, without the desktop app crate)\n")
-          print(f"**Lines {pct(t['lines'])}** · regions {pct(t['regions'])} · functions {pct(t['functions'])}\n")
+          print("## Rust test coverage (Linux, without the desktop app crate and hardware glue)\n")
+          print(f"**Lines {pct(t['lines'])}** · regions {pct(t['regions'])} · functions {pct(t['functions'])}"
+                f" · minimum {minimum:.0f} %\n")
           print("| File | Lines | Regions |\n|---|---|---|")
           for f in sorted(data["files"], key=lambda f: f["filename"]):
               s = f["summary"]
               print(f"| `{f['filename'].removeprefix(root)}` | {pct(s['lines'])} | {pct(s['regions'])} |")
+          if t["lines"]["percent"] < minimum:
+              print(f"\n::error::line coverage {t['lines']['percent']:.2f} % is below the minimum of {minimum:.0f} %")
+              sys.exit(1)
           EOF
-          cat "$GITHUB_STEP_SUMMARY" | sed -n 3p

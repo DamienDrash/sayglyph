@@ -1,0 +1,8 @@
+# The exact Rust toolchain for builds, CI and releases: a release binary can only be rebuilt
+# bit for bit with the same compiler (docs/VERIFYING.md#reproducing-a-binary). rustup installs
+# it on first use. Raise it in its own pull request; [workspace.package] rust-version in
+# Cargo.toml stays the oldest supported compiler. Fuzzing uses nightly (`cargo +nightly fuzz`).
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

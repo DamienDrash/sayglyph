@@ -385,6 +385,106 @@ mod tests {
         assert!(c.contains(&PathBuf::from("/w/target/release/sayglyph-llm")));
     }
 
+    /// A stand-in for `sayglyph-llm` in plain sh (builtins only: the host
+    /// runs with an empty environment).
+    #[cfg(unix)]
+    const FAKE_HOST: &str = r#"#!/bin/sh
+while IFS= read -r line; do
+  id=${line#*\"id\":}
+  id=${id%%[,\}]*}
+  case "$line" in
+    *'"op":"load"'*) echo "{\"id\":$((id + 100)),\"ok\":true}"; echo "{\"id\":$id,\"ok\":true,\"ms\":1}" ;;
+    *fail*) echo "{\"id\":$id,\"ok\":false,\"error\":\"model failed\"}" ;;
+    *refuse*) echo "{\"id\":$id,\"ok\":false}" ;;
+    *garbage*) echo "not json" ;;
+    *hang*) ;;
+    *quit*) exit 0 ;;
+    *) echo "{\"id\":0,\"ok\":true,\"text\":\"for every request\"}" ;;
+  esac
+done
+"#;
+
+    #[cfg(unix)]
+    #[test]
+    fn model_host_requests_and_answers() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("fake-llm");
+        std::fs::write(&bin, FAKE_HOST).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(Host::spawn(&dir.path().join("missing")).is_err());
+        // Another test thread may still hold the freshly written file open
+        // for a fork (ETXTBSY on Linux); try again briefly.
+        let mut host = None;
+        for _ in 0..50 {
+            match Host::spawn(&bin) {
+                Ok(h) => {
+                    host = Some(h);
+                    break;
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(20)),
+            }
+        }
+        let mut host = host.expect("fake host starts");
+        let second = Duration::from_secs(5);
+        // The answer to another id is skipped.
+        let r = host
+            .call(
+                |id| Request::Load {
+                    id,
+                    model: "/m.gguf".into(),
+                    ctx: Some(4096),
+                },
+                second,
+            )
+            .unwrap();
+        assert_eq!((r.id, r.ms), (1, Some(1)));
+        let generate = |text: &str| {
+            let messages = vec![Message {
+                role: "user".into(),
+                content: text.into(),
+            }];
+            move |id| Request::Generate {
+                id,
+                messages,
+                max_tokens: Some(8),
+            }
+        };
+        // Id 0 answers whatever was asked.
+        let r = host.call(generate("hello"), second).unwrap();
+        assert_eq!(r.text.as_deref(), Some("for every request"));
+        let err = host.call(generate("fail"), second).unwrap_err();
+        assert_eq!(err.to_string(), "model failed");
+        let err = host.call(generate("refuse"), second).unwrap_err();
+        assert_eq!(err.to_string(), "language model failed");
+        let err = host.call(generate("garbage"), second).unwrap_err();
+        assert!(err.to_string().contains("unreadable answer"), "{err}");
+        let err = host
+            .call(generate("hang"), Duration::from_millis(200))
+            .unwrap_err();
+        assert!(err.to_string().contains("did not answer in time"), "{err}");
+        // The host ended: no answer (or a closed pipe), never a hang.
+        assert!(host.call(generate("quit"), second).is_err());
+        assert!(host.call(generate("hello"), second).is_err());
+    }
+
+    #[test]
+    fn think_blocks_are_removed() {
+        assert_eq!(strip_think("<think>a</think> b "), "b");
+        assert_eq!(strip_think("x<think>a</think>y"), "xy");
+        assert_eq!(strip_think(" </think>a<think> "), "</think>a<think>");
+        assert_eq!(strip_think("plain"), "plain");
+    }
+
+    #[test]
+    fn idle_model_is_unloaded() {
+        let mut llm = Llm::default();
+        assert!(!llm.is_loaded());
+        llm.unload_if_idle(Duration::ZERO);
+        llm.unload();
+        assert!(!llm.is_loaded());
+    }
+
     #[test]
     fn loopback_only() {
         for ok in [

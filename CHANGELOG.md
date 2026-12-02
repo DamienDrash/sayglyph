@@ -5,6 +5,8 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 ## Unreleased
 
 ### Added
+- Reproducible builds: `scripts/reproducible-build.sh` builds the command line program and the model host bit for bit; the Linux release builds them this way, a weekly CI job builds them twice and compares, and [Verifying](docs/VERIFYING.md#reproducing-a-binary) explains how to rebuild a release binary and what is not reproducible. The Rust toolchain is pinned in `rust-toolchain.toml`.
+- Tests for audio conversion, model downloads and verification (against a local server), the command line's plain-text output, the MCP server over stdio, the engine without models, the model host protocol and local clean-up endpoints; the coverage workflow fails below 80 % of lines.
 - [Stability promise](docs/STABILITY.md): what semantic versioning covers from 1.0 (command line, `--json`, MCP tools, policy keys, settings file, database upgrades) and how names are retired. Contract tests fail when one of these changes by accident.
 - Every command answers `--json` with JSON, including `audit`, `reset`, the add, remove and import commands of `dict` and `snippets`, `models download`, `verify` and `remove`, and `history delete` and `clear`; `listen --json` prints one JSON line per dictation.
 - `clean --style very_casual` works next to `very-casual`; `snippets import` also reads `cue` and `text`.
@@ -19,6 +21,10 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Windows: results of a dictation ("Inserted", "Copied to clipboard", "Nothing heard", errors) are announced to Narrator and NVDA through UI Automation; Linux: through a live region in the indicator (best effort). The tray icon's tooltip names the current state.
 - `npm run a11y` checks every screen and state with axe-core, the keyboard, 200 % zoom and the contrast of the colour tokens, light and dark, left to right and right to left; it runs in CI. A scripted [VoiceOver test plan](docs/research/2026-12-02-voiceover-test-plan.md) for the release.
 - [Verifying downloads](docs/VERIFYING.md) (signature, notarization, provenance, checksums, updater signatures), [security requirements and assurance case](docs/SECURITY-ASSURANCE.md), [governance](GOVERNANCE.md) and the [direction for the next year](docs/DIRECTION.md). Response times for vulnerability reports in [SECURITY.md](SECURITY.md#response-times). Contributions are signed off under the Developer Certificate of Origin ([CONTRIBUTING.md](CONTRIBUTING.md#developer-certificate-of-origin)).
+
+### Fixed
+- The model host answers with an error instead of crashing when asked to load a model file that does not exist.
+- Linux release builds compile whisper.cpp for a fixed x86-64 baseline (AVX2) instead of the build machine's processor, so they no longer depend on the CPU of the CI runner.
 
 ### Changed
 - Better contrast: darker accent text in light mode, text fields and selects with a visible edge (3:1), key caps in search fields.

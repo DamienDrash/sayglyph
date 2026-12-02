@@ -4,7 +4,7 @@ Thank you! Helpful contributions: bug reports with `sayglyph doctor` output, app
 
 ## Building
 
-Requirements: macOS 13+ on Apple silicon, Rust ≥ 1.89, Xcode command line tools, CMake, Node.js 22.
+Requirements: macOS 13+ on Apple silicon, Rust ≥ 1.89 (rustup installs the exact version in `rust-toolchain.toml`), Xcode command line tools, CMake, Node.js 22.
 
 ```bash
 cargo build --workspace
@@ -38,7 +38,9 @@ This is a rule, not a wish:
 - **New functionality comes with automated tests** in the same pull request: unit or integration tests in `cargo test --workspace`, contract snapshots when it touches a [stable interface](docs/STABILITY.md), a locale key in every language when it adds text. A pull request that adds a feature without tests is not merged.
 - **Every bug fix comes with a regression test** that fails without the fix, unless the bug can only be reproduced by hand (hardware, a desktop session, timing); then the pull request says why and how it was checked.
 - What cannot run in CI (microphone, real key presses, insertion into another app) is covered by the live end-to-end tests (`scripts/e2e-live.sh`, `scripts/e2e-app.sh`), run before each release.
-- [Coverage](.github/workflows/coverage.yml) of the Rust code is measured in CI and shown in the run summary. A change should not lower it without a reason.
+- [Coverage](.github/workflows/coverage.yml) of the Rust code (lines, `cargo llvm-cov`, on Linux) is measured in CI and shown in the run summary. The workflow fails below a minimum (`MIN_LINES`, at least 80 %), which is raised to the value reached, rounded down, whenever it goes up; it is never lowered to make a pull request pass. To see it locally: `cargo llvm-cov --workspace --exclude sayglyph-app --summary-only`.
+- Left out of the measurement, and only these, because CI has no microphone, display, keyboard or speech model: the desktop app crate (`app/src-tauri`, needs a webview and a desktop session); `crates/core/src/stt.rs` (whisper.cpp inference, needs a speech model of 75 MB or more); `crates/core/src/context_linux.rs`, `hotkey_linux.rs` and `insert_linux.rs` (X11, Wayland, evdev, desktop portals, clipboard). All of these are covered by the live end-to-end tests; their pure functions keep their unit tests, which run in CI. Adding a file to this list needs the same kind of reason, written here and in the workflow.
+- Tests never use the network, the real keychain or real data: they run with `SAYGLYPH_HOME` in a temporary folder, a test database key (`SAYGLYPH_DB_KEY`), `SAYGLYPH_POLICY_FILE`, and for downloads a server on 127.0.0.1 (`SAYGLYPH_MODEL_URL_BASE`). These variables are read only by test builds.
 
 ## Coding standards
 

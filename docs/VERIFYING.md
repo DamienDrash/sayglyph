@@ -9,6 +9,7 @@ Every release on [GitHub](https://github.com/DamienDrash/sayglyph/releases) can 
 | Windows `.msi`, Linux `.deb` and `.rpm` | build provenance; `SHA256SUMS` |
 | Container image `ghcr.io/damiendrash/sayglyph` | build provenance |
 | Models | pinned size and SHA-256, checked by Sayglyph itself |
+| Linux `sayglyph-cli` and `sayglyph-llm` (inside the packages) | rebuild them bit for bit from the tag ([below](#reproducing-a-binary)) |
 
 The app checks updates on its own: it installs an update only if the signature verifies against the public key built into it, the signed version matches, and the version is newer ([RELEASING.md](RELEASING.md#overview)). The commands below are for checking a file you downloaded by hand.
 
@@ -79,7 +80,48 @@ minisign -V -P RWSv+Pe/BVd44O8LGIQqIbVLL1xF6nOJ2ls912maQ680YaiQt+GJC0E3 \
 
 ## Source
 
-Release tags (`vX.Y.Z`) are annotated tags on `main`. Building from a tag with the [contributing instructions](../CONTRIBUTING.md#building) gives you the same program; the binaries are not yet bit-for-bit reproducible.
+Release tags (`vX.Y.Z`) are annotated tags on `main`. Building from a tag with the [contributing instructions](../CONTRIBUTING.md#building) gives you the same program; on Linux you can also rebuild the two program files of a release bit for bit, see below.
+
+## Reproducing a binary
+
+The command line program (`sayglyph`, installed as `sayglyph-cli`) and the language-model host (`sayglyph-llm`) are built reproducibly: the same commit, built with the same compilers, gives files with exactly the same SHA-256, whatever folder you check the source out to, which user builds it and what `$HOME`, time zone or locale they have. The [reproducible-build workflow](../.github/workflows/reproducible.yml) checks this on every change to the Rust code and weekly, by building twice and comparing.
+
+[`scripts/reproducible-build.sh`](../scripts/reproducible-build.sh) does the build:
+
+- the compiler is the one pinned in [`rust-toolchain.toml`](../rust-toolchain.toml) (rustup installs it), and every dependency is the version in `Cargo.lock` (`--locked`);
+- it builds the committed tree of the commit (`git archive`; local changes are left out) in a fixed folder, `/tmp/sayglyph-repro`, with its own Cargo home there. The vendored OpenSSL (for SQLCipher) stores its build folder and the C compiler flags in the program, so the build path has to be the same everywhere;
+- source paths are written as `/build` and `/cargo` into the program (`--remap-path-prefix`, `-ffile-prefix-map`);
+- `SOURCE_DATE_EPOCH` is the commit time; ggml (whisper.cpp) then builds for a fixed x86-64 baseline (AVX2, FMA, F16C) instead of the build machine's own processor;
+- no incremental compilation, no `RUSTFLAGS`, `CFLAGS` or compiler wrappers from your environment.
+
+To check the programs of a Linux release, on Ubuntu 22.04 for x86-64 (the system the [release workflow](../.github/workflows/release.yml) builds on, with the packages it installs):
+
+```sh
+sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+  libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev
+curl https://sh.rustup.rs -sSf | sh -s -- --default-toolchain none -y   # if rustup is missing
+git clone https://github.com/DamienDrash/sayglyph && cd sayglyph
+git checkout vX.Y.Z
+scripts/reproducible-build.sh
+# → <sha256>  /tmp/sayglyph-repro/src/target/release/sayglyph
+#   <sha256>  /tmp/sayglyph-repro/src/target/release/sayglyph-llm
+
+# The same files from the release's .deb:
+dpkg-deb -x Sayglyph_X.Y.Z_amd64.deb deb
+sha256sum deb/usr/bin/sayglyph-cli deb/usr/bin/sayglyph-llm
+```
+
+The hashes must be equal. Rebuilding needs network access once, for the crates in `Cargo.lock`; it empties `/tmp/sayglyph-repro` first (`SAYGLYPH_REPRO_DIR` chooses another folder, but then the OpenSSL path in the program differs from the release's). Releases before the first one built this way cannot be reproduced.
+
+The same script works on macOS and gives identical files on the same Mac with the same Xcode command line tools.
+
+What is not reproducible, and why:
+
+- **The macOS app and disk image.** They carry the maintainer's Developer ID signature and Apple's notarization ticket, which only the key holder and Apple can produce, and they are built on the maintainer's Mac with its Xcode version. Check them with the signature and notarization above.
+- **The Windows installers (`-setup.exe`, `.msi`).** The MSVC toolchain on the Windows runner changes with the runner image, and the installers contain timestamps; they are checked by build provenance and the updater signature instead.
+- **The Linux packages as a whole (`.deb`, `.rpm`, AppImage).** The packaging tools write file dates and archive metadata, and the AppImage contains the desktop app, built with the system's WebKitGTK headers. The two program files inside are the reproducible part; the packages are checked by build provenance, checksums and (AppImage) the updater signature.
+- **The desktop app binary (`sayglyph-app`).** It embeds the web interface built with Node.js and npm packages, which the script does not pin bit for bit yet.
+- **Builds with GPU back ends** (`--features vulkan` or `cuda`): they depend on the installed SDK.
 
 ## Something does not match
 
