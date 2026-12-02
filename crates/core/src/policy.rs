@@ -18,6 +18,17 @@
 //! Linux: `/etc/sayglyph/policy.json` with the same keys. The file and its
 //! folder must belong to root and must not be writable by group or others;
 //! otherwise any user could have written it, and it is refused.
+//!
+//! Errors are handled as browsers handle their enterprise policies. A source
+//! that cannot be used as a whole (unreadable, untrusted, not JSON or plist,
+//! a top level that is not an object) is a [`PolicyError`]: Sayglyph fails
+//! closed, because it cannot know what the administrator meant. A single
+//! value that cannot be used (wrong type, out of range, unknown choice) only
+//! affects its own key: [`KEYS`] gives each key its fallback, the most
+//! restrictive setting for keys that protect data or the network, and the
+//! value is reported as an [`InvalidValue`] (`sayglyph policy`, `doctor`,
+//! the app, the audit event `policy_value_invalid`). Unknown keys are only a
+//! warning, so that a newer policy works on an older app.
 
 use std::path::PathBuf;
 
@@ -65,6 +76,427 @@ pub struct Policy {
     /// on demand (the organisation distributes updates itself); true: the
     /// automatic daily check is on and cannot be switched off.
     pub updates_enabled: Option<bool>,
+    /// Values of this policy that are set but cannot be used; each got the
+    /// fallback of its key ([`KEYS`]). Not a policy key.
+    #[serde(
+        rename = "invalid_values",
+        skip_serializing_if = "Vec::is_empty",
+        skip_deserializing
+    )]
+    pub invalid: Vec<InvalidValue>,
+    /// `BlockedApps` is set but cannot be read: Sayglyph cannot tell which
+    /// apps are blocked, so dictation is refused in every app.
+    #[serde(skip)]
+    pub block_all_apps: bool,
+}
+
+/// What Sayglyph does instead of a policy value it cannot use.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Fallback {
+    /// The most restrictive setting applies and is locked.
+    Restrictive,
+    /// The value is ignored; the user's own setting stays.
+    Ignored,
+    /// A list: its usable entries apply, the others are dropped.
+    EntriesDropped,
+}
+
+/// A policy value that is set but cannot be used. Only its own key is
+/// affected; the rest of the policy stays in force.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InvalidValue {
+    /// The policy key (`HistoryEnabled` …).
+    pub key: String,
+    /// The file or registry key.
+    pub source: String,
+    /// Why it cannot be used, in English. It never quotes the value, so it
+    /// may go to the audit log.
+    pub reason: String,
+    pub fallback: Fallback,
+    /// What applies instead, in English.
+    pub applied: String,
+}
+
+impl std::fmt::Display for InvalidValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{} in {}: {}; {}",
+            self.key, self.source, self.reason, self.applied
+        )
+    }
+}
+
+/// The type a policy key's value must have.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValueType {
+    Bool,
+    /// Whole days, 1 to 3650 (the range of the ADMX template and the setting).
+    Days,
+    /// A string that is not empty.
+    Text,
+    /// `none`, `light` or `full`.
+    Cleanup,
+    /// A list of strings that are not empty.
+    List,
+}
+
+/// The fallback of a key whose value cannot be used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OnInvalid {
+    /// Restrictive: this boolean applies and is locked.
+    Bool(bool),
+    /// Restrictive: this retention limit applies and is locked.
+    Days(u32),
+    /// Restrictive: the list is empty (`AllowedModels`: no model may be
+    /// chosen or downloaded).
+    EmptyList,
+    /// Restrictive: dictation is refused in every app (`BlockedApps`).
+    BlockAllApps,
+    /// The value is ignored; the user's own setting stays.
+    Ignore,
+}
+
+/// One policy key with its type and its fallback.
+#[derive(Debug, Clone, Copy)]
+pub struct KeySpec {
+    pub key: &'static str,
+    pub ty: ValueType,
+    pub on_invalid: OnInvalid,
+    /// What the fallback does, in English (shown and reported).
+    pub applied: &'static str,
+}
+
+/// Every policy key with the fallback for a value that cannot be used.
+///
+/// Keys that protect data, privacy or the network fall back to their most
+/// restrictive setting, locked: an administrator who set the key wanted to
+/// control it, and Sayglyph cannot tell in which direction, so it takes the
+/// one that cannot leak or keep anything. Keys that only change comfort or
+/// display (`CleanupLevel`, `Language`, `Organization`) are ignored instead;
+/// the clean-up level does not decide where text goes (that is
+/// `AllowLocalEndpoint` and `AllowedModels`), so a wrong one must not take
+/// the clean-up away from the person.
+///
+/// - `UpdatesEnabled`: off. The key exists for organisations that control
+///   updates themselves; a broken value most likely comes from one of them,
+///   and switching the check on would contact the network against its will.
+///   The report tells the administrator; security updates then come through
+///   the organisation's own distribution, as with `false`.
+/// - `MaxHistoryRetentionDays`: one day, the shortest allowed limit (entries
+///   older than a day are deleted, as with a valid limit of 1).
+/// - `HistoryEnabled`: off (as with `false`, the stored history is deleted).
+/// - `AllowedModels`: an empty list, so no model can be chosen or
+///   downloaded; installed models that are already set keep working.
+/// - `BlockedApps`: dictation is refused in every app, because Sayglyph
+///   cannot tell which apps the list meant. Entries of a readable list that
+///   are not usable are dropped and reported; a list without any usable
+///   entry counts as unreadable.
+/// - `AuditLog`: on and required.
+pub const KEYS: &[KeySpec] = &[
+    KeySpec {
+        key: "HistoryEnabled",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "history off (locked)",
+    },
+    KeySpec {
+        key: "MaxHistoryRetentionDays",
+        ty: ValueType::Days,
+        on_invalid: OnInvalid::Days(1),
+        applied: "history kept for at most 1 day (locked)",
+    },
+    KeySpec {
+        key: "AllowModelDownload",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "model downloads off",
+    },
+    KeySpec {
+        key: "AllowedModels",
+        ty: ValueType::List,
+        on_invalid: OnInvalid::EmptyList,
+        applied: "no model may be chosen or downloaded",
+    },
+    KeySpec {
+        key: "AllowLocalEndpoint",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "local endpoint not allowed (locked)",
+    },
+    KeySpec {
+        key: "CleanupLevel",
+        ty: ValueType::Cleanup,
+        on_invalid: OnInvalid::Ignore,
+        applied: "ignored, the user's clean-up level stays",
+    },
+    KeySpec {
+        key: "Language",
+        ty: ValueType::Text,
+        on_invalid: OnInvalid::Ignore,
+        applied: "ignored, the user's language stays",
+    },
+    KeySpec {
+        key: "CommandModeEnabled",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "command mode off (locked)",
+    },
+    KeySpec {
+        key: "ContextFromSelection",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "selected text never read (locked)",
+    },
+    KeySpec {
+        key: "LearnFromCorrections",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "learning dictionary off (locked)",
+    },
+    KeySpec {
+        key: "ContextFromField",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "text near the caret never read (locked)",
+    },
+    KeySpec {
+        key: "AuditLog",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(true),
+        applied: "audit log on and required",
+    },
+    KeySpec {
+        key: "Organization",
+        ty: ValueType::Text,
+        on_invalid: OnInvalid::Ignore,
+        applied: "ignored, no organisation name shown",
+    },
+    KeySpec {
+        key: "BlockedApps",
+        ty: ValueType::List,
+        on_invalid: OnInvalid::BlockAllApps,
+        applied: "dictation refused in every app",
+    },
+    KeySpec {
+        key: "UpdatesEnabled",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "update checks off (locked)",
+    },
+];
+
+/// A policy value as its source delivers it, before it is checked.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RawValue {
+    Bool(bool),
+    Int(i128),
+    Text(String),
+    List(Vec<RawValue>),
+    /// Anything else, described for the report ("a dictionary" …).
+    Other(&'static str),
+}
+
+impl RawValue {
+    fn describe(&self) -> &'static str {
+        match self {
+            Self::Bool(_) => "a boolean",
+            Self::Int(_) => "an integer",
+            Self::Text(_) => "a string",
+            Self::List(_) => "a list",
+            Self::Other(d) => d,
+        }
+    }
+
+    fn from_json(v: serde_json::Value) -> Self {
+        use serde_json::Value;
+        match v {
+            Value::Bool(b) => Self::Bool(b),
+            Value::Number(n) => match (n.as_i64(), n.as_u64()) {
+                (Some(i), _) => Self::Int(i.into()),
+                (_, Some(u)) => Self::Int(u.into()),
+                _ => Self::Other("a decimal number"),
+            },
+            Value::String(s) => Self::Text(s),
+            Value::Array(a) => Self::List(a.into_iter().map(Self::from_json).collect()),
+            Value::Null => Self::Other("null"),
+            Value::Object(_) => Self::Other("an object"),
+        }
+    }
+
+    fn from_plist(v: plist::Value) -> Self {
+        use plist::Value;
+        match v {
+            Value::Boolean(b) => Self::Bool(b),
+            Value::Integer(i) => match (i.as_signed(), i.as_unsigned()) {
+                (Some(i), _) => Self::Int(i.into()),
+                (_, Some(u)) => Self::Int(u.into()),
+                _ => Self::Other("an integer"),
+            },
+            Value::String(s) => Self::Text(s),
+            Value::Array(a) => Self::List(a.into_iter().map(Self::from_plist).collect()),
+            Value::Real(_) => Self::Other("a real number"),
+            Value::Dictionary(_) => Self::Other("a dictionary"),
+            Value::Data(_) => Self::Other("data"),
+            Value::Date(_) => Self::Other("a date"),
+            _ => Self::Other("a value of another plist type"),
+        }
+    }
+}
+
+/// A checked value.
+enum Parsed {
+    Bool(bool),
+    Days(u32),
+    Text(String),
+    Cleanup(CleanupLevel),
+    List(Vec<String>),
+}
+
+/// Checks `raw` against `ty`. `Err` is the reason it cannot be used;
+/// `Ok((value, Some(reason)))` a list with entries that were dropped.
+fn check(ty: ValueType, raw: RawValue) -> std::result::Result<(Parsed, Option<String>), String> {
+    let wrong =
+        |expected: &str, raw: &RawValue| format!("expected {expected}, found {}", raw.describe());
+    match (ty, raw) {
+        (ValueType::Bool, RawValue::Bool(b)) => Ok((Parsed::Bool(b), None)),
+        (ValueType::Bool, r) => Err(wrong("a boolean", &r)),
+        (ValueType::Days, RawValue::Int(i)) => match u32::try_from(i) {
+            Ok(d @ 1..=3650) => Ok((Parsed::Days(d), None)),
+            _ => Err("out of range (1 to 3650 days)".into()),
+        },
+        (ValueType::Days, r) => Err(wrong("an integer", &r)),
+        (ValueType::Text, RawValue::Text(s)) => match s.trim() {
+            "" => Err("empty".into()),
+            t => Ok((Parsed::Text(t.to_string()), None)),
+        },
+        (ValueType::Text, r) => Err(wrong("a string", &r)),
+        (ValueType::Cleanup, RawValue::Text(s)) => match s.as_str() {
+            "none" => Ok((Parsed::Cleanup(CleanupLevel::None), None)),
+            "light" => Ok((Parsed::Cleanup(CleanupLevel::Light), None)),
+            "full" => Ok((Parsed::Cleanup(CleanupLevel::Full), None)),
+            _ => Err("unknown value (use none, light or full)".into()),
+        },
+        (ValueType::Cleanup, r) => Err(wrong("a string", &r)),
+        (ValueType::List, RawValue::List(items)) => {
+            let total = items.len();
+            let good: Vec<String> = items
+                .into_iter()
+                .filter_map(|i| match i {
+                    RawValue::Text(s) if !s.trim().is_empty() => Some(s.trim().to_string()),
+                    _ => None,
+                })
+                .collect();
+            let bad = total - good.len();
+            if bad == 0 {
+                Ok((Parsed::List(good), None))
+            } else if good.is_empty() {
+                Err(format!(
+                    "none of its {total} entries is usable (expected strings that are not empty)"
+                ))
+            } else {
+                Ok((
+                    Parsed::List(good),
+                    Some(format!(
+                        "{bad} of {total} entries are not usable (expected strings that are not empty)"
+                    )),
+                ))
+            }
+        }
+        (ValueType::List, r) => Err(wrong("a list of strings", &r)),
+    }
+}
+
+impl Policy {
+    /// Stores a checked value in the field of `key`.
+    fn set(&mut self, key: &str, v: Parsed) {
+        match (key, v) {
+            ("HistoryEnabled", Parsed::Bool(b)) => self.history_enabled = Some(b),
+            ("MaxHistoryRetentionDays", Parsed::Days(d)) => {
+                self.max_history_retention_days = Some(d)
+            }
+            ("AllowModelDownload", Parsed::Bool(b)) => self.allow_model_download = Some(b),
+            ("AllowedModels", Parsed::List(l)) => self.allowed_models = Some(l),
+            ("AllowLocalEndpoint", Parsed::Bool(b)) => self.allow_local_endpoint = Some(b),
+            ("CleanupLevel", Parsed::Cleanup(c)) => self.cleanup_level = Some(c),
+            ("Language", Parsed::Text(t)) => self.language = Some(t),
+            ("CommandModeEnabled", Parsed::Bool(b)) => self.command_mode_enabled = Some(b),
+            ("ContextFromSelection", Parsed::Bool(b)) => self.context_from_selection = Some(b),
+            ("LearnFromCorrections", Parsed::Bool(b)) => self.learn_from_corrections = Some(b),
+            ("ContextFromField", Parsed::Bool(b)) => self.context_from_field = Some(b),
+            ("AuditLog", Parsed::Bool(b)) => self.audit_log = Some(b),
+            ("Organization", Parsed::Text(t)) => self.organization = Some(t),
+            ("BlockedApps", Parsed::List(l)) => self.blocked_apps = Some(l),
+            ("UpdatesEnabled", Parsed::Bool(b)) => self.updates_enabled = Some(b),
+            _ => debug_assert!(false, "policy key {key} and its type do not match"),
+        }
+    }
+
+    /// Applies the fallback of `spec` and reports the value.
+    fn invalid_value(&mut self, spec: &KeySpec, source: &str, reason: String) {
+        let fallback = match spec.on_invalid {
+            OnInvalid::Bool(b) => {
+                self.set(spec.key, Parsed::Bool(b));
+                Fallback::Restrictive
+            }
+            OnInvalid::Days(d) => {
+                self.set(spec.key, Parsed::Days(d));
+                Fallback::Restrictive
+            }
+            OnInvalid::EmptyList => {
+                self.set(spec.key, Parsed::List(Vec::new()));
+                Fallback::Restrictive
+            }
+            OnInvalid::BlockAllApps => {
+                self.set(spec.key, Parsed::List(Vec::new()));
+                self.block_all_apps = true;
+                Fallback::Restrictive
+            }
+            OnInvalid::Ignore => Fallback::Ignored,
+        };
+        self.invalid.push(InvalidValue {
+            key: spec.key.to_string(),
+            source: source.to_string(),
+            reason,
+            fallback,
+            applied: spec.applied.to_string(),
+        });
+    }
+
+    /// Builds the policy from the values of one source, key by key. Returns
+    /// it with the keys it does not know (profiles' own `Payload…` keys are
+    /// not counted).
+    pub fn from_values(
+        values: impl IntoIterator<Item = (String, RawValue)>,
+        source: &str,
+    ) -> (Self, Vec<String>) {
+        let mut p = Self::default();
+        let mut unknown = Vec::new();
+        for (key, raw) in values {
+            let Some(spec) = KEYS.iter().find(|s| s.key == key) else {
+                if !key.starts_with("Payload") {
+                    unknown.push(key);
+                }
+                continue;
+            };
+            match check(spec.ty, raw) {
+                Ok((v, None)) => p.set(spec.key, v),
+                Ok((v, Some(reason))) => {
+                    p.set(spec.key, v);
+                    p.invalid.push(InvalidValue {
+                        key: spec.key.to_string(),
+                        source: source.to_string(),
+                        reason,
+                        fallback: Fallback::EntriesDropped,
+                        applied: "the usable entries apply".to_string(),
+                    });
+                }
+                Err(reason) => p.invalid_value(spec, source, reason),
+            }
+        }
+        (p, unknown)
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -84,7 +516,8 @@ pub enum PolicyErrorKind {
     Unreadable,
     /// Linux: its owner or permissions would let others than root write it.
     Untrusted,
-    /// It is not valid JSON, plist or registry data, or a value is invalid.
+    /// It is not valid JSON or plist, or its top level is not an object.
+    /// (A single value that cannot be used is an [`InvalidValue`].)
     Malformed,
 }
 
@@ -131,9 +564,22 @@ impl PolicyError {
 /// the error: the caller shows the settings as they are but must refuse
 /// dictation, data-changing tools and network actions while the error is
 /// set.
+///
+/// Each value that cannot be used is logged as a warning and written to the
+/// audit log as `policy_value_invalid` (key, source and reason, never the
+/// value); its key's fallback is already applied.
 pub fn load_for_run() -> (Policy, Option<PolicyError>) {
     match Policy::load() {
-        Ok(p) => (p, None),
+        Ok(p) => {
+            for v in &p.invalid {
+                log::warn!("organisation policy: {v}");
+                crate::audit::log(
+                    "policy_value_invalid",
+                    serde_json::json!({"key": v.key, "source": v.source, "reason": v.reason}),
+                );
+            }
+            (p, None)
+        }
         Err(e) => {
             log::error!("{e}");
             crate::audit::log(
@@ -149,6 +595,8 @@ impl Policy {
     /// The policy in force: `Ok(Policy::default())` when no policy source
     /// exists, an error when one exists but cannot be read, parsed or
     /// trusted. Callers must fail closed on the error (see [`PolicyError`]).
+    /// Single values that cannot be used are in [`Policy::invalid`], with
+    /// their fallback applied.
     pub fn load() -> std::result::Result<Self, PolicyError> {
         #[cfg(windows)]
         if env_override().is_none() {
@@ -185,20 +633,28 @@ impl Policy {
             .map_err(|e| PolicyError::new(&source, PolicyErrorKind::Malformed, format!("{e:#}")))
     }
 
+    /// Whether dictation may be refused in some app (a list is set, or
+    /// `BlockedApps` could not be read).
+    pub fn blocks_apps(&self) -> bool {
+        self.block_all_apps || self.blocked_apps.as_ref().is_some_and(|l| !l.is_empty())
+    }
+
     pub fn from_file(path: &std::path::Path) -> Result<Self> {
         let bytes = std::fs::read(path)?;
         Self::from_bytes(path, &bytes)
     }
 
     /// Parses a policy file's content; `path` decides the format and names
-    /// the file in the warning about unknown keys. Unknown keys are only a
-    /// warning (a newer policy on an older app); everything else that does
-    /// not parse is an error.
+    /// the file in the warning about unknown keys and in the invalid values.
+    /// Unknown keys are only a warning (a newer policy on an older app) and
+    /// a value that cannot be used gets its key's fallback; a file that does
+    /// not parse at all is an error.
     fn from_bytes(path: &std::path::Path, bytes: &[u8]) -> Result<Self> {
+        let source = path.display().to_string();
         let (policy, unknown) = if path.extension().is_some_and(|e| e == "json") {
-            Self::from_json(bytes)?
+            Self::from_json_at(bytes, &source)?
         } else {
-            Self::from_plist(bytes)?
+            Self::from_plist_at(bytes, &source)?
         };
         if !unknown.is_empty() {
             log::warn!(
@@ -221,22 +677,36 @@ impl Policy {
     /// Parses `/etc/sayglyph/policy.json` (or a JSON test file). Returns the
     /// policy and the keys it does not know, which are ignored: a typo in a
     /// key name must be visible to the administrator, not silently dropped.
+    /// Values that cannot be used are in [`Policy::invalid`].
     pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
+        Self::from_json_at(bytes, "policy.json")
+    }
+
+    fn from_json_at(bytes: &[u8], source: &str) -> Result<(Self, Vec<String>)> {
         let value: serde_json::Value = serde_json::from_slice(bytes)?;
-        anyhow::ensure!(value.is_object(), "the policy must be a JSON object");
-        let unknown = unknown_keys(value.as_object().map(|m| m.keys()));
-        Ok((serde_json::from_value(value)?, unknown))
+        let serde_json::Value::Object(map) = value else {
+            anyhow::bail!("the policy must be a JSON object");
+        };
+        Ok(Self::from_values(
+            map.into_iter().map(|(k, v)| (k, RawValue::from_json(v))),
+            source,
+        ))
     }
 
     /// Parses a managed-preferences plist (XML or binary).
     pub fn from_plist(bytes: &[u8]) -> Result<(Self, Vec<String>)> {
+        Self::from_plist_at(bytes, "managed preferences")
+    }
+
+    fn from_plist_at(bytes: &[u8], source: &str) -> Result<(Self, Vec<String>)> {
         let value: plist::Value = plist::from_bytes(bytes)?;
-        anyhow::ensure!(
-            value.as_dictionary().is_some(),
-            "the policy must be a dictionary"
-        );
-        let unknown = unknown_keys(value.as_dictionary().map(|d| d.keys()));
-        Ok((plist::from_value(&value)?, unknown))
+        let plist::Value::Dictionary(dict) = value else {
+            anyhow::bail!("the policy must be a dictionary");
+        };
+        Ok(Self::from_values(
+            dict.into_iter().map(|(k, v)| (k, RawValue::from_plist(v))),
+            source,
+        ))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -246,8 +716,12 @@ impl Policy {
     /// Whether dictation is refused in the app with this identifier (bundle
     /// id, exe name or window class). With a block list in force, an app that
     /// cannot be identified (Wayland, a failed lookup) is refused as well:
-    /// Sayglyph cannot tell that it is not one of the blocked apps.
+    /// Sayglyph cannot tell that it is not one of the blocked apps. With a
+    /// `BlockedApps` that cannot be read, every app is refused.
     pub fn app_blocked(&self, app_id: Option<&str>) -> bool {
+        if self.block_all_apps {
+            return true;
+        }
         let Some(list) = self.blocked_apps.as_ref().filter(|l| !l.is_empty()) else {
             return false;
         };
@@ -344,16 +818,6 @@ impl Policy {
     }
 }
 
-fn unknown_keys<'a>(keys: Option<impl Iterator<Item = &'a String>>) -> Vec<String> {
-    let known = Policy::keys();
-    keys.into_iter()
-        .flatten()
-        // Profiles may carry their own Payload… keys next to the policy.
-        .filter(|k| !known.contains(k) && !k.starts_with("Payload"))
-        .cloned()
-        .collect()
-}
-
 /// Lower case, trimmed, without a trailing `.exe`.
 fn normalize_app_id(id: &str) -> String {
     let id = id.trim().to_lowercase();
@@ -420,7 +884,7 @@ fn check_linux_file(path: &std::path::Path) -> Result<()> {
 /// bytes, so that they are tested and fuzzed on every platform; the
 /// Windows-only reader below supplies the bytes.
 pub mod registry_value {
-    use super::Policy;
+    use super::{Policy, RawValue, ValueType};
     use crate::settings::CleanupLevel;
 
     /// The registry types the policy uses.
@@ -481,69 +945,65 @@ pub mod registry_value {
         }
     }
 
-    /// Values that are set but cannot be used. `get` as for [`policy`];
-    /// `present(name)` tells whether a value of that name exists with any
-    /// type, so a value of the wrong type (a DWORD written as a string) is
-    /// found instead of silently ignored.
-    pub fn problems(
+    /// Builds the policy from a value lookup, key by key. `get(name, kind)`
+    /// returns the raw bytes of a value of that type (HKLM first, then
+    /// HKCU); `get_list(name)` the values "1", "2", … of the subkey an ADMX
+    /// `<list>` element writes; `present(name)` tells whether a value of
+    /// that name exists with any type, so that a value of the wrong type (a
+    /// DWORD written as a string) is reported and gets its key's fallback
+    /// instead of being silently ignored. `source` names the key in the
+    /// report.
+    pub fn load(
         get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
+        get_list: &dyn Fn(&str) -> Vec<Vec<u8>>,
         present: &dyn Fn(&str) -> bool,
-    ) -> Vec<String> {
-        let mut v = Vec::new();
-        for name in Policy::keys() {
-            let kind = kind_of(&name);
-            match get(&name, kind) {
-                None if present(&name) => {
-                    v.push(format!("{name} has the wrong type (expected {kind:?})"))
+        source: &str,
+    ) -> Policy {
+        let mut values = Vec::new();
+        for spec in super::KEYS {
+            let name = spec.key;
+            let kind = kind_of(name);
+            let raw = match (kind, get(name, kind)) {
+                (Kind::Dword, Some(b)) => match (dword(&b), spec.ty) {
+                    (Some(v), ValueType::Bool) => Some(RawValue::Bool(v != 0)),
+                    (Some(v), _) => Some(RawValue::Int(v.into())),
+                    (None, _) => Some(RawValue::Other("a DWORD shorter than 4 bytes")),
+                },
+                // An empty REG_SZ is no value (Group Policy writes one for
+                // an empty text box).
+                (Kind::Sz, Some(b)) => sz(&b).map(RawValue::Text),
+                (Kind::MultiSz, Some(b)) => Some(list(multi_sz(&b))),
+                (Kind::MultiSz, None) => {
+                    let items: Vec<String> = get_list(name).iter().filter_map(|b| sz(b)).collect();
+                    (!items.is_empty()).then(|| list(items))
                 }
-                Some(b) if kind == Kind::Dword && dword(&b).is_none() => {
-                    v.push(format!("{name} is not a DWORD"))
-                }
-                _ => {}
-            }
+                (_, None) => None,
+            };
+            let raw = match raw {
+                Some(r) => r,
+                None if present(name) => RawValue::Other(match kind {
+                    Kind::Dword => "a value of another registry type (expected REG_DWORD)",
+                    Kind::Sz => "a value of another registry type (expected REG_SZ)",
+                    Kind::MultiSz => "a value of another registry type (expected REG_MULTI_SZ)",
+                }),
+                None => continue,
+            };
+            values.push((name.to_string(), raw));
         }
-        if let Some(level) = get("CleanupLevel", Kind::Sz).and_then(|b| sz(&b))
-            && cleanup_level(&level).is_none()
-        {
-            v.push(format!("CleanupLevel {level:?}: use none, light or full"));
-        }
-        v
+        Policy::from_values(values, source).0
     }
 
-    /// Builds the policy from a value lookup. `get(name, kind)` returns the
-    /// raw bytes of a value (HKLM first, then HKCU); `get_list(name)` the
-    /// values "1", "2", … of the subkey an ADMX `<list>` element writes.
+    fn list(items: Vec<String>) -> RawValue {
+        RawValue::List(items.into_iter().map(RawValue::Text).collect())
+    }
+
+    /// As [`load`], without telling values of the wrong type apart from
+    /// missing ones.
     pub fn policy(
         get: &dyn Fn(&str, Kind) -> Option<Vec<u8>>,
         get_list: &dyn Fn(&str) -> Vec<Vec<u8>>,
     ) -> Policy {
-        let boolean = |n: &str| get(n, Kind::Dword).and_then(|b| dword(&b)).map(|v| v != 0);
-        let string = |n: &str| get(n, Kind::Sz).and_then(|b| sz(&b));
-        let list = |n: &str| {
-            if let Some(b) = get(n, Kind::MultiSz) {
-                return Some(multi_sz(&b));
-            }
-            let v: Vec<String> = get_list(n).iter().filter_map(|b| sz(b)).collect();
-            (!v.is_empty()).then_some(v)
-        };
-        Policy {
-            history_enabled: boolean("HistoryEnabled"),
-            max_history_retention_days: get("MaxHistoryRetentionDays", Kind::Dword)
-                .and_then(|b| dword(&b)),
-            allow_model_download: boolean("AllowModelDownload"),
-            allowed_models: list("AllowedModels"),
-            allow_local_endpoint: boolean("AllowLocalEndpoint"),
-            cleanup_level: string("CleanupLevel").and_then(|s| cleanup_level(&s)),
-            language: string("Language"),
-            command_mode_enabled: boolean("CommandModeEnabled"),
-            context_from_selection: boolean("ContextFromSelection"),
-            learn_from_corrections: boolean("LearnFromCorrections"),
-            context_from_field: boolean("ContextFromField"),
-            audit_log: boolean("AuditLog"),
-            organization: string("Organization"),
-            blocked_apps: list("BlockedApps"),
-            updates_enabled: boolean("UpdatesEnabled"),
-        }
+        load(get, get_list, &|_| false, "registry")
     }
 }
 
@@ -556,7 +1016,7 @@ mod registry {
     use windows::core::HSTRING;
 
     use super::registry_value::{self, Kind};
-    use super::{Policy, PolicyError, PolicyErrorKind};
+    use super::{Policy, PolicyError};
 
     const KEY: &str = r"Software\Policies\Sayglyph";
 
@@ -618,18 +1078,12 @@ mod registry {
             .any(|root| raw(root, KEY, name, RRF_RT_ANY.0).is_some())
     }
 
-    /// The policy, or an error naming the key when a value is set but cannot
-    /// be used (fail closed, as for a malformed file).
+    /// The policy. A value that is set but cannot be used gets its key's
+    /// fallback and is reported in [`Policy::invalid`]; reading the registry
+    /// itself does not fail.
     pub fn load() -> Result<Policy, PolicyError> {
-        let problems = registry_value::problems(&get, &present);
-        if !problems.is_empty() {
-            return Err(PolicyError::new(
-                format!(r"HKLM\{KEY} or HKCU\{KEY}"),
-                PolicyErrorKind::Malformed,
-                problems.join("; "),
-            ));
-        }
-        Ok(registry_value::policy(&get, &get_list))
+        let source = format!(r"HKLM\{KEY} or HKCU\{KEY}");
+        Ok(registry_value::load(&get, &get_list, &present, &source))
     }
 }
 
@@ -687,11 +1141,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         // The temporary files belong to the test user, so this test skips the Linux ownership
         // check (`a_linux_policy_not_owned_by_root_is_untrusted` covers it).
-        // Malformed JSON, a value of the wrong type, the wrong top level.
+        // Malformed JSON or plist, the wrong top level.
         for (name, body) in [
             ("bad.json", "{\"HistoryEnabled\": false,"),
-            ("type.json", "{\"HistoryEnabled\": \"no\"}"),
             ("array.json", "[]"),
+            ("string.json", "\"HistoryEnabled\""),
+            (
+                "array.plist",
+                "<plist><array><string>x</string></array></plist>",
+            ),
             ("empty.json", ""),
             ("bad.plist", "<plist><dict><key>HistoryEnabled</key>"),
         ] {
@@ -735,8 +1193,8 @@ mod tests {
     }
 
     #[test]
-    fn invalid_registry_values_are_found() {
-        use registry_value::{Kind, problems};
+    fn invalid_registry_values_get_their_fallback() {
+        use registry_value::{Kind, load};
         let dword = |v: u32| Some(v.to_le_bytes().to_vec());
         // All fine.
         let get = |n: &str, k: Kind| match (n, k) {
@@ -745,17 +1203,258 @@ mod tests {
             _ => None,
         };
         let present = |n: &str| matches!(n, "HistoryEnabled" | "CleanupLevel");
-        assert!(problems(&get, &present).is_empty());
-        // A DWORD written as a string, and an unknown clean-up level.
+        let p = load(&get, &|_| Vec::new(), &present, "HKLM");
+        assert!(p.invalid.is_empty());
+        assert_eq!(p.history_enabled, Some(false));
+        // A DWORD written as a string, an unknown clean-up level, a list as
+        // REG_SZ, a retention of 0 and a DWORD that is too short.
         let get = |n: &str, k: Kind| match (n, k) {
             ("CleanupLevel", Kind::Sz) => Some(utf16le("everything\0")),
+            ("MaxHistoryRetentionDays", Kind::Dword) => dword(0),
+            ("UpdatesEnabled", Kind::Dword) => Some(vec![1, 0]),
+            ("HistoryEnabled", Kind::Dword) => dword(1),
             _ => None,
         };
-        let present = |n: &str| matches!(n, "AuditLog" | "CleanupLevel");
-        let p = problems(&get, &present);
-        assert_eq!(p.len(), 2, "{p:?}");
-        assert!(p[0].contains("AuditLog") && p[0].contains("wrong type"));
-        assert!(p[1].contains("CleanupLevel"));
+        let present = |n: &str| {
+            matches!(
+                n,
+                "AuditLog"
+                    | "CleanupLevel"
+                    | "BlockedApps"
+                    | "MaxHistoryRetentionDays"
+                    | "UpdatesEnabled"
+                    | "HistoryEnabled"
+            )
+        };
+        let p = load(&get, &|_| Vec::new(), &present, "HKLM");
+        let keys: Vec<&str> = p.invalid.iter().map(|v| v.key.as_str()).collect();
+        assert_eq!(
+            keys,
+            [
+                "MaxHistoryRetentionDays",
+                "CleanupLevel",
+                "AuditLog",
+                "BlockedApps",
+                "UpdatesEnabled"
+            ]
+        );
+        assert!(p.invalid.iter().all(|v| v.source == "HKLM"));
+        assert!(
+            p.invalid[2].reason.contains("REG_DWORD"),
+            "{:?}",
+            p.invalid[2]
+        );
+        // The valid value stays, the others got their fallback.
+        assert_eq!(p.history_enabled, Some(true));
+        assert_eq!(p.max_history_retention_days, Some(1));
+        assert_eq!(p.cleanup_level, None);
+        assert_eq!(p.audit_log, Some(true));
+        assert!(p.block_all_apps && p.app_blocked(Some("notepad.exe")));
+        assert_eq!(p.updates_enabled, Some(false));
+        // The reason never quotes the value.
+        assert!(p.invalid.iter().all(|v| !v.reason.contains("everything")));
+    }
+
+    /// Every key has a fallback, and the table and the policy agree.
+    #[test]
+    fn every_key_has_a_fallback() {
+        let mut table: Vec<String> = KEYS.iter().map(|k| k.key.to_string()).collect();
+        table.sort();
+        let mut keys = Policy::keys();
+        keys.sort();
+        assert_eq!(table, keys);
+        // Keys that protect data or the network are restrictive.
+        for k in KEYS {
+            let restrictive = !matches!(k.on_invalid, OnInvalid::Ignore);
+            let cosmetic = matches!(k.key, "CleanupLevel" | "Language" | "Organization");
+            assert_eq!(restrictive, !cosmetic, "{}", k.key);
+        }
+    }
+
+    /// The value of the wrong type for each key, the same in JSON, plist and
+    /// the registry: the expected fallback, reported with key and source.
+    #[test]
+    fn a_value_of_the_wrong_type_gets_its_fallback_in_every_source() {
+        use registry_value::Kind;
+        for spec in KEYS {
+            // Another key that is valid and must stay in force.
+            let other = if spec.key == "Language" {
+                "Organization"
+            } else {
+                "Language"
+            };
+            // A dictionary/object never fits; the registry gets a value of
+            // another type.
+            let (json, _) = Policy::from_json_at(
+                format!(r#"{{"{}": {{"x": 1}}, "{other}": "de"}}"#, spec.key).as_bytes(),
+                "json",
+            )
+            .unwrap();
+            let (plist, _) = Policy::from_plist_at(
+                format!(
+                    "<plist><dict><key>{}</key><dict/><key>{other}</key><string>de</string></dict></plist>",
+                    spec.key
+                )
+                .as_bytes(),
+                "plist",
+            )
+            .unwrap();
+            let get = |n: &str, k: Kind| (n == other && k == Kind::Sz).then(|| utf16le("de\0"));
+            let present = |n: &str| n == spec.key || n == other;
+            let reg = registry_value::load(&get, &|_| Vec::new(), &present, "reg");
+            for (p, source) in [(json, "json"), (plist, "plist"), (reg, "reg")] {
+                let what = format!("{} in {source}", spec.key);
+                assert_eq!(p.invalid.len(), 1, "{what}: {:?}", p.invalid);
+                let v = &p.invalid[0];
+                assert_eq!((v.key.as_str(), v.source.as_str()), (spec.key, source));
+                assert_eq!(v.applied, spec.applied);
+                let expected = match spec.on_invalid {
+                    OnInvalid::Ignore => Fallback::Ignored,
+                    _ => Fallback::Restrictive,
+                };
+                assert_eq!(v.fallback, expected, "{what}");
+                // Exactly the fallback, and the other key stays in force.
+                let mut want = Policy::default();
+                want.set(other, Parsed::Text("de".into()));
+                want.invalid_value(spec, source, String::new());
+                want.invalid.clear();
+                let mut got = p.clone();
+                got.invalid.clear();
+                assert_eq!(got, want, "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn restrictive_fallbacks_lock_the_settings() {
+        let (p, _) = Policy::from_json(
+            br#"{"HistoryEnabled":"no","MaxHistoryRetentionDays":-5,"AllowLocalEndpoint":1,
+                "CommandModeEnabled":null,"ContextFromSelection":"false","LearnFromCorrections":0,
+                "ContextFromField":[],"AuditLog":"yes","UpdatesEnabled":"true",
+                "AllowModelDownload":2,"AllowedModels":"whisper-small","CleanupLevel":"maximal",
+                "Language":"","Organization":42}"#,
+        )
+        .unwrap();
+        assert_eq!(p.invalid.len(), 14, "{:?}", p.invalid);
+        let user = Settings {
+            history: true,
+            history_retention_days: 90,
+            command_mode: true,
+            context_from_selection: true,
+            learn_from_corrections: true,
+            context_from_field: true,
+            update_check: true,
+            cleanup: CleanupLevel::Light,
+            language: "fr".into(),
+            llm: LlmProvider::LocalEndpoint {
+                url: "http://127.0.0.1:11434/v1".into(),
+                model: "x".into(),
+            },
+            ..Settings::default()
+        };
+        let e = p.apply(user);
+        let s = &e.settings;
+        assert!(!s.history && s.history_retention_days == 1);
+        assert!(!s.command_mode && !s.context_from_selection);
+        assert!(!s.learn_from_corrections && !s.context_from_field && !s.update_check);
+        assert_eq!(s.llm, LlmProvider::default());
+        assert!(e.audit_forced);
+        assert!(!p.updates_allowed());
+        assert!(!p.model_allowed("whisper-small"));
+        assert_eq!(p.allow_model_download, Some(false));
+        // Ignored: the user's clean-up level and language stay unlocked.
+        assert_eq!(s.cleanup, CleanupLevel::Light);
+        assert_eq!(s.language, "fr");
+        assert!(!e.locked.contains(&"cleanup") && !e.locked.contains(&"language"));
+        assert_eq!(e.organization, None);
+        for k in ["history", "history_retention_days", "update_check", "llm"] {
+            assert!(e.locked.contains(&k), "{k}");
+        }
+        // Reasons name the type, never the value.
+        let audit = serde_json::to_string(&p.invalid).unwrap();
+        assert!(
+            !audit.contains("maximal") && !audit.contains("whisper-small"),
+            "{audit}"
+        );
+    }
+
+    #[test]
+    fn retention_must_be_in_range() {
+        for (v, ok) in [
+            ("0", false),
+            ("1", true),
+            ("3650", true),
+            ("3651", false),
+            ("1.5", false),
+            ("99999999999", false),
+        ] {
+            let (p, _) =
+                Policy::from_json(format!(r#"{{"MaxHistoryRetentionDays":{v}}}"#).as_bytes())
+                    .unwrap();
+            assert_eq!(p.invalid.is_empty(), ok, "{v}");
+            if !ok {
+                assert_eq!(p.max_history_retention_days, Some(1), "{v}");
+            }
+        }
+    }
+
+    #[test]
+    fn blocked_apps_with_some_invalid_entries_keep_the_valid_ones() {
+        let (p, _) =
+            Policy::from_json(br#"{"BlockedApps":["notepad.exe", 3, "", null, "cmd.exe"]}"#)
+                .unwrap();
+        assert_eq!(
+            p.blocked_apps,
+            Some(vec!["notepad.exe".to_string(), "cmd.exe".to_string()])
+        );
+        assert!(!p.block_all_apps);
+        assert_eq!(p.invalid.len(), 1);
+        assert_eq!(p.invalid[0].fallback, Fallback::EntriesDropped);
+        assert!(
+            p.invalid[0].reason.contains("3 of 5"),
+            "{}",
+            p.invalid[0].reason
+        );
+        assert!(p.app_blocked(Some("notepad")) && !p.app_blocked(Some("mail")));
+        // No usable entry: as unreadable, every app is refused.
+        let (p, _) = Policy::from_json(br#"{"BlockedApps":[1, ""]}"#).unwrap();
+        assert!(p.block_all_apps && p.blocks_apps() && p.app_blocked(Some("mail")));
+        assert_eq!(p.invalid[0].fallback, Fallback::Restrictive);
+        // Not a list at all (plist).
+        let (p, _) = Policy::from_plist(
+            br#"<plist><dict><key>BlockedApps</key><string>com.apple.Terminal</string></dict></plist>"#,
+        )
+        .unwrap();
+        assert!(p.block_all_apps && p.app_blocked(Some("com.apple.mail")));
+        // An empty list is valid and blocks nothing.
+        let (p, _) = Policy::from_json(br#"{"BlockedApps":[]}"#).unwrap();
+        assert!(p.invalid.is_empty() && !p.blocks_apps() && !p.app_blocked(None));
+        // Models: the usable ones stay.
+        let (p, _) =
+            Policy::from_json(br#"{"AllowedModels":["whisper-small", {"id": 1}]}"#).unwrap();
+        assert!(p.model_allowed("whisper-small") && !p.model_allowed("whisper-base"));
+    }
+
+    #[test]
+    fn invalid_values_name_the_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.json");
+        std::fs::write(
+            &path,
+            r#"{"HistoryEnabled":"secret-value","Organization":"ACME"}"#,
+        )
+        .unwrap();
+        let p = Policy::from_file(&path).unwrap();
+        assert_eq!(p.organization.as_deref(), Some("ACME"));
+        assert_eq!(p.invalid.len(), 1);
+        assert_eq!(p.invalid[0].source, path.display().to_string());
+        assert!(!p.invalid[0].reason.contains("secret"));
+        assert!(!p.is_empty());
+        // The report is part of the JSON output, not a policy key.
+        let v = serde_json::to_value(&p).unwrap();
+        assert_eq!(v["invalid_values"][0]["key"], "HistoryEnabled");
+        assert_eq!(v["invalid_values"][0]["fallback"], "restrictive");
+        assert!(!Policy::keys().contains(&"invalid_values".to_string()));
     }
 
     #[test]
@@ -893,7 +1592,7 @@ mod tests {
             match (name, kind) {
                 ("HistoryEnabled", Kind::Dword) => Some(0u32.to_le_bytes().to_vec()),
                 ("MaxHistoryRetentionDays", Kind::Dword) => Some(14u32.to_le_bytes().to_vec()),
-                ("AuditLog", Kind::Dword) => Some(vec![1, 0]), // too short: ignored
+                ("AuditLog", Kind::Dword) => Some(vec![1, 0]), // too short: invalid
                 ("CleanupLevel", Kind::Sz) => Some(utf16le("light\0")),
                 ("Language", Kind::Sz) => Some(utf16le("  \0")), // empty: ignored
                 ("Organization", Kind::Sz) => Some(utf16le("ACME GmbH\0")),
@@ -910,7 +1609,9 @@ mod tests {
         let p = policy(&get, &get_list);
         assert_eq!(p.history_enabled, Some(false));
         assert_eq!(p.max_history_retention_days, Some(14));
-        assert_eq!(p.audit_log, None);
+        // A DWORD that is too short gets the fallback: audit log on.
+        assert_eq!(p.audit_log, Some(true));
+        assert_eq!(p.invalid.len(), 1);
         assert_eq!(p.cleanup_level, Some(CleanupLevel::Light));
         assert_eq!(p.language, None);
         assert_eq!(p.organization.as_deref(), Some("ACME GmbH"));

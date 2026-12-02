@@ -899,13 +899,7 @@ impl Worker {
 
     /// Checks the app that would receive text right before inserting.
     fn target_blocked(&self, stage: &str) -> bool {
-        if self
-            .shared
-            .policy
-            .blocked_apps
-            .as_ref()
-            .is_none_or(Vec::is_empty)
-        {
+        if !self.shared.policy.blocks_apps() {
             return false;
         }
         self.refuse_blocked_app(&context::frontmost_app(), stage)

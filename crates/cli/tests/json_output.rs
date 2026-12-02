@@ -150,3 +150,63 @@ fn an_unusable_policy_fails_closed() {
     // Nothing was downloaded.
     assert!(!home.join("models").join("ggml-silero-v5.1.2.bin").exists());
 }
+
+/// A policy with single values that cannot be used is in force: `policy`
+/// and `doctor` succeed and list them with their fallback, commands work,
+/// and the audit log records `policy_value_invalid` without the value.
+#[test]
+fn invalid_policy_values_get_their_fallback() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path();
+    let policy = home.join("policy.json");
+    std::fs::write(
+        &policy,
+        r#"{"HistoryEnabled": "secret-value", "UpdatesEnabled": 1, "Organization": "ACME"}"#,
+    )
+    .unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_sayglyph"))
+            .args(args)
+            .env("SAYGLYPH_HOME", home)
+            .env("SAYGLYPH_DB_KEY", "11".repeat(32))
+            .env("SAYGLYPH_POLICY_FILE", &policy)
+            .env("RUST_LOG", "off")
+            .output()
+            .unwrap()
+    };
+    let out = run(&["--json", "policy"]);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["HistoryEnabled"], false);
+    assert_eq!(v["UpdatesEnabled"], false);
+    assert_eq!(v["Organization"], "ACME");
+    let invalid = v["invalid_values"].as_array().unwrap();
+    let keys: Vec<&str> = invalid.iter().map(|i| i["key"].as_str().unwrap()).collect();
+    assert_eq!(keys, ["HistoryEnabled", "UpdatesEnabled"]);
+    assert_eq!(invalid[0]["fallback"], "restrictive");
+    assert_eq!(invalid[0]["source"], policy.to_str().unwrap());
+    let out = run(&["policy"]);
+    assert!(out.status.success());
+    assert!(String::from_utf8_lossy(&out.stdout).contains("HistoryEnabled in"));
+    let out = run(&["--json", "doctor"]);
+    assert!(out.status.success());
+    let doctor: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(
+        doctor
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["check"] == "Organisation policy values" && c["ok"] == false),
+        "{doctor}"
+    );
+    assert!(run(&["clean", "um hello"]).status.success());
+    let audit = std::fs::read_to_string(home.join("audit.jsonl")).unwrap();
+    assert!(audit.contains("\"policy_value_invalid\""), "{audit}");
+    assert!(audit.contains("\"HistoryEnabled\""), "{audit}");
+    assert!(!audit.contains("secret-value"), "{audit}");
+    assert!(!audit.contains("\"policy_invalid\""), "{audit}");
+}
