@@ -32,6 +32,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - The recording indicator stays black at the notch after it was shown on a screen without a notch (it turned see-through when you moved between displays).
 - Allowing Accessibility while Sayglyph is running now takes effect at once: the shortcut's own key (for example the space of ⌃⇧Space) no longer reaches the app you type in, without a restart.
 
+### Security
+- Release builds on macOS no longer honour `SAYGLYPH_POLICY_FILE`, so a user can no longer replace the organisation's policy from the managed preferences with a file of their own. The override works only in debug builds, as on Windows and Linux.
+
 ## Sayglyph v0.1.0 — 2026-12-02
 
 Stage: alpha. First complete version, not yet published.

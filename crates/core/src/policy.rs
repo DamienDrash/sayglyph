@@ -5,9 +5,9 @@
 //! `/Library/Managed Preferences/<user>/dev.sayglyph.app.plist` (user). The
 //! user's settings are overlaid with the policy; locked keys are shown as
 //! "managed by your organisation" and cannot be changed in the app.
-//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file (tests; on
-//! Windows and Linux only in debug builds, so a user cannot step around the
-//! organisation's policy by setting it).
+//! `SAYGLYPH_POLICY_FILE` points to another plist or JSON file. It is
+//! honoured only by debug builds (tests) on every platform, so a user cannot
+//! step around the organisation's policy by setting it.
 //!
 //! Windows: the registry key `Software\Policies\Sayglyph`, written by Group
 //! Policy or Intune (ADMX template in `packaging/windows/`). Values under
@@ -163,10 +163,11 @@ impl Policy {
     }
 }
 
-/// `SAYGLYPH_POLICY_FILE`: always on macOS (as before), on Windows and
-/// Linux only in debug builds (tests).
+/// `SAYGLYPH_POLICY_FILE`: only in debug builds (tests), on every platform.
+/// A release build ignores it, so a user cannot replace the organisation's
+/// policy with a file of their own.
 fn env_override() -> Option<PathBuf> {
-    if !cfg!(target_os = "macos") && !cfg!(debug_assertions) {
+    if !cfg!(debug_assertions) {
         return None;
     }
     std::env::var_os("SAYGLYPH_POLICY_FILE")

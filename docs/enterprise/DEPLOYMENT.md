@@ -69,7 +69,7 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps |
 | `AuditLog` | bool | `false`: no audit log; `true`: marked as required |
 
-Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences (on Windows and Linux only in debug builds).
+Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. For tests, `SAYGLYPH_POLICY_FILE=/path/policy.plist` (or `.json`) points to a file instead of the managed preferences, in debug builds only: release builds ignore it on every platform, so a user cannot replace the organisation's policy with their own file.
 
 ## Audit log
 
