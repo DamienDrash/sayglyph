@@ -8,6 +8,7 @@
   import { fmtDateTime, fmtMs, fmtWhen } from "../lib/format";
   import { fmtNumber, t } from "../lib/i18n.svelte";
   import { BookA, Check, Copy, FileDown, History, Search, Trash2 } from "../lib/icons";
+  import { MOD } from "../lib/platform";
   import type { HistoryEntry } from "../lib/types";
 
   const PAGE = 50;
@@ -149,7 +150,7 @@
       <Search size={16} aria-hidden="true" />
       <label class="sr-only" for="history-search">{t("history.search")}</label>
       <input id="history-search" data-search type="search" bind:value={query} placeholder={t("history.searchPlaceholder")} autocomplete="off" />
-      <kbd dir="ltr" aria-hidden="true">⌘K</kbd>
+      <kbd dir="ltr" aria-hidden="true">{MOD}K</kbd>
     </div>
   </div>
 
@@ -185,7 +186,7 @@
               <td>{#if e.mode === "command"}<span class="badge cmd">{t("mode.command")}</span>{:else}<span class="small muted">{t("mode.dictate")}</span>{/if}</td>
               <td class="mono num-col">{fmtNumber(e.words)}</td>
               <td class="textcell">
-                <button type="button" class="rowbtn" onclick={() => open(e)} aria-label={t("history.openEntry", { time: fmtWhen(e.created_at) })}>
+                <button type="button" class="rowbtn" aria-haspopup="dialog" onclick={() => open(e)}>
                   {e.final_text}
                 </button>
               </td>
@@ -275,6 +276,9 @@
     border-radius: 999px;
     background: var(--seg-bg);
     color: var(--text-3);
+  }
+  .search kbd {
+    color: var(--text-2);
   }
   .search:focus-within {
     outline: 2px solid var(--focus);

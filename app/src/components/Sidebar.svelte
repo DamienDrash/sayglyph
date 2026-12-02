@@ -13,6 +13,7 @@
   import { clamp, reducedMotion, setA, type Run } from "../lib/anim";
   import { Dots, NAV_DOTS } from "../lib/dots";
   import { blobRect, boxOf, cssFade, flow, type Box } from "../lib/liquid";
+  import { ARIA_MOD, MOD } from "../lib/platform";
   import ProgressRing from "./ProgressRing.svelte";
   import EnginePill from "./EnginePill.svelte";
 
@@ -43,8 +44,27 @@
   ];
 
   const STORE = "sayglyph.sidebarCollapsed";
-  let collapsed = $state(localStorage.getItem(STORE) === "1");
-  $effect(() => localStorage.setItem(STORE, collapsed ? "1" : "0"));
+  let stored = $state(localStorage.getItem(STORE) === "1");
+  $effect(() => localStorage.setItem(STORE, stored ? "1" : "0"));
+  // A narrow window (also the default window at 200 % zoom) shows the
+  // collapsed sidebar, so the content keeps its width; expanding it there
+  // lasts until the window is wide again. The stored choice is kept.
+  const narrowQuery = matchMedia("(max-width: 720px)");
+  let narrow = $state(narrowQuery.matches);
+  let narrowOpen = $state(false);
+  $effect(() => {
+    const on = () => {
+      narrow = narrowQuery.matches;
+      narrowOpen = false;
+    };
+    narrowQuery.addEventListener("change", on);
+    return () => narrowQuery.removeEventListener("change", on);
+  });
+  const collapsed = $derived(narrow ? !narrowOpen : stored);
+  function setCollapsed(v: boolean) {
+    if (narrow) narrowOpen = !v;
+    else stored = v;
+  }
 
   const active = $derived(app.route);
 
@@ -126,7 +146,7 @@
     const k = e.key.toLowerCase();
     if (k === "b") {
       e.preventDefault();
-      collapsed = !collapsed;
+      setCollapsed(!collapsed);
     } else if (k === "k") {
       e.preventDefault();
       // A screen's own search wins (history); otherwise the sidebar search.
@@ -136,7 +156,7 @@
         own.select();
         return;
       }
-      collapsed = false;
+      setCollapsed(false);
       tick().then(() => searchInput?.focus());
     } else {
       const item = NAV.find((n) => n.key === e.key);
@@ -147,14 +167,20 @@
     }
   }
 
-  /** Up and down arrows move between the items, like a macOS source list. */
+  /**
+   * Up and down arrows move between the items, like a macOS source list;
+   * Home and End go to the first and the last. Enter or Space opens the item.
+   */
   function onNavKey(e: KeyboardEvent) {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const btns = items();
     const i = btns.indexOf(document.activeElement as HTMLButtonElement);
     if (i < 0) return;
+    const n = btns.length;
+    const to = e.key === "ArrowDown" ? (i + 1) % n : e.key === "ArrowUp" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    if (to < 0) return;
     e.preventDefault();
-    btns[(i + (e.key === "ArrowDown" ? 1 : -1) + NAV.length) % NAV.length].focus();
+    btns[to].focus();
   }
 
   function submitSearch(e: SubmitEvent) {
@@ -182,24 +208,25 @@
       type="button"
       aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
       aria-expanded={!collapsed}
-      onclick={() => (collapsed = !collapsed)}
+      aria-keyshortcuts="{ARIA_MOD}+B"
+      onclick={() => setCollapsed(!collapsed)}
     >
       <ChevronLeft size={15} aria-hidden="true" />
-      <span class="tip" aria-hidden="true">{collapsed ? t("nav.expand") : t("nav.collapse")} <kbd dir="ltr">⌘B</kbd></span>
+      <span class="tip" aria-hidden="true">{collapsed ? t("nav.expand") : t("nav.collapse")} <kbd dir="ltr">{MOD}B</kbd></span>
     </button>
   </header>
 
   {#if collapsed}
-    <button class="item search-btn" type="button" aria-label={t("nav.search")} onclick={() => { collapsed = false; tick().then(() => searchInput?.focus()); }}>
+    <button class="item search-btn" type="button" aria-label={t("nav.search")} onclick={() => { setCollapsed(false); tick().then(() => searchInput?.focus()); }}>
       <Search size={16} aria-hidden="true" />
-      <span class="tip" aria-hidden="true">{t("nav.search")} <kbd dir="ltr">⌘K</kbd></span>
+      <span class="tip" aria-hidden="true">{t("nav.search")} <kbd dir="ltr">{MOD}K</kbd></span>
     </button>
   {:else}
     <form class="search" role="search" aria-label={t("nav.search")} onsubmit={submitSearch}>
       <Search size={14} aria-hidden="true" />
       <label class="sr-only" for="nav-search">{t("nav.search")}</label>
       <input id="nav-search" bind:this={searchInput} bind:value={search} type="text" placeholder={t("nav.searchPlaceholder")} autocomplete="off" />
-      <kbd dir="ltr" aria-hidden="true">⌘K</kbd>
+      <kbd dir="ltr" aria-hidden="true">{MOD}K</kbd>
     </form>
   {/if}
 
@@ -214,7 +241,7 @@
             data-route={item.route}
             aria-current={active === item.route ? "page" : undefined}
             aria-label={collapsed ? t(`nav.${item.route}`) : undefined}
-            aria-keyshortcuts={`Meta+${item.key}`}
+            aria-keyshortcuts={`${ARIA_MOD}+${item.key}`}
             type="button"
             onclick={() => app.go(item.route)}
           >
@@ -226,7 +253,7 @@
             {#if item.route === need?.screen && active !== item.route}
               <span class="need" role="img" aria-label={t("nav.needsYou")}></span>
             {/if}
-            {#if collapsed}<span class="tip" aria-hidden="true">{t(`nav.${item.route}`)} <kbd dir="ltr">⌘{item.key}</kbd></span>{/if}
+            {#if collapsed}<span class="tip" aria-hidden="true">{t(`nav.${item.route}`)} <kbd dir="ltr">{MOD}{item.key}</kbd></span>{/if}
           </button>
         </li>
       {/each}
@@ -288,6 +315,8 @@
     gap: 6px;
     margin-bottom: 14px;
     min-height: 30px;
+    /* Never squeezed in a low window (200 % zoom): the collapse button stays whole. */
+    flex: none;
   }
   .collapsed .head {
     flex-direction: column;
@@ -357,8 +386,9 @@
     outline: 2px solid var(--focus);
     outline-offset: 1px;
   }
+  /* --text-2: --text-3 falls below 4.5:1 on the field and the cap's tint. */
   .search kbd {
-    color: var(--text-3);
+    color: var(--text-2);
     flex: none;
   }
 

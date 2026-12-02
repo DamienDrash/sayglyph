@@ -39,7 +39,7 @@
   --text-2: #56565d;
   --text-3: #6b6b73;
   --accent: #ee7f2d;
-  --accent-ink: #b4530f;
+  --accent-ink: #a94e0e;
   --ok: #2f9e5f;
   --ok-ink: #1f7a47;
   --danger: #b42318;
@@ -53,6 +53,8 @@
   --btn-fg: #ffffff;
   --focus: #c2560f;
   --field: #ffffff;
+  /* Edge of text fields and selects: ≥ 3:1 against the window (WCAG 1.4.11). */
+  --field-line: #8a8a91;
   --pop: #ffffff;
   --pop-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 12px 32px rgba(0, 0, 0, 0.12);
   --scrim: rgba(28, 28, 30, 0.28);
@@ -133,6 +135,7 @@
     --btn-fg: #121214;
     --focus: #ffb070;
     --field: rgba(255, 255, 255, 0.04);
+    --field-line: #707078;
     --pop: #1c1c1f;
     --pop-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 16px 40px rgba(0, 0, 0, 0.5);
     --scrim: rgba(0, 0, 0, 0.45);
@@ -285,7 +288,8 @@ button,
 button:hover:not(:disabled) {
   background: var(--sel);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
 }
 button.primary {
@@ -497,7 +501,7 @@ textarea {
   color: var(--text);
   background: var(--field);
   border: 0;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   border-radius: 7px;
   padding: 6px 10px;
   min-height: 30px;
@@ -527,6 +531,7 @@ select {
   border-radius: 7px;
   padding: 4px 30px 4px 10px;
   background-color: var(--seg-bg);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%238c8c95' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
@@ -913,6 +918,23 @@ main h1[tabindex="-1"]:focus {
 .row .rctl input:not([type="checkbox"]) {
   width: auto;
   min-width: 220px;
+}
+/* Narrow content (a small window, or 200 % zoom): the control goes below
+   its text and may wrap, so nothing scrolls sideways (WCAG 1.4.10). */
+@container main (max-width: 520px) {
+  .row {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .row .rctl {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+  }
+  .row .rctl select,
+  .row .rctl input:not([type="checkbox"]) {
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 /* Long dictated text: wraps, readable. */

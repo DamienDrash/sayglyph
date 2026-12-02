@@ -299,6 +299,14 @@ pub fn record_shortcut(timeout: std::time::Duration) -> Result<Option<Shortcut>>
     Ok(result)
 }
 
+/// Ends a running [`record_shortcut`] at once; it returns `Ok(None)` (the
+/// waiting side sees its channel closed). Without a recording, nothing
+/// happens. For the Cancel button in the settings: a key press would be
+/// recorded, so pointer and assistive-technology users need this way out.
+pub fn cancel_record_shortcut() {
+    with_tracker(|t| t.cancel_recording());
+}
+
 #[cfg(target_os = "macos")]
 pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
     use core_foundation::base::TCFType;
@@ -633,6 +641,21 @@ mod tests {
             t.key_down(KEY_ESCAPE, 0, false),
             (Some(KeyEvent::Escape), Verdict::Pass)
         );
+    }
+
+    #[test]
+    fn cancelling_a_recording_ends_the_wait_with_nothing() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut t = Tracker::new(Shortcut::default());
+        t.record(tx);
+        t.cancel_recording();
+        // The sender is gone: the waiting side returns at once, without a shortcut.
+        assert!(matches!(
+            rx.recv_timeout(std::time::Duration::from_secs(1)),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+        ));
+        // Keys pressed afterwards act normally again and record nothing.
+        assert_eq!(t.flags_changed(0), (None, Verdict::Pass));
     }
 
     #[test]

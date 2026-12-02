@@ -26,6 +26,7 @@
   },
   "toast": {
     "dismiss": "Dispensar",
+    "dismissText": "Dispensar: {text}",
     "error": "Erro:",
     "warning": "Observação:"
   },
@@ -272,7 +273,6 @@
     "colWords": "Palavras",
     "colText": "Texto",
     "unknownApp": "App desconhecido",
-    "openEntry": "Abrir o ditado de {time}",
     "loadMore": {
       "one": "Mostrar mais {count}",
       "many": "Mostrar mais {count}",
@@ -699,9 +699,17 @@
       "cancel": "Cancela o ditado atual; nada é inserido.",
       "screens": "Alterna entre as telas desta janela.",
       "search": "Busca no histórico.",
-      "sidebar": "Recolhe ou expande a barra lateral."
+      "sidebar": "Recolhe ou expande a barra lateral.",
+      "tab": "Ir para o controle seguinte ou anterior.",
+      "arrows": "Mover-se pela barra lateral, por um grupo de opções ou pelo gráfico. Home e End vão para o primeiro e o último item.",
+      "dialogs": "Fechar uma caixa de diálogo ou cancelar a gravação de um novo atalho.",
+      "zoom": "Aumentar ou diminuir tudo nesta janela, ou voltar ao tamanho normal."
     },
     "otherKey": "Prefere outro atalho? Escolha uma sugestão ou grave o seu em Ajustes → Ditado.",
+    "a11yTitle": "Acessibilidade",
+    "a11y1": "O Sayglyph funciona com leitores de tela e só com o teclado. Resultados como “Inserido” são lidos em voz alta; nada é lido enquanto o microfone está aberto, para não acabar no seu texto.",
+    "a11y2": "Sons marcam o início e o fim de uma gravação. Deixe-os ativados em Ajustes → Ditado se não estiver olhando para o indicador.",
+    "a11y3": "Enquanto um novo atalho é gravado, toda tecla conta, inclusive as do seu leitor de tela. Pressione Esc para cancelar ou escolha uma das sugestões.",
     "topics": {
       "styles": {
         "title": "Estilos",
@@ -844,8 +852,9 @@
     "suggestions": "Sugestões",
     "own": "Atalho próprio",
     "record": "Gravar…",
+    "cancelRecording": "Cancelar gravação",
+    "cancelled": "Gravação cancelada. O atalho não mudou.",
     "recording": "Pressione as teclas … (esc cancela)",
-    "recordAria": "Gravar um novo atalho",
     "saved": "Atalho definido como {keys}.",
     "notSaved": "{keys} não pode ser usado: {reason}",
     "fnHint": "Nos ajustes de Teclado do macOS, defina “Pressionar a tecla 🌐 para” como “Não fazer nada”; caso contrário, fn também abre os emojis ou o ditado.",

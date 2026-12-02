@@ -258,7 +258,7 @@ Sayglyph fits where voice must not leave the device: legal, health, public secto
 - **Offline roll-out**: distribute the models with your software tool, verify them with `sayglyph models verify`.
 - **Encrypted at rest**: SQLCipher with a random key in the login keychain; folder 0700, files 0600.
 
-[Deployment guide](docs/enterprise/DEPLOYMENT.md) · [threat model](docs/THREAT-MODEL.md) · [privacy](docs/PRIVACY.md) · [architecture](docs/ARCHITECTURE.md) · [security policy](SECURITY.md)
+[Deployment guide](docs/enterprise/DEPLOYMENT.md) · [threat model](docs/THREAT-MODEL.md) · [privacy](docs/PRIVACY.md) · [accessibility](docs/ACCESSIBILITY.md) · [architecture](docs/ARCHITECTURE.md) · [security policy](SECURITY.md)
 
 ## Project layout
 

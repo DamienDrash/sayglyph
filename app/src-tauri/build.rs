@@ -45,6 +45,7 @@ const COMMANDS: &[&str] = &[
     "show_main",
     "shortcut_presets",
     "record_shortcut",
+    "cancel_record_shortcut",
     "update_status",
     "check_update",
     "install_update",
