@@ -290,6 +290,11 @@
   </div>
 
   <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-live">{t("settings.dictation.liveText")}</p><p class="rdesc">{t("settings.dictation.liveTextText")}</p></div>
+    <div class="rctl"><Toggle labelledby="l-live" checked={s.live_text} disabled={s.overlay === "hidden"} onchange={(v) => app.patch({ live_text: v })} /></div>
+  </div>
+
+  <div class="row">
     <div class="rtext"><p class="rtitle" id="l-insert">{t("settings.dictation.insert")}</p><p class="rdesc">{t(`settings.dictation.insertText.${s.insert}`)}</p></div>
     <div class="rctl">
       {#if L("insert")}<Locked />{/if}

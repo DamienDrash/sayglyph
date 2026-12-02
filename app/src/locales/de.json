@@ -554,6 +554,8 @@
       "soundsText": "Ein leiser Ton bei Start und Ende der Aufnahme.",
       "overlay": "Aufnahmeanzeige",
       "overlayText": "Erscheint beim Diktieren an der Notch: hört zu, schreibt, eingefügt. Auf Bildschirmen ohne Notch oben in der Mitte.",
+      "liveText": "Live-Text",
+      "liveTextText": "Zeigt beim Sprechen die letzten Wörter in der Aufnahmeanzeige. Nur zur Anzeige: eingefügt wird der Text der vollständigen Erkennung nach dem Loslassen. Läuft nur, wo der Rechner schnell genug ist.",
       "insert": "Wie Text eingefügt wird",
       "insertText": {
         "paste": "Einfügen geht sofort und funktioniert fast überall.",

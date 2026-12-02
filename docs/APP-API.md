@@ -61,6 +61,7 @@ File paths for import/export come from `@tauri-apps/plugin-dialog` (`open` / `sa
 |---|---|
 | `phase` | `Phase` |
 | `level` | `{level: number /*0–1*/, seconds: number}` (every 50 ms while recording) |
+| `partial` | `string`: live text, the last words recognised so far while recording (overlay window only; display only, never announced) |
 | `done` | `Done` |
 | `notice` | `{level: "info" \| "warning" \| "error", message: string}` |
 | `model-progress` | `{id, done, total}` (bytes) |

@@ -16,6 +16,7 @@ use crate::audio::Recorder;
 use crate::context::{self, AppInfo};
 use crate::hotkey::KeyEvent;
 use crate::learn::{self, Correction, Step};
+use crate::live::Live;
 use crate::llm::Llm;
 use crate::pipeline;
 use crate::policy::{Effective, Policy, PolicyError};
@@ -81,6 +82,11 @@ pub enum Event {
         seconds: f32,
     },
     Done(Done),
+    /// Live text: the last words recognised so far while recording. Display
+    /// only, never inserted, never announced to screen readers.
+    Partial {
+        text: String,
+    },
     /// `code` names the case for translation (UI key `notice.<code>`);
     /// `message` is the English text, `detail` the technical cause, if any.
     Notice {
@@ -245,6 +251,9 @@ pub struct Options {
     pub listen_keys: bool,
     /// Use this WAV file instead of the microphone (end-to-end tests).
     pub audio_override: Option<PathBuf>,
+    /// Someone sees `Event::Partial` (the app's recording indicator): run
+    /// live-text passes when the setting allows. Off for the CLI.
+    pub live_text: bool,
 }
 
 impl Default for Options {
@@ -252,6 +261,7 @@ impl Default for Options {
         Self {
             listen_keys: true,
             audio_override: crate::test_var("SAYGLYPH_TEST_AUDIO").map(PathBuf::from),
+            live_text: false,
         }
     }
 }
@@ -333,7 +343,8 @@ struct Worker {
     options: Options,
     cb: Callback,
     recorder: Recorder,
-    transcriber: Option<Transcriber>,
+    transcriber: Option<Arc<Transcriber>>,
+    live: Live,
     llm: Llm,
     rec: Option<Recording>,
     last_text: Option<String>,
@@ -352,6 +363,7 @@ impl Worker {
             cb,
             recorder: Recorder::default(),
             transcriber: None,
+            live: Live::default(),
             llm: Llm::default(),
             rec: None,
             last_text: None,
@@ -407,9 +419,11 @@ impl Worker {
             self.phase(Phase::Loading {
                 what: "speech model".into(),
             });
+            self.live.shutdown();
+            self.live.reset_device();
             self.transcriber = None;
             match Transcriber::load_configured(&s.speech_model) {
-                Ok(t) => self.transcriber = Some(t),
+                Ok(t) => self.transcriber = Some(Arc::new(t)),
                 Err(e) => {
                     self.phase(Phase::Unavailable {
                         message: format!("{e:#}"),
@@ -475,6 +489,7 @@ impl Worker {
                 Err(RecvTimeoutError::Timeout) => {}
             }
             self.tick();
+            self.live_tick();
             if self.rec.is_some() && last_level.elapsed() >= LEVEL_EVERY {
                 last_level = Instant::now();
                 (self.cb)(Event::Level {
@@ -504,6 +519,7 @@ impl Worker {
             }
         }
         self.recorder.cancel();
+        self.live.shutdown();
         self.llm.unload();
         self.transcriber = None;
     }
@@ -771,6 +787,32 @@ impl Worker {
             context_terms,
         });
         self.phase(Phase::Recording { mode, hands_free });
+        if s.live_text {
+            self.live.begin();
+        }
+    }
+
+    /// Starts or collects a live-text pass while recording (see `live`).
+    fn live_tick(&mut self) {
+        if self.rec.is_none() || !self.options.live_text || self.options.audio_override.is_some() {
+            return;
+        }
+        let s = self.settings();
+        let shown = s.overlay != crate::settings::OverlayPosition::Hidden;
+        if !self.live.enabled(s.live_text && shown) {
+            return;
+        }
+        let Some(t) = self.transcriber.as_ref() else {
+            return;
+        };
+        let opts = stt::Options {
+            language: (s.language != "auto").then(|| s.language.clone()),
+            vocabulary: Vec::new(),
+        };
+        let recognise = crate::live::recogniser(Arc::clone(t), opts);
+        let recorder = &self.recorder;
+        self.live
+            .tick(&self.cb, |secs| recorder.snapshot(secs), recognise);
     }
 
     /// Whether the focused field of `app` may be read now: the platform can,
@@ -914,6 +956,7 @@ impl Worker {
     }
 
     fn cancel(&mut self, audible: bool) {
+        self.live.stop();
         self.recorder.cancel();
         self.rec = None;
         if audible && self.settings().sounds {
@@ -924,6 +967,7 @@ impl Worker {
 
     fn finish(&mut self) {
         let Some(rec) = self.rec.take() else { return };
+        self.live.stop();
         let s = self.settings();
         let samples = match &self.options.audio_override {
             Some(path) => crate::audio::read_wav(path).unwrap_or_default(),
@@ -995,6 +1039,7 @@ impl Worker {
             },
         )?;
         let stt_ms = t0.elapsed().as_millis() as u32;
+        self.live.note_final(audio_ms, stt_ms);
         if transcript.text.is_empty() {
             return Ok(None);
         }

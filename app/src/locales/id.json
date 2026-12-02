@@ -532,6 +532,8 @@
       "soundsText": "Bunyi lembut saat perekaman dimulai dan berhenti.",
       "overlay": "Indikator perekaman",
       "overlayText": "Muncul di takik layar saat Anda mendikte: mendengarkan, menulis, dimasukkan. Di layar tanpa takik, muncul di tengah atas.",
+      "liveText": "Teks langsung",
+      "liveTextText": "Menampilkan kata-kata terakhir di indikator rekaman saat Anda berbicara. Hanya tampilan: teks yang disisipkan berasal dari pengenalan lengkap setelah tombol dilepas. Hanya berjalan jika komputer cukup cepat.",
       "insert": "Cara teks dimasukkan",
       "insertText": {
         "paste": "Tempel berlangsung instan dan berfungsi hampir di mana saja.",

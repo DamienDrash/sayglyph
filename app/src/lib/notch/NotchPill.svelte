@@ -2,7 +2,8 @@
   // The recording indicator at the notch. Svelte passes the state in; the
   // pill (pill.ts) animates it with the shared scheduler, writing straight
   // to the SVG and the two label nodes. Nothing here changes per frame.
-  // Hidden from assistive apps: Rust announces results to VoiceOver.
+  // Hidden from assistive apps: Rust announces results to VoiceOver. Live
+  // text is never announced: it would be read aloud into the microphone.
   import { onMount } from "svelte";
   import { NotchPill, type Geometry } from "./pill";
   import type { NotchState } from "./states";
@@ -10,6 +11,8 @@
   interface Props {
     current: NotchState;
     label: string;
+    /** Live text while recording (display only, never announced). */
+    live?: string;
     words?: number;
     geometry: Geometry;
     /** Preview only: draw one still frame this many ms after the change. */
@@ -20,7 +23,7 @@
     simulate?: boolean;
   }
 
-  let { current, label, words = 0, geometry, frozenAt = null, previous = null, simulate = false }: Props = $props();
+  let { current, label, live = "", words = 0, geometry, frozenAt = null, previous = null, simulate = false }: Props = $props();
 
   let svg: SVGSVGElement;
   let labA: HTMLSpanElement;
@@ -56,6 +59,14 @@
     } else {
       p.go(current, label, words);
     }
+  });
+
+  // After the label effect: a still frame (previews) redraws the label, so
+  // the live text follows every label change too.
+  $effect(() => {
+    const recording = current === "hold" || current === "handsfree" || current === "command";
+    void label;
+    ref.pill?.liveText(recording ? live : "");
   });
 </script>
 

@@ -101,6 +101,7 @@
       "language": "string",
       "launch_at_login": "bool",
       "learn_from_corrections": "bool",
+      "live_text": "bool",
       "llm": {
         "kind": "string",
         "model": "string"

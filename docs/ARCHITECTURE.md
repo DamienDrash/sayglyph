@@ -21,6 +21,8 @@ app/           Sayglyph.app: Tauri 2 shell (app/src-tauri) and Svelte 5 UI (app/
 ```text
 shortcut down ──► hotkey.rs (CGEventTap; holds back only the shortcut's own key) ──► engine: Recording
               audio.rs: cpal stream → mono → 16 kHz, level events → overlay
+              live.rs: about once a second a quick Whisper pass over the last 10 s
+                       on its own thread → last words in the overlay (display only)
 Fn up   ──► engine: Processing
               stt.rs: Silero VAD + Whisper (Metal), vocabulary from the dictionary as prompt
               pipeline.rs: hallucination filter → fillers → dictionary → snippets

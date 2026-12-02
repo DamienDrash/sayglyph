@@ -42,6 +42,7 @@ fn start() -> (engine::Handle, Events) {
         Options {
             listen_keys: false,
             audio_override: None,
+            live_text: false,
         },
         Arc::new(move |e| sink.lock().unwrap().push(e)),
     )

@@ -12,6 +12,7 @@
   "language": "auto",
   "launch_at_login": false,
   "learn_from_corrections": true,
+  "live_text": true,
   "llm": {
     "kind": "builtin",
     "model": "qwen3-4b"

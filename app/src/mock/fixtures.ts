@@ -56,6 +56,7 @@ export const settings: Settings = {
   insert: "paste",
   restore_clipboard: true,
   overlay: "top",
+  live_text: true,
   history: params.get("history") !== "0",
   history_retention_days: 30,
   context_from_selection: true,

@@ -576,6 +576,8 @@
       "soundsText": "Um som suave quando a gravação começa e termina.",
       "overlay": "Indicador de gravação",
       "overlayText": "Aparece no entalhe enquanto você dita: ouvindo, escrevendo, inserido. Em telas sem entalhe, no alto ao centro.",
+      "liveText": "Texto ao vivo",
+      "liveTextText": "Mostra as últimas palavras no indicador de gravação enquanto você fala. Só para exibição: o texto inserido vem do reconhecimento completo depois de soltar a tecla. Só funciona se o computador for rápido o bastante.",
       "insert": "Como o texto é inserido",
       "insertText": {
         "paste": "Colar é instantâneo e funciona em quase todo lugar.",

@@ -16,6 +16,7 @@ pub mod insert;
 pub mod keymap;
 pub mod lang;
 pub mod learn;
+pub mod live;
 pub mod llm;
 pub mod models;
 pub mod paths;
