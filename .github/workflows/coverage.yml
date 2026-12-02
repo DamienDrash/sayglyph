@@ -23,7 +23,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  MIN_LINES: "80"
+  MIN_LINES: "84"
   IGNORE: '(^|/)crates/core/src/(stt|context_linux|hotkey_linux|insert_linux)\.rs$'
 
 jobs:
