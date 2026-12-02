@@ -103,6 +103,10 @@ fn handle(backend: &LlamaBackend, loaded: &mut Option<Loaded>, req: Request) -> 
 }
 
 fn load(backend: &LlamaBackend, path: &str, ctx: Option<u32>) -> Result<Loaded> {
+    // llama-cpp-2 panics on a path that does not exist; answer with an error instead.
+    if !std::path::Path::new(path).is_file() {
+        bail!("load {path}: no such file");
+    }
     let params = LlamaModelParams::default().with_n_gpu_layers(u32::MAX);
     let model = LlamaModel::load_from_file(backend, path, &params)
         .map_err(|e| anyhow!("load {path}: {e}"))?;
