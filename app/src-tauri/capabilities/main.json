@@ -31,6 +31,9 @@
     "allow-get-dictionary",
     "allow-add-dictionary",
     "allow-delete-dictionary",
+    "allow-get-dictionary-suggestions",
+    "allow-accept-dictionary-suggestion",
+    "allow-dismiss-dictionary-suggestion",
     "allow-import-dictionary",
     "allow-export-dictionary",
     "allow-get-snippets",
@@ -53,6 +56,9 @@
     "allow-show-main",
     "allow-shortcut-presets",
     "allow-record-shortcut",
-    "allow-cancel-record-shortcut"
+    "allow-cancel-record-shortcut",
+    "allow-update-status",
+    "allow-check-update",
+    "allow-install-update"
   ]
 }

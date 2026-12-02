@@ -329,7 +329,17 @@
     "listTitle": "Palavras",
     "filter": "Filtrar palavras",
     "added_on": "Adicionada",
-    "spellingOnly": "só grafia"
+    "spellingOnly": "só grafia",
+    "suggestions": {
+      "title": "Sugestões",
+      "lead": "De palavras que você corrigiu logo após ditar. Nada é adicionado ao dicionário até você aceitar.",
+      "becomes": "vira",
+      "accept": "Adicionar",
+      "dismiss": "Descartar",
+      "acceptAria": "Adicionar {heard} → {term} ao dicionário",
+      "dismissAria": "Descartar a sugestão {heard} → {term}",
+      "dismissed": "Sugestão para {term} descartada."
+    }
   },
   "snippets": {
     "title": "Trechos",
@@ -598,7 +608,7 @@
       "title": "Privacidade",
       "statementTitle": "Tudo fica neste Mac",
       "statement": "O áudio é processado na memória e descartado logo após a transcrição. Texto, histórico e ajustes ficam guardados só aqui, criptografados. Sem conta, sem telemetria, sem nuvem.",
-      "network": "Único acesso à rede: download de modelos do huggingface.co, revisões fixadas, verificação SHA-256.",
+      "network": "Acesso à rede só para baixar modelos do huggingface.co (revisões fixadas, verificação SHA-256) e procurar atualizações no github.com (assinadas, pode ser desligado).",
       "history": "Manter um histórico",
       "historyText": "Guarda os ditados neste Mac para buscá-los e reutilizá-los.",
       "retention": "Manter ditados por",
@@ -611,6 +621,10 @@
       "forever": "Até eu apagar",
       "selection": "Ler texto selecionado no modo de comando",
       "selectionText": "O modo de comando lê o texto selecionado para reescrevê-lo. Ele nunca é guardado.",
+      "learn": "Sugerir entradas do dicionário a partir de correções",
+      "learnText": "Se você corrigir uma palavra ditada em até um minuto, o Sayglyph compara o campo com o que inseriu e sugere uma entrada do dicionário. Nada é adicionado sem você; campos de senha e apps bloqueados nunca são lidos.",
+      "fieldContext": "Usar nomes do campo em que você dita",
+      "fieldContextText": "Ao começar a ditar, o Sayglyph lê o texto antes do cursor e passa nomes e termos dele ao reconhecimento e à limpeza como dicas de grafia. Nunca é guardado; nunca é lido de campos de senha ou apps bloqueados.",
       "audit": "Registro de auditoria",
       "auditText": "Um registro local de eventos, como downloads de modelos e alterações de ajustes – nunca texto ditado.",
       "auditForced": "Exigido pela sua organização. Registra eventos, nunca texto ditado.",
@@ -627,6 +641,28 @@
       "resetConfirmText": "Seu histórico, dicionário, trechos e ajustes serão apagados deste Mac. Não é possível desfazer.",
       "resetType": "Digite {word} para confirmar",
       "resetWord": "REDEFINIR"
+    },
+    "updates": {
+      "title": "Atualizações",
+      "auto": "Procurar atualizações automaticamente",
+      "autoText": "No máximo uma vez por dia, o Sayglyph pergunta ao GitHub se existe uma versão mais recente. O pedido não leva nenhum identificador e nada é baixado sem a sua confirmação.",
+      "version": "Sayglyph {version}",
+      "check": "Procurar agora",
+      "checking": "Procurando …",
+      "upToDate": "O Sayglyph está atualizado.",
+      "lastCheck": "Última procura: {time}.",
+      "never": "Ainda não procurado.",
+      "available": "A versão {version} está disponível.",
+      "notes": "Novidades",
+      "install": "Instalar e reiniciar",
+      "downloading": "Baixando … {percent} %",
+      "downloadingUnknown": "Baixando …",
+      "installing": "Instalando … O Sayglyph reinicia em instantes.",
+      "unsupported": "Esta instalação é atualizada pelo instalador ou gerenciador de pacotes, não pelo Sayglyph.",
+      "failed": "A atualização falhou: {error}",
+      "policyOff": "A sua organização distribui as atualizações, por isso o Sayglyph não as procura.",
+      "notConfigured": "Esta compilação não tem chave de atualização (compilação de desenvolvimento); as atualizações estão desligadas.",
+      "signed": "Cada atualização é assinada. O Sayglyph verifica a assinatura antes de instalar e nunca instala uma versão mais antiga."
     },
     "permissions": {
       "title": "Permissões",
@@ -851,7 +887,9 @@
     "history": "Histórico",
     "settings": "Ajustes …",
     "quit": "Encerrar o Sayglyph",
-    "loading": "Carregando {what} …"
+    "loading": "Carregando {what} …",
+    "checkUpdates": "Procurar atualizações …",
+    "updateAvailable": "Instalar atualização {version} …"
   },
   "brand": {
     "tagline": "fica neste Mac"
@@ -870,7 +908,8 @@
     "dictation_failed": "O ditado falhou: {detail}",
     "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
     "cleanup_unavailable": "O modelo de revisão não pôde iniciar; por enquanto, a revisão usa apenas regras. ({detail})",
-    "app_blocked": "Sua organização não permite ditar em {detail}."
+    "app_blocked": "Sua organização não permite ditar em {detail}.",
+    "dictionary_suggestion": "Você corrigiu {detail}. Adicionar ao dicionário? Veja Dicionário → Sugestões."
   },
   "pc": {
     "nav": {
@@ -1017,6 +1056,10 @@
       "permissions": {
         "lead": "Sua área de trabalho pergunta uma vez por cada uma. Você pode retirá-las nos ajustes de privacidade ou de apps dela.",
         "openSettings": "Perguntar de novo"
+      },
+      "privacy": {
+        "learnText": "Indisponível no Linux: aqui o Sayglyph não consegue ler os campos de texto de outros apps.",
+        "fieldContextText": "Indisponível no Linux: aqui o Sayglyph não consegue ler os campos de texto de outros apps."
       }
     }
   }

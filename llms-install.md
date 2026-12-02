@@ -69,7 +69,7 @@ The container has its own, empty data: not the user's dictionary or history. To 
 
 ## 3. Verify
 
-The server offers 12 tools: get_status, get_stats, list_dictionary, list_snippets, clean_text, transcribe_file, search_history, get_last_raw_text, add_dictionary_term, remove_dictionary_term, add_snippet, remove_snippet. `search_history` and `get_last_raw_text` only appear while the history is on and `--no-history` is not set; `--read-only` drops the four add/remove tools.
+The server offers 15 tools: get_status, get_stats, list_dictionary, list_dictionary_suggestions, list_snippets, clean_text, transcribe_file, search_history, get_last_raw_text, add_dictionary_term, remove_dictionary_term, accept_dictionary_suggestion, dismiss_dictionary_suggestion, add_snippet, remove_snippet. `search_history` and `get_last_raw_text` only appear while the history is on and `--no-history` is not set; `--read-only` drops the six add/remove/accept/dismiss tools.
 
 A quick test: ask the assistant "Clean up this text with Sayglyph: um so the meeting is on tuesday no wednesday". It calls `clean_text`. Without the local model (`used_model: false`) only the rules run and the filler goes ("So the meeting is on tuesday no wednesday"); with the model installed the self-correction is resolved too ("So the meeting is on Wednesday.").
 

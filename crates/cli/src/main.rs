@@ -289,6 +289,7 @@ fn main() -> Result<()> {
                     app_name: None,
                     dictionary: &dict,
                     snippets: &snippets,
+                    context_terms: &[],
                 },
                 &mut |m| llm.complete(&provider, m, 4096),
             );
@@ -410,6 +411,15 @@ fn main() -> Result<()> {
                         "# dictation refused in: {} (and in apps Sayglyph cannot identify)",
                         apps.join(", ")
                     );
+                }
+                match p.updates_enabled {
+                    Some(false) => println!(
+                        "# updates: off; the app never looks for updates (your organisation distributes them)"
+                    ),
+                    Some(true) => println!(
+                        "# updates: the automatic daily check is on and cannot be switched off"
+                    ),
+                    None => {}
                 }
             }
             Ok(())

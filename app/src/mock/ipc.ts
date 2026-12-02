@@ -8,7 +8,18 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import * as fx from "./fixtures";
 import * as shortcuts from "./shortcuts";
-import type { Category, Done, Mode, Phase, Settings, Style } from "../lib/types";
+import type { Category, Done, Mode, Phase, Settings, Style, UpdateView } from "../lib/types";
+
+// Preview: ?update=1 finds an update, ?policy=updates as if the organisation switched them off.
+const params = new URLSearchParams(location.search);
+const updateView: UpdateView = {
+  status: { state: "idle" },
+  blocked: params.get("policy") === "updates" ? "policy" : null,
+  auto: true,
+  locked: false,
+  last_check: null,
+  current: "0.2.1",
+};
 
 type Args = Record<string, unknown>;
 
@@ -223,6 +234,20 @@ const handlers: Record<string, (a: Args) => unknown> = {
     if (i >= 0) fx.dictionary.splice(i, 1);
     return null;
   },
+  get_dictionary_suggestions: () => structuredClone(fx.suggestions),
+  accept_dictionary_suggestion: (a) => {
+    const i = fx.suggestions.findIndex((e) => e.id === a.id);
+    if (i < 0) throw "This suggestion is no longer pending.";
+    const [sg] = fx.suggestions.splice(i, 1);
+    const id = nextId++;
+    fx.dictionary.push({ id, term: sg.term, heard_as: sg.heard_as, created_at: new Date().toISOString() });
+    return id;
+  },
+  dismiss_dictionary_suggestion: (a) => {
+    const i = fx.suggestions.findIndex((e) => e.id === a.id);
+    if (i >= 0) fx.suggestions.splice(i, 1);
+    return null;
+  },
   import_dictionary: () => 3,
   export_dictionary: () => fx.dictionary.length,
   get_snippets: () => structuredClone(fx.snippets),
@@ -274,11 +299,21 @@ const handlers: Record<string, (a: Args) => unknown> = {
   reset_all: () => {
     fx.history.splice(0);
     fx.dictionary.splice(0);
+    fx.suggestions.splice(0);
     fx.snippets.splice(0);
     fx.settings.onboarding_done = false;
     return null;
   },
   show_main: () => null,
+  update_status: () => structuredClone(updateView),
+  check_update: () => {
+    updateView.last_check = new Date().toISOString();
+    updateView.status = params.get("update") === "1"
+      ? { state: "available", version: "1.0.0", notes: "Signed automatic updates.\nFaster start.", date: null }
+      : { state: "up_to_date" };
+    return structuredClone(updateView);
+  },
+  install_update: () => null,
   // @tauri-apps/plugin-dialog
   "plugin:dialog|save": () => "/Users/alex/Desktop/sayglyph-export.json",
   "plugin:dialog|open": () => "/Users/alex/Desktop/sayglyph-import.json",

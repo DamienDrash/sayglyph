@@ -30,6 +30,12 @@
       <string id="CommandModeEnabled_Help">Disabled: command mode (rewriting selected text by voice) is off.</string>
       <string id="ContextFromSelection">Read selected text in command mode</string>
       <string id="ContextFromSelection_Help">Disabled: command mode never reads the selected text of other apps.</string>
+      <string id="LearnFromCorrections">Suggest dictionary entries from corrections</string>
+      <string id="LearnFromCorrections_Help">Learning dictionary. Enabled: on, the user cannot switch it off. Disabled: Sayglyph never reads the focused field after inserting text and never proposes entries. Not configured: the user decides (on by default). When on, Sayglyph reads the text of the field it just typed into for up to a minute (UI Automation), compares it with what it inserted and, when a word was corrected, proposes a dictionary entry that the user must accept. Password fields and blocked apps are never read; the field's text is kept in memory only.</string>
+      <string id="ContextFromField">Hints from the focused field</string>
+      <string id="ContextFromField_Help">Enabled: on, the user cannot switch it off. Disabled: Sayglyph never reads the text near the cursor. Not configured: the user decides (off by default). When on, Sayglyph reads up to 1000 characters before the cursor when a dictation starts and passes names and terms found there (single words, at most 16) to speech recognition and clean-up as spelling hints. Password fields and blocked apps are never read; nothing is stored or logged.</string>
+      <string id="UpdatesEnabled">Automatic updates</string>
+      <string id="UpdatesEnabled_Help">Enabled: Sayglyph looks for a signed update once a day; users cannot switch this off. Disabled: Sayglyph never looks for updates, neither automatically nor on demand; distribute new versions with your own tool. Not configured: users decide.</string>
       <string id="AuditLog">Audit log</string>
       <string id="AuditLog_Help">The audit log holds metadata only (never text or audio). Enabled: required by the organisation. Disabled: switched off.</string>
       <string id="BlockedApps">Apps without dictation</string>

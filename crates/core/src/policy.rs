@@ -46,6 +46,11 @@ pub struct Policy {
     pub command_mode_enabled: Option<bool>,
     /// false: command mode never reads the selected text of other apps.
     pub context_from_selection: Option<bool>,
+    /// false: no learning dictionary; the focused field is never read after
+    /// inserting and no entries are proposed.
+    pub learn_from_corrections: Option<bool>,
+    /// false: the text near the caret is never read for hints.
+    pub context_from_field: Option<bool>,
     /// The audit log (metadata only) is on by default; false switches it
     /// off, true marks it as required by the organisation.
     pub audit_log: Option<bool>,
@@ -56,6 +61,10 @@ pub struct Policy {
     /// Linux window classes (`WM_CLASS`, e.g. `org.gnome.terminal`). Exact
     /// match, case-insensitive; `.exe` may be left out.
     pub blocked_apps: Option<Vec<String>>,
+    /// false: the app never looks for updates, neither automatically nor
+    /// on demand (the organisation distributes updates itself); true: the
+    /// automatic daily check is on and cannot be switched off.
+    pub updates_enabled: Option<bool>,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -112,6 +121,11 @@ impl Policy {
         list.iter().any(|b| normalize_app_id(b) == id)
     }
 
+    /// Whether the app may look for and install updates at all.
+    pub fn updates_allowed(&self) -> bool {
+        self.updates_enabled != Some(false)
+    }
+
     pub fn model_allowed(&self, id: &str) -> bool {
         self.allowed_models
             .as_ref()
@@ -146,6 +160,18 @@ impl Policy {
         if let Some(v) = self.context_from_selection {
             s.context_from_selection = v;
             locked.push("context_from_selection");
+        }
+        if let Some(v) = self.learn_from_corrections {
+            s.learn_from_corrections = v;
+            locked.push("learn_from_corrections");
+        }
+        if let Some(v) = self.context_from_field {
+            s.context_from_field = v;
+            locked.push("context_from_field");
+        }
+        if let Some(v) = self.updates_enabled {
+            s.update_check = v;
+            locked.push("update_check");
         }
         if self.allow_local_endpoint == Some(false) {
             if matches!(s.llm, LlmProvider::LocalEndpoint { .. }) {
@@ -363,9 +389,12 @@ mod registry {
             language: string("Language"),
             command_mode_enabled: boolean("CommandModeEnabled"),
             context_from_selection: boolean("ContextFromSelection"),
+            learn_from_corrections: boolean("LearnFromCorrections"),
+            context_from_field: boolean("ContextFromField"),
             audit_log: boolean("AuditLog"),
             organization: string("Organization"),
             blocked_apps: list("BlockedApps"),
+            updates_enabled: boolean("UpdatesEnabled"),
         }
     }
 }
@@ -470,6 +499,70 @@ mod tests {
         assert!(!p.is_empty());
         // Blocking apps fixes no setting.
         assert!(p.apply(Settings::default()).locked.is_empty());
+    }
+
+    #[test]
+    fn field_reading_can_be_switched_off() {
+        let p: Policy =
+            serde_json::from_str(r#"{"LearnFromCorrections":false,"ContextFromField":false}"#)
+                .unwrap();
+        let user = Settings {
+            learn_from_corrections: true,
+            context_from_field: true,
+            ..Settings::default()
+        };
+        let e = p.apply(user);
+        assert!(!e.settings.learn_from_corrections && !e.settings.context_from_field);
+        assert!(e.locked.contains(&"learn_from_corrections"));
+        assert!(e.locked.contains(&"context_from_field"));
+    }
+
+    #[test]
+    fn updates_can_be_switched_off_or_forced_on() {
+        let off: Policy = serde_json::from_str(r#"{"UpdatesEnabled":false}"#).unwrap();
+        assert!(!off.updates_allowed());
+        let e = off.apply(Settings::default());
+        assert!(!e.settings.update_check);
+        assert_eq!(e.locked, vec!["update_check"]);
+
+        let on: Policy = serde_json::from_str(r#"{"UpdatesEnabled":true}"#).unwrap();
+        assert!(on.updates_allowed());
+        let user = Settings {
+            update_check: false,
+            ..Settings::default()
+        };
+        let e = on.apply(user);
+        assert!(e.settings.update_check);
+        assert_eq!(e.locked, vec!["update_check"]);
+
+        // No key: the user decides, updates are allowed.
+        assert!(Policy::default().updates_allowed());
+        let user = Settings {
+            update_check: false,
+            ..Settings::default()
+        };
+        assert!(!Policy::default().apply(user).settings.update_check);
+    }
+
+    #[test]
+    fn updates_enabled_from_plist() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.plist");
+        std::fs::write(
+            &path,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>LearnFromCorrections</key><false/>
+<key>ContextFromField</key><true/>
+<key>UpdatesEnabled</key><false/>
+</dict></plist>"#,
+        )
+        .unwrap();
+        let p = Policy::from_file(&path).unwrap();
+        assert_eq!(p.learn_from_corrections, Some(false));
+        assert_eq!(p.context_from_field, Some(true));
+        assert_eq!(p.updates_enabled, Some(false));
+        assert!(!p.is_empty() && !p.updates_allowed());
     }
 
     #[test]

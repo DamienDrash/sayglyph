@@ -31,13 +31,14 @@ platform in `release.yml` (as 404ME has).
 
 ## Publishing (maintainer)
 
-After the release is published and the notarized DMG uploaded together with its checksum file:
+After the release is published ([RELEASING.md](RELEASING.md); `scripts/release-macos.sh` has
+uploaded the notarized DMG together with its checksum file):
 
 ```bash
-shasum -a 256 Sayglyph_0.2.0_aarch64.dmg > Sayglyph_0.2.0_aarch64.dmg.sha256
-gh release upload v0.2.0 Sayglyph_0.2.0_aarch64.dmg Sayglyph_0.2.0_aarch64.dmg.sha256 --clobber
-python3 scripts/packaging/generate.py v0.2.0
+python3 scripts/packaging/generate.py v1.0.0
 ```
+
+The cask declares `auto_updates true`: the app updates itself, so `brew upgrade` leaves it alone.
 
 `generate.py` compares every checksum with the digest GitHub records for the uploaded file and
 stops on a difference (for example a DMG replaced without its `.sha256`). Commit `packaging/`,

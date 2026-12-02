@@ -46,8 +46,14 @@
       <true/>
       <key>ContextFromSelection</key>
       <false/>
+      <key>LearnFromCorrections</key>
+      <false/>
+      <key>ContextFromField</key>
+      <false/>
       <key>AuditLog</key>
       <true/>
+      <key>UpdatesEnabled</key>
+      <false/>
       <key>BlockedApps</key>
       <array>
         <string>com.apple.Terminal</string>

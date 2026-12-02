@@ -47,7 +47,9 @@
       }),
       listen<SettingsView>("settings-changed", (e) => app.setView(e.payload)),
       listen<string>("navigate", (e) => {
-        if (isScreen(e.payload)) app.go(e.payload);
+        // "settings#updates": a screen and the section to show.
+        const [screen, anchor] = e.payload.split("#");
+        if (isScreen(screen)) app.go(screen, anchor ?? null);
         else if (e.payload === "onboarding") app.forceOnboarding = true;
       }),
     ];

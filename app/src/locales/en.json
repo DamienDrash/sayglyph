@@ -312,7 +312,17 @@
     "listTitle": "Words",
     "filter": "Filter words",
     "added_on": "Added",
-    "spellingOnly": "spelling only"
+    "spellingOnly": "spelling only",
+    "suggestions": {
+      "title": "Suggestions",
+      "lead": "From words you corrected right after dictating. Nothing is added to the dictionary until you accept it.",
+      "becomes": "becomes",
+      "accept": "Add",
+      "dismiss": "Dismiss",
+      "acceptAria": "Add {heard} → {term} to the dictionary",
+      "dismissAria": "Dismiss the suggestion {heard} → {term}",
+      "dismissed": "Suggestion for {term} dismissed."
+    }
   },
   "snippets": {
     "title": "Snippets",
@@ -576,7 +586,7 @@
       "title": "Privacy",
       "statementTitle": "Everything stays on this Mac",
       "statement": "Audio is processed in memory and dropped right after transcription. Text, history and settings are stored only here, encrypted. No account, no telemetry, no cloud.",
-      "network": "Only network access: model downloads from huggingface.co, pinned revisions, SHA-256 checked.",
+      "network": "Only network access: model downloads from huggingface.co (pinned revisions, SHA-256 checked) and the update check on github.com (signed, can be switched off).",
       "history": "Keep a history",
       "historyText": "Store dictations on this Mac to search and reuse them.",
       "retention": "Keep dictations for",
@@ -588,6 +598,10 @@
       "forever": "Until I delete them",
       "selection": "Read selected text for command mode",
       "selectionText": "Command mode reads the text you selected to rewrite it. It is never stored.",
+      "learn": "Suggest dictionary entries from corrections",
+      "learnText": "If you correct a dictated word within a minute, Sayglyph compares the field with what it inserted and suggests a dictionary entry. Nothing is added without you; password fields and blocked apps are never read.",
+      "fieldContext": "Use names from the field you dictate into",
+      "fieldContextText": "When you start dictating, Sayglyph reads the text before the cursor and passes names and terms from it to recognition and clean-up as spelling hints. Never stored; never read from password fields or blocked apps.",
       "audit": "Audit log",
       "auditText": "A local record of events such as model downloads and settings changes – never any dictated text.",
       "auditForced": "Required by your organisation. It records events, never any dictated text.",
@@ -604,6 +618,28 @@
       "resetConfirmText": "Your history, dictionary, snippets and settings are deleted from this Mac. This cannot be undone.",
       "resetType": "Type {word} to confirm",
       "resetWord": "RESET"
+    },
+    "updates": {
+      "title": "Updates",
+      "auto": "Check for updates automatically",
+      "autoText": "At most once a day Sayglyph asks GitHub whether a newer version exists. The request carries no identifier, and nothing is downloaded until you confirm.",
+      "version": "Sayglyph {version}",
+      "check": "Check now",
+      "checking": "Checking …",
+      "upToDate": "Sayglyph is up to date.",
+      "lastCheck": "Last checked {time}.",
+      "never": "Not checked yet.",
+      "available": "Version {version} is available.",
+      "notes": "What’s new",
+      "install": "Install and restart",
+      "downloading": "Downloading … {percent} %",
+      "downloadingUnknown": "Downloading …",
+      "installing": "Installing … Sayglyph restarts in a moment.",
+      "unsupported": "This installation is updated by its installer or package manager, not by Sayglyph.",
+      "failed": "The update did not work: {error}",
+      "policyOff": "Your organisation distributes updates, so Sayglyph does not look for them.",
+      "notConfigured": "This build has no update key (development build), so updates are off.",
+      "signed": "Every update is signed. Sayglyph checks the signature before installing and never installs an older version."
     },
     "permissions": {
       "title": "Permissions",
@@ -826,7 +862,9 @@
     "history": "History",
     "settings": "Settings …",
     "quit": "Quit Sayglyph",
-    "loading": "Loading {what} …"
+    "loading": "Loading {what} …",
+    "checkUpdates": "Check for updates …",
+    "updateAvailable": "Install update {version} …"
   },
   "brand": {
     "tagline": "stays on this Mac"
@@ -845,7 +883,8 @@
     "dictation_failed": "The dictation failed: {detail}",
     "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",
     "cleanup_unavailable": "The clean-up model could not start; clean-up uses rules only for now. ({detail})",
-    "app_blocked": "Your organisation does not allow dictation in {detail}."
+    "app_blocked": "Your organisation does not allow dictation in {detail}.",
+    "dictionary_suggestion": "You corrected {detail}. Add it to the dictionary? See Dictionary → Suggestions."
   },
   "pc": {
     "nav": {
@@ -991,6 +1030,10 @@
       "permissions": {
         "lead": "Your desktop asks once for each. You can withdraw them in its privacy or app settings.",
         "openSettings": "Ask again"
+      },
+      "privacy": {
+        "learnText": "Not available on Linux: Sayglyph cannot read the text fields of other apps here.",
+        "fieldContextText": "Not available on Linux: Sayglyph cannot read the text fields of other apps here."
       }
     }
   }

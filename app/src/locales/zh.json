@@ -295,7 +295,17 @@
     "listTitle": "字词",
     "filter": "筛选字词",
     "added_on": "添加日期",
-    "spellingOnly": "仅写法"
+    "spellingOnly": "仅写法",
+    "suggestions": {
+      "title": "建议",
+      "lead": "来自你在听写后立即修改的字词。只有在你接受后才会加入词典。",
+      "becomes": "改为",
+      "accept": "添加",
+      "dismiss": "忽略",
+      "acceptAria": "将 {heard} → {term} 添加到词典",
+      "dismissAria": "忽略建议 {heard} → {term}",
+      "dismissed": "已忽略 {term} 的建议。"
+    }
   },
   "snippets": {
     "title": "文本片段",
@@ -554,7 +564,7 @@
       "title": "隐私",
       "statementTitle": "一切都留在这台 Mac 上",
       "statement": "音频在内存中处理，转写后立即丢弃。文本、历史记录和设置只加密存储在这里。无需账户，无遥测，不用云端。",
-      "network": "唯一的网络访问：从 huggingface.co 下载模型，版本固定，经 SHA-256 校验。",
+      "network": "仅在以下情况访问网络：从 huggingface.co 下载模型（版本固定，经 SHA-256 校验），以及在 github.com 检查更新（已签名，可关闭）。",
       "history": "保留历史记录",
       "historyText": "将听写存储在这台 Mac 上，以便搜索和重复使用。",
       "retention": "听写保留时长",
@@ -565,6 +575,10 @@
       "forever": "直到我删除",
       "selection": "在命令模式下读取所选文本",
       "selectionText": "命令模式会读取你选中的文本以进行改写。这些文本绝不会被存储。",
+      "learn": "根据修改建议词典条目",
+      "learnText": "如果你在一分钟内修改了听写的字词，Sayglyph 会将输入框与插入的文本进行比较，并建议一个词典条目。未经你同意不会添加任何内容；绝不读取密码框和被阻止的应用。",
+      "fieldContext": "使用你听写所在输入框中的名字",
+      "fieldContextText": "开始听写时，Sayglyph 会读取光标前的文本，并把其中的名字和术语作为拼写提示交给识别和润色。绝不存储；绝不读取密码框或被阻止的应用。",
       "audit": "审计日志",
       "auditText": "本地记录模型下载、设置更改等事件——绝不包含任何听写文本。",
       "auditForced": "你的组织要求开启。它只记录事件，绝不包含任何听写文本。",
@@ -581,6 +595,28 @@
       "resetConfirmText": "你的历史记录、词典、文本片段和设置将从这台 Mac 上删除。此操作无法撤销。",
       "resetType": "输入 {word} 以确认",
       "resetWord": "重置"
+    },
+    "updates": {
+      "title": "更新",
+      "auto": "自动检查更新",
+      "autoText": "Sayglyph 每天最多向 GitHub 询问一次是否有新版本。请求不含任何标识符，在你确认之前不会下载任何内容。",
+      "version": "Sayglyph {version}",
+      "check": "立即检查",
+      "checking": "正在检查……",
+      "upToDate": "Sayglyph 已是最新版本。",
+      "lastCheck": "上次检查：{time}。",
+      "never": "尚未检查。",
+      "available": "版本 {version} 可用。",
+      "notes": "新功能",
+      "install": "安装并重新启动",
+      "downloading": "正在下载…… {percent}%",
+      "downloadingUnknown": "正在下载……",
+      "installing": "正在安装…… Sayglyph 即将重新启动。",
+      "unsupported": "此安装由其安装程序或软件包管理器更新，而不是由 Sayglyph 更新。",
+      "failed": "更新失败：{error}",
+      "policyOff": "你的组织统一分发更新，因此 Sayglyph 不会自行检查。",
+      "notConfigured": "此版本没有更新密钥（开发版本），因此更新已关闭。",
+      "signed": "每个更新都经过签名。Sayglyph 在安装前校验签名，绝不会安装更旧的版本。"
     },
     "permissions": {
       "title": "权限",
@@ -801,7 +837,9 @@
     "history": "历史记录",
     "settings": "设置……",
     "quit": "退出 Sayglyph",
-    "loading": "正在载入{what}……"
+    "loading": "正在载入{what}……",
+    "checkUpdates": "检查更新……",
+    "updateAvailable": "安装更新 {version}……"
   },
   "brand": {
     "tagline": "只留在这台 Mac 上"
@@ -820,7 +858,8 @@
     "dictation_failed": "听写失败：{detail}",
     "copied_instead": "无法插入文本，已将其拷贝到剪贴板。请按 ⌘V 粘贴。",
     "cleanup_unavailable": "润色模型无法启动；目前润色仅使用规则。（{detail}）",
-    "app_blocked": "你的组织不允许在 {detail} 中听写。"
+    "app_blocked": "你的组织不允许在 {detail} 中听写。",
+    "dictionary_suggestion": "你修改了 {detail}。要加入词典吗？请查看 词典 → 建议。"
   },
   "pc": {
     "nav": {
@@ -965,6 +1004,10 @@
       "permissions": {
         "lead": "你的桌面会为每项权限询问一次。你可以在桌面的隐私或应用设置中撤销。",
         "openSettings": "再次询问"
+      },
+      "privacy": {
+        "learnText": "Linux 上不可用：Sayglyph 在这里无法读取其他应用的文本框。",
+        "fieldContextText": "Linux 上不可用：Sayglyph 在这里无法读取其他应用的文本框。"
       }
     }
   }

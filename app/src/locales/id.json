@@ -295,7 +295,17 @@
     "listTitle": "Kata",
     "filter": "Filter kata",
     "added_on": "Ditambahkan",
-    "spellingOnly": "ejaan saja"
+    "spellingOnly": "ejaan saja",
+    "suggestions": {
+      "title": "Saran",
+      "lead": "Dari kata yang Anda koreksi tepat setelah mendikte. Tidak ada yang ditambahkan ke kamus sampai Anda menerimanya.",
+      "becomes": "menjadi",
+      "accept": "Tambahkan",
+      "dismiss": "Abaikan",
+      "acceptAria": "Tambahkan {heard} → {term} ke kamus",
+      "dismissAria": "Abaikan saran {heard} → {term}",
+      "dismissed": "Saran untuk {term} diabaikan."
+    }
   },
   "snippets": {
     "title": "Cuplikan",
@@ -554,7 +564,7 @@
       "title": "Privasi",
       "statementTitle": "Semuanya tetap di Mac ini",
       "statement": "Audio diproses di memori dan dibuang tepat setelah transkripsi. Teks, riwayat, dan pengaturan hanya disimpan di sini, terenkripsi. Tanpa akun, tanpa telemetri, tanpa cloud.",
-      "network": "Satu-satunya akses jaringan: unduhan model dari huggingface.co, revisi yang dipatok, diperiksa dengan SHA-256.",
+      "network": "Akses jaringan hanya untuk unduhan model dari huggingface.co (revisi dipatok, diperiksa dengan SHA-256) dan pemeriksaan pembaruan di github.com (ditandatangani, bisa dimatikan).",
       "history": "Simpan riwayat",
       "historyText": "Simpan dikte di Mac ini untuk dicari dan digunakan kembali.",
       "retention": "Simpan dikte selama",
@@ -565,6 +575,10 @@
       "forever": "Sampai saya menghapusnya",
       "selection": "Baca teks terpilih untuk mode perintah",
       "selectionText": "Mode perintah membaca teks yang Anda pilih untuk menulisnya ulang. Teks itu tidak pernah disimpan.",
+      "learn": "Sarankan entri kamus dari koreksi",
+      "learnText": "Jika Anda mengoreksi kata hasil dikte dalam satu menit, Sayglyph membandingkan kolom dengan teks yang disisipkan dan menyarankan entri kamus. Tidak ada yang ditambahkan tanpa Anda; kolom kata sandi dan aplikasi yang diblokir tidak pernah dibaca.",
+      "fieldContext": "Gunakan nama dari kolom tempat Anda mendikte",
+      "fieldContextText": "Saat Anda mulai mendikte, Sayglyph membaca teks sebelum kursor dan meneruskan nama serta istilah darinya ke pengenalan dan perapian sebagai petunjuk ejaan. Tidak pernah disimpan; tidak pernah dibaca dari kolom kata sandi atau aplikasi yang diblokir.",
       "audit": "Log audit",
       "auditText": "Catatan lokal peristiwa seperti unduhan model dan perubahan pengaturan – tidak pernah berisi teks yang didikte.",
       "auditForced": "Diwajibkan oleh organisasi Anda. Mencatat peristiwa, tidak pernah teks yang didikte.",
@@ -581,6 +595,28 @@
       "resetConfirmText": "Riwayat, kamus, cuplikan, dan pengaturan Anda akan dihapus dari Mac ini. Tindakan ini tidak dapat dibatalkan.",
       "resetType": "Ketik {word} untuk mengonfirmasi",
       "resetWord": "HAPUS"
+    },
+    "updates": {
+      "title": "Pembaruan",
+      "auto": "Periksa pembaruan secara otomatis",
+      "autoText": "Paling sering sekali sehari Sayglyph menanyakan ke GitHub apakah ada versi yang lebih baru. Permintaan itu tidak membawa pengenal apa pun, dan tidak ada yang diunduh sebelum Anda setuju.",
+      "version": "Sayglyph {version}",
+      "check": "Periksa sekarang",
+      "checking": "Memeriksa …",
+      "upToDate": "Sayglyph sudah versi terbaru.",
+      "lastCheck": "Terakhir diperiksa {time}.",
+      "never": "Belum diperiksa.",
+      "available": "Versi {version} tersedia.",
+      "notes": "Yang baru",
+      "install": "Pasang dan mulai ulang",
+      "downloading": "Mengunduh … {percent} %",
+      "downloadingUnknown": "Mengunduh …",
+      "installing": "Memasang … Sayglyph akan segera dimulai ulang.",
+      "unsupported": "Instalasi ini diperbarui oleh pemasang atau pengelola paketnya, bukan oleh Sayglyph.",
+      "failed": "Pembaruan gagal: {error}",
+      "policyOff": "Organisasi Anda yang mendistribusikan pembaruan, jadi Sayglyph tidak mencarinya.",
+      "notConfigured": "Build ini tidak punya kunci pembaruan (build pengembangan), jadi pembaruan dimatikan.",
+      "signed": "Setiap pembaruan ditandatangani. Sayglyph memeriksa tanda tangan sebelum memasang dan tidak pernah memasang versi yang lebih lama."
     },
     "permissions": {
       "title": "Izin",
@@ -801,7 +837,9 @@
     "history": "Riwayat",
     "settings": "Pengaturan …",
     "quit": "Keluar dari Sayglyph",
-    "loading": "Memuat {what} …"
+    "loading": "Memuat {what} …",
+    "checkUpdates": "Periksa pembaruan …",
+    "updateAvailable": "Pasang pembaruan {version} …"
   },
   "brand": {
     "tagline": "tetap di Mac ini"
@@ -820,7 +858,8 @@
     "dictation_failed": "Dikte gagal: {detail}",
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",
     "cleanup_unavailable": "Model perapian tidak dapat dimulai; untuk saat ini perapian hanya memakai aturan. ({detail})",
-    "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}."
+    "app_blocked": "Organisasi Anda tidak mengizinkan dikte di {detail}.",
+    "dictionary_suggestion": "Anda mengoreksi {detail}. Tambahkan ke kamus? Lihat Kamus → Saran."
   },
   "pc": {
     "nav": {
@@ -965,6 +1004,10 @@
       "permissions": {
         "lead": "Desktop Anda bertanya sekali untuk masing-masing. Anda dapat mencabutnya di pengaturan privasi atau app desktop.",
         "openSettings": "Tanya lagi"
+      },
+      "privacy": {
+        "learnText": "Tidak tersedia di Linux: di sini Sayglyph tidak dapat membaca kolom teks aplikasi lain.",
+        "fieldContextText": "Tidak tersedia di Linux: di sini Sayglyph tidak dapat membaca kolom teks aplikasi lain."
       }
     }
   }

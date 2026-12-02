@@ -4,6 +4,16 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Learning dictionary (macOS, Windows): when you correct a dictated name or term within a minute, Sayglyph proposes a dictionary entry ("heard as X → write Y") under Dictionary → Suggestions and in a notice. Nothing is added without your consent; password fields and blocked apps are never read. On by default, switch off in Settings → Privacy or with the policy key `LearnFromCorrections`. MCP tools `list_dictionary_suggestions`, `accept_dictionary_suggestion` and `dismiss_dictionary_suggestion`.
+- Names from the field (macOS, Windows; opt-in): names and rare terms in the text before the cursor become spelling hints for recognition and clean-up. Only single capped terms are used, never sentences; a clean-up answer that adds such a term you did not say is discarded. Settings → Privacy, policy key `ContextFromField`.
+- Signed automatic updates for the macOS app, the Windows installer and the Linux AppImage. Sayglyph looks for a new version at most once a day (and on *Check for updates* in the menu bar menu or Settings → Updates), shows the release notes, and installs only after you confirm. Every update is signed; the signature binds the version, and an older version is never installed. The check sends no identifier and can be switched off ([Privacy](docs/PRIVACY.md#update-check)).
+- Policy key `UpdatesEnabled` (managed preferences, Group Policy, `/etc/sayglyph/policy.json`): `false` stops every update request, `true` keeps the daily check on ([Deploying](docs/enterprise/DEPLOYMENT.md#updates)).
+- [Releasing](docs/RELEASING.md): release procedure, updater key set-up, rotation and leak handling; `scripts/release-macos.sh` builds, notarizes and adds macOS to the draft release.
+
+### Changed
+- The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.
+
 ## Sayglyph v0.2.1 — 2026-12-02
 
 Stage: beta on macOS, alpha on Windows and Linux.

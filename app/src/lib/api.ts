@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   DictionaryEntry,
+  DictionarySuggestion,
   HistoryEntry,
   Mode,
   ModelView,
@@ -16,6 +17,7 @@ import type {
   SnippetEntry,
   Stats,
   Style,
+  UpdateView,
 } from "./types";
 
 export type { PermissionKind } from "./types";
@@ -62,6 +64,9 @@ export const api = {
   getDictionary: () => invoke<DictionaryEntry[]>("get_dictionary"),
   addDictionary: (term: string, heardAs: string | null) => invoke<number>("add_dictionary", { term, heardAs: heardAs || null }),
   deleteDictionary: (id: number) => invoke<null>("delete_dictionary", { id }),
+  getDictionarySuggestions: () => invoke<DictionarySuggestion[]>("get_dictionary_suggestions"),
+  acceptDictionarySuggestion: (id: number) => invoke<number>("accept_dictionary_suggestion", { id }),
+  dismissDictionarySuggestion: (id: number) => invoke<null>("dismiss_dictionary_suggestion", { id }),
   importDictionary: (path: string) => invoke<number>("import_dictionary", { path }),
   exportDictionary: (path: string) => invoke<number>("export_dictionary", { path }),
 
@@ -83,4 +88,10 @@ export const api = {
   openDataFolder: () => invoke<null>("open_data_folder"),
   resetAll: () => invoke<null>("reset_all"),
   showMain: () => invoke<null>("show_main"),
+
+  updateStatus: () => invoke<UpdateView>("update_status"),
+  /** Looks for a newer signed release now; resolves with the new state. */
+  checkUpdate: () => invoke<UpdateView>("check_update"),
+  /** Downloads, verifies and installs the update found by the last check, then restarts. */
+  installUpdate: () => invoke<null>("install_update"),
 };

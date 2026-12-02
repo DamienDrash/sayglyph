@@ -8,6 +8,7 @@ import type {
   Category,
   DayCount,
   DictionaryEntry,
+  DictionarySuggestion,
   HistoryEntry,
   ModelView,
   RunningApp,
@@ -58,9 +59,12 @@ export const settings: Settings = {
   history: params.get("history") !== "0",
   history_retention_days: 30,
   context_from_selection: true,
+  learn_from_corrections: true,
+  context_from_field: false,
   launch_at_login: true,
   ui_language: params.get("lang") ?? "system",
   onboarding_done: !firstRun,
+  update_check: true,
 };
 
 export const view: SettingsView = {
@@ -418,6 +422,14 @@ export const dictionary: DictionaryEntry[] = [
   { id: 7, term: "Northwind", heard_as: null, created_at: ago(5) },
   { id: 8, term: "OAuth", heard_as: "oh auth", created_at: ago(2) },
 ];
+
+export const suggestions: DictionarySuggestion[] =
+  params.get("suggestions") === "0"
+    ? []
+    : [
+        { id: 101, term: "Priya", heard_as: "Pria", created_at: ago(0) },
+        { id: 102, term: "GitHub", heard_as: "get hub", created_at: ago(1) },
+      ];
 
 export const snippets: SnippetEntry[] = [
   { id: 1, trigger: "my address", expansion: "Alex Example\nMusterstraße 12\n10115 Berlin", created_at: ago(38), uses: 23 },
