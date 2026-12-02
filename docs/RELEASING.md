@@ -31,7 +31,7 @@ The MSI, `.deb` and `.rpm` packages have no updater entry: they are updated by w
 
 Done once by the maintainer, never by an agent or CI.
 
-**Already done (2026-12-02).** The key pair exists, key id `E0785705BFF7F8AF`. The public key is in `tauri.conf.json`; the private key and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, and on the maintainer's Mac generic passwords in the login keychain (account `sayglyph-updater`, services `sayglyph-updater-key` and `sayglyph-updater-password`). The backup is in Vaultwarden, entry **"Sayglyph Updater-Signaturschlüssel"**.
+**Already done (2026-12-02).** The key pair exists, key id `E0785705BFF7F8AF`. The public key is in `tauri.conf.json`; the private key and its password are the secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` of the `release` environment, and on the maintainer's Mac generic passwords in the login keychain (account `sayglyph-updater`, services `sayglyph-updater-key` and `sayglyph-updater-password`). The backup is in Vaultwarden, entry **"Sayglyph Updater-Signaturschlüssel"**.
 
 For reference, or for a new key (see [rotation](#rotating-the-updater-key)):
 
@@ -54,14 +54,14 @@ security add-generic-password -a sayglyph-updater -s sayglyph-updater-password -
 rm -P ~/.tauri/sayglyph-updater.key
 ```
 
-Recommended hardening in the repository settings: **Settings → Environments → `release`** (the build job of `release.yml` runs in it): deployment branches and tags `v*` only, a required reviewer. Then move the two secrets from the repository to that environment, so no other workflow can read them.
+**The `release` environment is protected (2026-12-02).** The build job of `release.yml` runs in it; it admits tags `v*` only, needs the maintainer's approval (no admin bypass), and holds the two signing secrets, which are not repository secrets: no other workflow and no unapproved run can read them. To change them: `printf %s "$(security find-generic-password -s sayglyph-updater-key -w)" | gh secret set TAURI_SIGNING_PRIVATE_KEY --env release -R DamienDrash/sayglyph` (likewise the password).
 
 Apple: a Developer ID Application certificate in the login keychain and a notarytool profile (`xcrun notarytool store-credentials sayglyph-notary …`, see [`scripts/notarize.sh`](../scripts/notarize.sh)).
 
 ## Each release
 
 1. **Prepare** on `main`: `CHANGELOG.md` section `## Sayglyph vX.Y.Z — YYYY-MM-DD` (it becomes the release notes in the app), `[workspace.package] version` in `Cargo.toml` and `Cargo.lock`, `app/package.json`. Merge.
-2. **Tag**: `git tag -a vX.Y.Z -m "Sayglyph vX.Y.Z" && git push origin vX.Y.Z`. The Release workflow checks that the public key is not the placeholder, that the secrets exist and that the tag equals the workspace version, builds Windows and Linux, signs the NSIS installer and the AppImage (`tauri signer sign --app-version`), writes `latest.json` with [`scripts/updater-manifest.py`](../scripts/updater-manifest.py) (which refuses a signature by another key or without the version), `SHA256SUMS` and provenance, and opens a **draft** release. Approve the `release` environment if it is protected.
+2. **Tag**: `git tag -a vX.Y.Z -m "Sayglyph vX.Y.Z" && git push origin vX.Y.Z`. The Release workflow checks that the public key is not the placeholder, that the secrets exist and that the tag equals the workspace version, builds Windows and Linux, signs the NSIS installer and the AppImage (`tauri signer sign --app-version`), writes `latest.json` with [`scripts/updater-manifest.py`](../scripts/updater-manifest.py) (which refuses a signature by another key or without the version), `SHA256SUMS` and provenance, and opens a **draft** release. Approve the run: GitHub asks for a review of the `release` environment (Actions → the run → *Review deployments*).
 3. **macOS** on the Mac, from the tagged commit:
 
    ```sh
