@@ -94,7 +94,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      # The toolchain pinned in rust-toolchain.toml (reproducible builds, docs/VERIFYING.md).
+      - shell: bash
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
@@ -116,7 +118,9 @@ jobs:
           # Git Bash's perl lacks modules OpenSSL's Configure needs (vendored SQLCipher);
           # openssl-src uses the runner's Strawberry Perl instead.
           if [[ $RUNNER_OS == Windows ]]; then export OPENSSL_SRC_PERL='C:\Strawberry\perl\bin\perl.exe'; fi
-          scripts/sidecars.sh
+          # Linux: the sidecars (command line, model host) are built reproducibly, so anyone can
+          # rebuild the binaries in the .deb, .rpm and AppImage bit for bit (docs/VERIFYING.md).
+          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh; fi
           cd app
           npm ci --no-audit --no-fund
           CI=true npx tauri build --ci -- --locked

@@ -1,0 +1,113 @@
+name: Reproducible build
+
+# Builds the command line (sayglyph) and the model host (sayglyph-llm) twice with
+# scripts/reproducible-build.sh: from two checkouts in different folders, with a different HOME,
+# toolchain folder, time zone, locale and umask. Fails unless both are bit-for-bit identical.
+# Runs on the runner the release workflow uses for Linux (ubuntu-22.04), so the result matches
+# the binaries in the released .deb, .rpm and AppImage. How to repeat it:
+# docs/VERIFYING.md#reproducing-a-binary.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
+      - "scripts/reproducible-build.sh"
+      - ".github/workflows/reproducible.yml"
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
+      - "scripts/reproducible-build.sh"
+      - ".github/workflows/reproducible.yml"
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproducible-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  twice:
+    name: Build twice and compare (Linux)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain of rust-toolchain.toml.
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+      # As the release workflow: whisper.cpp, llama.cpp and SQLCipher (cmake, clang), audio
+      # (ALSA), keys (xkbcommon, D-Bus).
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev
+      - name: First build
+        run: |
+          set -euo pipefail
+          scripts/reproducible-build.sh | tee "$RUNNER_TEMP/first.sum"
+          mkdir -p "$RUNNER_TEMP/first"
+          cp /tmp/sayglyph-repro/src/target/release/sayglyph /tmp/sayglyph-repro/src/target/release/sayglyph-llm "$RUNNER_TEMP/first/"
+      - name: Second build (other folder, HOME, rustup folder, time zone, locale, umask)
+        run: |
+          set -euo pipefail
+          other="$RUNNER_TEMP/elsewhere/checkout-two"
+          git clone --quiet --no-local "$GITHUB_WORKSPACE" "$other"
+          git -C "$other" checkout --quiet --detach "$GITHUB_SHA"
+          # Another HOME with its own rustup folder: the toolchain is installed a second time,
+          # under another path. The rustup and cargo programs stay those of the runner.
+          bin="$HOME/.cargo/bin"
+          export HOME="$RUNNER_TEMP/home-two"
+          export RUSTUP_HOME="$HOME/.rustup" PATH="$bin:$PATH"
+          mkdir -p "$HOME"
+          cd "$other"
+          rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+          umask 0077
+          TZ=Pacific/Auckland LC_ALL=C.UTF-8 LANG=C.UTF-8 \
+            scripts/reproducible-build.sh | tee "$RUNNER_TEMP/second.sum"
+      - name: Compare
+        run: |
+          set -euo pipefail
+          paste "$RUNNER_TEMP/first.sum" "$RUNNER_TEMP/second.sum"
+          if diff <(awk '{print $1}' "$RUNNER_TEMP/first.sum") <(awk '{print $1}' "$RUNNER_TEMP/second.sum"); then
+            {
+              echo "## Reproducible build"
+              echo
+              echo "Both builds are bit-for-bit identical:"
+              echo
+              echo '```'
+              cat "$RUNNER_TEMP/first.sum"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::the two builds differ (first and second SHA-256 above)"
+          sudo apt-get install -y --no-install-recommends diffoscope-minimal >/dev/null || true
+          mkdir -p "$RUNNER_TEMP/diffoscope"
+          for b in sayglyph sayglyph-llm; do
+            if ! cmp -s "$RUNNER_TEMP/first/$b" "/tmp/sayglyph-repro/src/target/release/$b"; then
+              cp "/tmp/sayglyph-repro/src/target/release/$b" "$RUNNER_TEMP/diffoscope/$b.second"
+              if command -v diffoscope >/dev/null; then
+                timeout 20m diffoscope --max-report-size 20000000 --text "$RUNNER_TEMP/diffoscope/$b.txt" \
+                  "$RUNNER_TEMP/first/$b" "$RUNNER_TEMP/diffoscope/$b.second" || true
+              fi
+            fi
+          done
+          exit 1
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reproducible-build-differences
+          path: ${{ runner.temp }}/diffoscope/
+          if-no-files-found: ignore
+          retention-days: 14
