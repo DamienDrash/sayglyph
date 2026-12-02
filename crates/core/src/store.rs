@@ -8,7 +8,76 @@ use chrono::{DateTime, Local, NaiveDate, Utc};
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 
-const SCHEMA_VERSION: i32 = 2;
+/// Schema steps, oldest first: step `i` takes the database from
+/// `user_version` `i` to `i + 1`. Never edit a released step; add one.
+/// Sayglyph 0.2.x writes version 1.
+const MIGRATIONS: &[&str] = &[SCHEMA_V1, SCHEMA_V2];
+
+/// The schema version this build writes (`PRAGMA user_version`).
+pub const SCHEMA_VERSION: i32 = MIGRATIONS.len() as i32;
+
+const SCHEMA_V1: &str = "
+    CREATE TABLE history (
+        id INTEGER PRIMARY KEY,
+        created_at TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        app_bundle TEXT,
+        app_name TEXT,
+        category TEXT NOT NULL,
+        style TEXT NOT NULL,
+        language TEXT,
+        raw_text TEXT NOT NULL,
+        final_text TEXT NOT NULL,
+        audio_ms INTEGER NOT NULL,
+        stt_ms INTEGER NOT NULL,
+        llm_ms INTEGER NOT NULL,
+        words INTEGER NOT NULL,
+        inserted INTEGER NOT NULL
+    );
+    CREATE INDEX history_created ON history(created_at);
+    CREATE TABLE dictionary (
+        id INTEGER PRIMARY KEY,
+        term TEXT NOT NULL,
+        heard_as TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE(term, heard_as)
+    );
+    CREATE TABLE snippets (
+        id INTEGER PRIMARY KEY,
+        trigger TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        expansion TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        uses INTEGER NOT NULL DEFAULT 0
+    );
+    -- Counters survive history deletion so statistics stay.
+    CREATE TABLE daily (
+        day TEXT PRIMARY KEY,
+        words INTEGER NOT NULL,
+        dictations INTEGER NOT NULL,
+        audio_ms INTEGER NOT NULL
+    );
+    CREATE TABLE app_usage (
+        app TEXT NOT NULL,
+        category TEXT NOT NULL,
+        words INTEGER NOT NULL,
+        PRIMARY KEY (app, category)
+    );
+    CREATE TABLE latency (
+        id INTEGER PRIMARY KEY,
+        total_ms INTEGER NOT NULL
+    );";
+
+/// Learning dictionary: proposals from corrections. Dismissed ones stay
+/// (dismissed = 1) so they are not proposed again.
+const SCHEMA_V2: &str = "
+    CREATE TABLE dictionary_suggestions (
+        id INTEGER PRIMARY KEY,
+        term TEXT NOT NULL,
+        heard_as TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        dismissed INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(term, heard_as)
+    );";
 
 /// Pending dictionary suggestions kept at most; older ones are dropped.
 const MAX_SUGGESTIONS: i64 = 50;
@@ -120,7 +189,7 @@ impl Store {
             let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
         }
         let store = Self { conn };
-        store.migrate()?;
+        store.migrate(Some(path), MIGRATIONS)?;
         Ok(store)
     }
 
@@ -128,87 +197,68 @@ impl Store {
         let store = Self {
             conn: Connection::open_in_memory()?,
         };
-        store.migrate()?;
+        store.migrate(None, MIGRATIONS)?;
         Ok(store)
     }
 
-    fn migrate(&self) -> Result<()> {
-        let v: i32 = self
+    /// The schema version of the open database.
+    pub fn schema_version(&self) -> Result<i32> {
+        Ok(self
             .conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if v < 1 {
-            self.conn.execute_batch(
-                "BEGIN;
-                CREATE TABLE history (
-                    id INTEGER PRIMARY KEY,
-                    created_at TEXT NOT NULL,
-                    mode TEXT NOT NULL,
-                    app_bundle TEXT,
-                    app_name TEXT,
-                    category TEXT NOT NULL,
-                    style TEXT NOT NULL,
-                    language TEXT,
-                    raw_text TEXT NOT NULL,
-                    final_text TEXT NOT NULL,
-                    audio_ms INTEGER NOT NULL,
-                    stt_ms INTEGER NOT NULL,
-                    llm_ms INTEGER NOT NULL,
-                    words INTEGER NOT NULL,
-                    inserted INTEGER NOT NULL
-                );
-                CREATE INDEX history_created ON history(created_at);
-                CREATE TABLE dictionary (
-                    id INTEGER PRIMARY KEY,
-                    term TEXT NOT NULL,
-                    heard_as TEXT,
-                    created_at TEXT NOT NULL,
-                    UNIQUE(term, heard_as)
-                );
-                CREATE TABLE snippets (
-                    id INTEGER PRIMARY KEY,
-                    trigger TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                    expansion TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    uses INTEGER NOT NULL DEFAULT 0
-                );
-                -- Counters survive history deletion so statistics stay.
-                CREATE TABLE daily (
-                    day TEXT PRIMARY KEY,
-                    words INTEGER NOT NULL,
-                    dictations INTEGER NOT NULL,
-                    audio_ms INTEGER NOT NULL
-                );
-                CREATE TABLE app_usage (
-                    app TEXT NOT NULL,
-                    category TEXT NOT NULL,
-                    words INTEGER NOT NULL,
-                    PRIMARY KEY (app, category)
-                );
-                CREATE TABLE latency (
-                    id INTEGER PRIMARY KEY,
-                    total_ms INTEGER NOT NULL
-                );
-                COMMIT;",
-            )?;
+            .query_row("PRAGMA user_version", [], |r| r.get(0))?)
+    }
+
+    /// The schema as SQL, sorted by name (contract test, `doctor`).
+    pub fn schema_sql(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type, name")?;
+        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// Brings the schema to `steps.len()`. A database of a newer version is
+    /// refused untouched. Before an existing database is changed, a copy of
+    /// it (still encrypted) is kept as `<file>.bak-v<old version>`; each
+    /// step runs in a transaction together with its version number, so a
+    /// failed step leaves the database as it was.
+    fn migrate(&self, path: Option<&Path>, steps: &[&str]) -> Result<()> {
+        let target = steps.len() as i32;
+        let v = self.schema_version()?;
+        anyhow::ensure!(
+            v <= target,
+            "the history database was written by a newer Sayglyph (schema {v}, this version reads up to {target}); install the newer version again, nothing was changed"
+        );
+        if v == target {
+            return Ok(());
         }
-        if v < 2 {
-            // Learning dictionary: proposals from corrections. Dismissed ones
-            // stay (dismissed = 1) so they are not proposed again.
-            self.conn.execute_batch(
-                "BEGIN;
-                CREATE TABLE dictionary_suggestions (
-                    id INTEGER PRIMARY KEY,
-                    term TEXT NOT NULL,
-                    heard_as TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    dismissed INTEGER NOT NULL DEFAULT 0,
-                    UNIQUE(term, heard_as)
-                );
-                COMMIT;",
-            )?;
+        if v > 0
+            && let Some(path) = path
+        {
+            self.backup(path, v)?;
         }
+        for (i, sql) in steps.iter().enumerate().skip(v.max(0) as usize) {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute_batch(sql)
+                .with_context(|| format!("database schema step {}", i + 1))?;
+            tx.pragma_update(None, "user_version", i as i32 + 1)?;
+            tx.commit()?;
+        }
+        Ok(())
+    }
+
+    /// Copies the database file before a schema change: the WAL is written
+    /// into it first, the copy is owner-only and never overwritten.
+    fn backup(&self, path: &Path, version: i32) -> Result<()> {
         self.conn
-            .execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(".bak-v{version}"));
+        let target = std::path::PathBuf::from(name);
+        if !target.exists() {
+            crate::paths::copy_private(path, &target)
+                .with_context(|| format!("back up the database to {}", target.display()))?;
+        }
         Ok(())
     }
 
@@ -805,7 +855,7 @@ mod tests {
         )
         .unwrap();
         let s = Store { conn };
-        s.migrate().unwrap();
+        s.migrate(None, MIGRATIONS).unwrap();
         let v: i32 = s
             .conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
@@ -815,7 +865,7 @@ mod tests {
         assert_eq!(s.add_suggestion("Sayglyph", "seigliff").unwrap(), None);
         assert!(s.add_suggestion("Priya", "Pria").unwrap().is_some());
         // Running it again changes nothing.
-        s.migrate().unwrap();
+        s.migrate(None, MIGRATIONS).unwrap();
         assert_eq!(s.suggestions().unwrap().len(), 1);
     }
 
@@ -878,5 +928,108 @@ mod tests {
             Store::open(&path, &key).unwrap().history_count().unwrap(),
             1
         );
+    }
+
+    fn file_with_data(dir: &Path) -> std::path::PathBuf {
+        let path = dir.join("t.db");
+        let s = Store::open(&path, &[3; 32]).unwrap();
+        s.add_history(&entry("Treffen am Mittwoch")).unwrap();
+        s.add_dictionary("Sayglyph", Some("Seigliff")).unwrap();
+        path
+    }
+
+    #[test]
+    fn a_new_step_backs_up_first_and_keeps_the_data() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file_with_data(dir.path());
+        let s = Store::open(&path, &[3; 32]).unwrap();
+        assert_eq!(s.schema_version().unwrap(), SCHEMA_VERSION);
+        s.migrate(
+            Some(&path),
+            &[
+                SCHEMA_V1,
+                SCHEMA_V2,
+                "CREATE TABLE later (id INTEGER PRIMARY KEY);",
+            ],
+        )
+        .unwrap();
+        assert_eq!(s.schema_version().unwrap(), 3);
+        assert_eq!(s.history_count().unwrap(), 1);
+        let backup = dir.path().join("t.db.bak-v2");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = backup.metadata().unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        // The copy is a complete, still encrypted version-2 database.
+        let old = Store {
+            conn: Connection::open(&backup).unwrap(),
+        };
+        old.conn
+            .execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode([3u8; 32])))
+            .unwrap();
+        assert_eq!(old.schema_version().unwrap(), 2);
+        assert_eq!(old.history_count().unwrap(), 1);
+        assert!(
+            Connection::open(&backup)
+                .unwrap()
+                .query_row("SELECT count(*) FROM sqlite_master", [], |_| Ok(()))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn a_failed_step_changes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file_with_data(dir.path());
+        let s = Store::open(&path, &[3; 32]).unwrap();
+        let err = s
+            .migrate(
+                Some(&path),
+                &[
+                    SCHEMA_V1,
+                    SCHEMA_V2,
+                    "CREATE TABLE half (id INTEGER); CREATE TABLE history (x);",
+                ],
+            )
+            .unwrap_err();
+        assert!(format!("{err:#}").contains("step 3"), "{err:#}");
+        assert_eq!(s.schema_version().unwrap(), 2);
+        assert_eq!(s.history_count().unwrap(), 1);
+        assert_eq!(s.dictionary().unwrap().len(), 1);
+        let half: i64 = s
+            .conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name = 'half'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(half, 0, "the failed step was rolled back");
+        assert!(dir.path().join("t.db.bak-v2").exists());
+    }
+
+    #[test]
+    fn a_newer_schema_is_refused_untouched() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = file_with_data(dir.path());
+        {
+            let s = Store::open(&path, &[3; 32]).unwrap();
+            s.conn
+                .pragma_update(None, "user_version", SCHEMA_VERSION + 1)
+                .unwrap();
+        }
+        let err = Store::open(&path, &[3; 32]).err().unwrap();
+        assert!(format!("{err:#}").contains("newer Sayglyph"), "{err:#}");
+        // Still the newer version, with its data: a downgrade did not touch it.
+        let conn = Connection::open(&path).unwrap();
+        conn.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode([3u8; 32])))
+            .unwrap();
+        let v: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(v, SCHEMA_VERSION + 1);
+        assert!(!dir.path().join("t.db.bak-v3").exists());
     }
 }

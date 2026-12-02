@@ -50,3 +50,21 @@ pub fn ensure_home() -> Result<PathBuf> {
     }
     Ok(h)
 }
+
+/// Copies `from` to a new file `to` that only the owner can read (0600 on
+/// Unix; on Windows the file inherits the ACL of Sayglyph's own folder).
+/// Fails if `to` exists, so a backup is never overwritten.
+pub fn copy_private(from: &std::path::Path, to: &std::path::Path) -> Result<()> {
+    let mut src = std::fs::File::open(from)?;
+    let mut opts = std::fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.mode(0o600);
+    }
+    let mut dst = opts.open(to)?;
+    std::io::copy(&mut src, &mut dst)?;
+    dst.sync_all()?;
+    Ok(())
+}

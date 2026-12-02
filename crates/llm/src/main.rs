@@ -7,10 +7,11 @@
 //! a crash or out-of-memory in the model cannot take the app down; and the
 //! memory of a large model is returned to the system when the host exits.
 //!
-//! Protocol: one JSON object per line on stdin, one per line on stdout.
+//! Protocol: one JSON object per line on stdin, one per line on stdout
+//! (`sayglyph-llm-protocol`; lines are bounded, malformed ones get an error).
 //! The host opens no files other than the model and no network sockets.
 
-use std::io::{BufRead, Write};
+use std::io::Write;
 use std::num::NonZeroU32;
 use std::time::Instant;
 
@@ -21,49 +22,11 @@ use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
-use serde::{Deserialize, Serialize};
+use sayglyph_llm_protocol::{Line, MAX_LINE, Message, Request, Response};
 
 /// Upper bound on prompt plus answer; dictation clean-up needs far less.
 const MAX_CTX: u32 = 8192;
 const MAX_NEW_TOKENS: u32 = 2048;
-
-#[derive(Deserialize)]
-#[serde(tag = "op", rename_all = "snake_case")]
-enum Request {
-    Ping {
-        id: u64,
-    },
-    Load {
-        id: u64,
-        model: String,
-        ctx: Option<u32>,
-    },
-    Generate {
-        id: u64,
-        messages: Vec<Message>,
-        max_tokens: Option<u32>,
-    },
-}
-
-#[derive(Deserialize)]
-struct Message {
-    role: String,
-    content: String,
-}
-
-#[derive(Serialize, Default)]
-struct Response {
-    id: u64,
-    ok: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    text: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    error: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    tokens: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    ms: Option<u128>,
-}
 
 struct Loaded {
     model: LlamaModel,
@@ -80,81 +43,63 @@ fn main() -> Result<()> {
     let mut loaded: Option<Loaded> = None;
 
     let stdin = std::io::stdin();
+    let mut input = stdin.lock();
     let mut stdout = std::io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let line = line?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let resp = match serde_json::from_str::<Request>(&line) {
-            Err(e) => Response {
-                error: Some(format!("bad request: {e}")),
-                ..Default::default()
-            },
-            Ok(Request::Ping { id }) => Response {
-                id,
-                ok: true,
-                ..Default::default()
-            },
-            Ok(Request::Load { id, model, ctx }) => {
-                let started = Instant::now();
-                match load(&backend, &model, ctx) {
-                    Ok(l) => {
-                        loaded = Some(l);
-                        Response {
-                            id,
-                            ok: true,
-                            ms: Some(started.elapsed().as_millis()),
-                            ..Default::default()
-                        }
-                    }
-                    Err(e) => Response {
-                        id,
-                        error: Some(format!("{e:#}")),
-                        ..Default::default()
-                    },
-                }
-            }
-            Ok(Request::Generate {
-                id,
-                messages,
-                max_tokens,
-            }) => match &loaded {
-                None => Response {
-                    id,
-                    error: Some("no model loaded".into()),
-                    ..Default::default()
-                },
-                Some(l) => {
-                    let started = Instant::now();
-                    match generate(
-                        &backend,
-                        l,
-                        &messages,
-                        max_tokens.unwrap_or(512).min(MAX_NEW_TOKENS),
-                    ) {
-                        Ok((text, tokens)) => Response {
-                            id,
-                            ok: true,
-                            text: Some(text),
-                            tokens: Some(tokens),
-                            ms: Some(started.elapsed().as_millis()),
-                            ..Default::default()
-                        },
-                        Err(e) => Response {
-                            id,
-                            error: Some(format!("{e:#}")),
-                            ..Default::default()
-                        },
-                    }
-                }
+    loop {
+        let resp = match sayglyph_llm_protocol::read_line(&mut input, MAX_LINE)? {
+            Line::Eof => break,
+            Line::TooLong => Response::error(0, "bad request: line too long"),
+            Line::NotUtf8 => Response::error(0, "bad request: not UTF-8"),
+            Line::Text(line) if line.trim().is_empty() => continue,
+            Line::Text(line) => match sayglyph_llm_protocol::parse_request(&line) {
+                Err(e) => Response::error(0, e),
+                Ok(req) => handle(&backend, &mut loaded, req),
             },
         };
-        serde_json::to_writer(&mut stdout, &resp)?;
+        stdout.write_all(sayglyph_llm_protocol::encode(&resp).as_bytes())?;
         stdout.write_all(b"\n")?;
         stdout.flush()?;
     }
     Ok(())
+}
+
+fn handle(backend: &LlamaBackend, loaded: &mut Option<Loaded>, req: Request) -> Response {
+    let started = Instant::now();
+    let ms = || Some(started.elapsed().as_millis().min(u64::MAX as u128) as u64);
+    match req {
+        Request::Ping { id } => Response::ok(id),
+        Request::Load { id, model, ctx } => match load(backend, &model, ctx) {
+            Ok(l) => {
+                *loaded = Some(l);
+                Response {
+                    ms: ms(),
+                    ..Response::ok(id)
+                }
+            }
+            Err(e) => Response::error(id, format!("{e:#}")),
+        },
+        Request::Generate {
+            id,
+            messages,
+            max_tokens,
+        } => match loaded.as_ref() {
+            None => Response::error(id, "no model loaded"),
+            Some(l) => match generate(
+                backend,
+                l,
+                &messages,
+                max_tokens.unwrap_or(512).min(MAX_NEW_TOKENS),
+            ) {
+                Ok((text, tokens)) => Response {
+                    text: Some(text),
+                    tokens: Some(tokens),
+                    ms: ms(),
+                    ..Response::ok(id)
+                },
+                Err(e) => Response::error(id, format!("{e:#}")),
+            },
+        },
+    }
 }
 
 fn load(backend: &LlamaBackend, path: &str, ctx: Option<u32>) -> Result<Loaded> {
@@ -188,7 +133,10 @@ fn generate(
 
     let vocab = model.vocab();
     let tokens = vocab.tokenize(prompt.as_bytes(), false, true);
-    if tokens.len() as u32 + max_tokens > l.ctx_len {
+    if tokens.is_empty() {
+        bail!("empty prompt");
+    }
+    if tokens.len() as u64 + u64::from(max_tokens) > u64::from(l.ctx_len) {
         bail!("prompt too long ({} tokens)", tokens.len());
     }
     let ctx_params = LlamaContextParams::default()

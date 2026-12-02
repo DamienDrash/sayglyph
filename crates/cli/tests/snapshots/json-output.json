@@ -1,0 +1,201 @@
+{
+  "audit": [
+    {
+      "entries": "int",
+      "event": "string",
+      "ts": "string",
+      "version": "string"
+    }
+  ],
+  "dict add": {
+    "id": "int"
+  },
+  "dict export": [
+    {
+      "created_at": "string",
+      "heard_as": "string",
+      "id": "int",
+      "term": "string"
+    }
+  ],
+  "dict list": [
+    {
+      "created_at": "string",
+      "heard_as": "string",
+      "id": "int",
+      "term": "string"
+    }
+  ],
+  "dict remove": {
+    "id": "int",
+    "removed": "bool"
+  },
+  "doctor": [
+    {
+      "check": "string",
+      "detail": "string",
+      "ok": "bool"
+    }
+  ],
+  "history clear": {
+    "deleted": "int"
+  },
+  "history list": [
+    "…"
+  ],
+  "models list": [
+    {
+      "installed": "bool",
+      "model": {
+        "description": "string",
+        "file": "string",
+        "id": "string",
+        "kind": "string",
+        "license": "string",
+        "name": "string",
+        "recommended": "bool",
+        "repo": "string",
+        "revision": "string",
+        "sha256": "string",
+        "size": "int"
+      }
+    }
+  ],
+  "models verify": [
+    "…"
+  ],
+  "policy": {
+    "AllowLocalEndpoint": "null",
+    "AllowModelDownload": "null",
+    "AllowedModels": "null",
+    "AuditLog": "null",
+    "BlockedApps": "null",
+    "CleanupLevel": "null",
+    "CommandModeEnabled": "null",
+    "ContextFromField": "null",
+    "ContextFromSelection": "null",
+    "HistoryEnabled": "null",
+    "Language": "null",
+    "LearnFromCorrections": "null",
+    "MaxHistoryRetentionDays": "null",
+    "Organization": "null",
+    "UpdatesEnabled": "null"
+  },
+  "settings": {
+    "audit_forced": "bool",
+    "locked": [
+      "…"
+    ],
+    "organization": "null",
+    "settings": {
+      "app_categories": {},
+      "cleanup": "string",
+      "command_mode": "bool",
+      "context_from_field": "bool",
+      "context_from_selection": "bool",
+      "hands_free_double_tap": "bool",
+      "history": "bool",
+      "history_retention_days": "int",
+      "input_device": "null",
+      "insert": "string",
+      "language": "string",
+      "launch_at_login": "bool",
+      "learn_from_corrections": "bool",
+      "llm": {
+        "kind": "string",
+        "model": "string"
+      },
+      "max_recording_secs": "int",
+      "min_press_ms": "int",
+      "onboarding_done": "bool",
+      "overlay": "string",
+      "restore_clipboard": "bool",
+      "sounds": "bool",
+      "speech_model": "string",
+      "styles": {
+        "code": "string",
+        "email": "string",
+        "other": "string",
+        "personal": "string",
+        "work": "string"
+      },
+      "trigger": {
+        "key": "null",
+        "modifiers": [
+          "string"
+        ]
+      },
+      "ui_language": "string",
+      "update_check": "bool",
+      "version": "int"
+    }
+  },
+  "shortcut": {
+    "current": "string",
+    "presets": [
+      "string"
+    ]
+  },
+  "shortcut --check": {
+    "caps": [
+      "string"
+    ],
+    "command_modifier": "string",
+    "saved": "bool",
+    "shortcut": {
+      "key": "null",
+      "modifiers": [
+        "string"
+      ]
+    },
+    "spec": "string"
+  },
+  "snippets add": {
+    "id": "int"
+  },
+  "snippets export": [
+    {
+      "created_at": "string",
+      "expansion": "string",
+      "id": "int",
+      "trigger": "string",
+      "uses": "int"
+    }
+  ],
+  "snippets import": {
+    "imported": "int"
+  },
+  "snippets list": [
+    {
+      "created_at": "string",
+      "expansion": "string",
+      "id": "int",
+      "trigger": "string",
+      "uses": "int"
+    }
+  ],
+  "snippets remove": {
+    "id": "int",
+    "removed": "bool"
+  },
+  "stats": {
+    "apps": [
+      "…"
+    ],
+    "categories": [
+      "…"
+    ],
+    "current_streak": "int",
+    "days": [
+      "…"
+    ],
+    "longest_streak": "int",
+    "median_latency_ms": "int",
+    "minutes_saved": "float",
+    "total_dictations": "int",
+    "total_words": "int",
+    "words_today": "int",
+    "words_week": "int",
+    "wpm": "float"
+  }
+}

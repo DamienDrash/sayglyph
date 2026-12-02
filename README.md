@@ -55,6 +55,8 @@
   <a href="#with-your-ai-assistant-mcp">AI assistant</a> ·
   <a href="#for-organisations">Organisations</a> ·
   <a href="docs/USER-GUIDE.md">User guide</a> ·
+  <a href="docs/FAQ.md">FAQ</a> ·
+  <a href="docs/TROUBLESHOOTING.md">Troubleshooting</a> ·
   <a href="docs/COMPARISON.md">Comparison</a> ·
   <a href="#support-sayglyph"><b>Sponsor</b></a>
 </p>
@@ -266,7 +268,8 @@ crates/core   sayglyph-core: engine, audio, recognition, clean-up, insertion, ke
 crates/llm    sayglyph-llm: model host process (llama.cpp)
 crates/cli    sayglyph: command line and MCP server
 app/          desktop app (Tauri 2 + Svelte 5)
-docs/         user guide, enterprise deployment, MCP, comparison, threat model, privacy, architecture
+docs/         user guide, FAQ, troubleshooting, enterprise deployment, MCP, comparison, threat model,
+              privacy, architecture, stability (SemVer from 1.0)
 packaging/    MDM sample profile, Group Policy template, Linux policy example
 scripts/      app build, notarization, live end-to-end tests
 ```
