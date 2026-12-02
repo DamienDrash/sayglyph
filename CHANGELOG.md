@@ -4,6 +4,10 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+## Sayglyph v0.2.0 — 2026-12-02
+
+Stage: beta on macOS, alpha on Windows and Linux. First public release.
+
 ### Added
 - **Insert without clean-up**: the tray menu and Home insert your last dictation as it was recognised – no clean-up, no snippets, only your dictionary spellings – when the clean-up changed too much. It replaces the selection, so select the cleaned text first to swap it. `sayglyph history raw` prints the same text, and the MCP tool `get_last_raw_text` returns it (it never pastes).
 - Policy key **`BlockedApps`**: organisations list apps in which dictation is refused (macOS bundle ids, Windows executables, Linux window classes). Sayglyph checks the focused app when a recording starts and again before it inserts; text meant for a blocked app is dropped, not copied, and the user sees why. Each refusal goes to the audit log as `dictation_blocked` (app and stage, never text). Read from the configuration profile, the Group Policy template (ADMX updated) and `/etc/sayglyph/policy.json`; `sayglyph policy` lists the apps.
