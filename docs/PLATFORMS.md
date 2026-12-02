@@ -9,6 +9,7 @@ Sayglyph runs on macOS, Windows and Linux. Recognition and clean-up run on your 
 | Dictation shortcut (default) | hold **fn** | hold **right Ctrl** | hold **right Ctrl** (X11); **Ctrl+Shift+Space** on Wayland, set by the desktop |
 | Command mode | shortcut + the first of ⌃, ⌥, ⇧ it does not use | shortcut + **Shift** (right Ctrl+Shift) | as Windows; on Wayland a second shortcut of the desktop |
 | Speech model on | GPU (Metal) | processor (CPU); GPU builds optional | processor (CPU); GPU builds optional |
+| New installations start with | Whisper Large v3 Turbo (Q5), clean-up with the local model, live text | Whisper Small (Q5), clean-up by rules, live text once fast enough | as Windows |
 | Lives in | menu bar | notification area (system tray) | system tray (needs AppIndicator support, see below) |
 | Database key in | Keychain | Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 | Organisation policy | configuration profile | Group Policy / registry | `/etc/sayglyph/policy.json` |
@@ -101,16 +102,27 @@ Screen reader announcements of the result ("Inserted 12 words") exist on macOS o
 
 Transcribing a file accepts WAV everywhere; other formats need `ffmpeg` on the `PATH` on Windows and Linux (macOS converts them itself).
 
+## Speed on the processor
+
+The released Windows and Linux builds run the models on the processor, which works on every computer. The goal is at most 2 seconds from releasing the shortcut to the text for 10 seconds of speech on a 4–8 core laptop. Measured ([latency notes](research/2026-12-02-latency.md)), the default models of the Mac do not reach that there: Whisper Large v3 Turbo takes 10–20 s for 10 s of speech on the processor, the clean-up model Qwen3 4B another 7–15 s. So CPU-only builds start with:
+
+- **Whisper Small (Q5)** (190 MB): about 2 s for 10 s of speech on 4 cores, good for English and the large European languages. *Whisper Base (Q5)* (60 MB) takes under 1 s but makes more mistakes; Large v3 Turbo stays available for accuracy over speed. Choose under Models.
+- **Clean-up by rules** (fillers, dictionary, snippets, spoken commands). The local language model can be switched on in Settings → Clean-up; on the processor it adds several seconds per dictation.
+- **Half the logical cores** for recognition (at least 4, at most 8): whisper.cpp's threads wait for each other at every step, so a second thread on a hyper-threaded core or on a busy core slows it down instead of up.
+- **Live text** only after a dictation showed that recognition runs faster than 0.3 × real time on this computer.
+
+Settings that were saved before keep their values. A graphics card is faster still:
+
 ## GPU builds
 
-The released Windows and Linux builds run the speech and language models on the processor, which works on every computer. Faster builds for a graphics card can be built from source:
+Builds for a graphics card can be built from source: Faster builds for a graphics card can be built from source:
 
 ```sh
 scripts/sidecars.sh --features sayglyph-model-host/vulkan    # language model on Vulkan
 cd app && npx tauri build -- --features vulkan                # speech model on Vulkan
 ```
 
-`cuda` instead of `vulkan` builds for NVIDIA CUDA (needs the CUDA toolkit). Vulkan needs the Vulkan SDK when building and a Vulkan driver when running.
+`cuda` instead of `vulkan` builds for NVIDIA CUDA (needs the CUDA toolkit). Vulkan needs the Vulkan SDK when building and a Vulkan driver when running. GPU builds start with the Mac's defaults (Large v3 Turbo, clean-up with the model, live text). The released packages stay CPU-only for now: a Vulkan build links the Vulkan loader, so it would not start on a computer without a Vulkan driver (virtual machines, some servers); shipping it needs a second package or runtime loading of the back end.
 
 ## Organisation policy
 

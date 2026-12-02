@@ -3,7 +3,7 @@
   "HistoryEnabled": true,
   "MaxHistoryRetentionDays": 30,
   "AllowModelDownload": false,
-  "AllowedModels": ["whisper-large-v3-turbo-q5", "silero-vad-v5"],
+  "AllowedModels": ["whisper-small-q5", "whisper-large-v3-turbo-q5", "silero-vad-v5"],
   "AllowLocalEndpoint": false,
   "CleanupLevel": "light",
   "Language": "auto",
