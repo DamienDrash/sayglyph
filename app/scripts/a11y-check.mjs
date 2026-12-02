@@ -16,7 +16,7 @@
 //
 // Exit code 0: no serious or critical violation; 1: violations; 2: the run broke.
 
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { readFile, mkdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -439,6 +439,7 @@ async function main() {
   } finally {
     await browser.close();
     await new Promise((r) => server.httpServer.close(r));
+    await rm(outDir, { recursive: true, force: true });
   }
   if (jsonOut) await writeFile(jsonOut, JSON.stringify({ tokens, results }, null, 2));
   const total = results.reduce((a, r) => {
