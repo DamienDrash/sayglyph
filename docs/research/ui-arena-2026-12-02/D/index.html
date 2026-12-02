@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="de" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sayglyph – Atem</title>
+<style>
+:root{
+  --font:-apple-system,"SF Pro Text",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --r-s:6px;--r-m:10px;--r-l:16px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:40px;--s7:56px;
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+}
+[data-theme=light]{
+  --paper:#F7F5F0;--side:#EFECE4;--ink:#1C1B19;--ink2:#5D594F;--ink3:#A39E93;
+  --hair:rgba(28,27,25,.09);--accent:#2E6B61;--accent-soft:rgba(46,107,97,.11);
+  --sel:rgba(46,107,97,.13);--track:rgba(28,27,25,.15);--track-on:#2E6B61;--knob:#fff;
+  --key-bg:#fff;--key-b:rgba(28,27,25,.15);--key-sh:rgba(28,27,25,.10);--on-accent:#fff;
+  --wall-a:#F3EFE6;--wall-b:#E4DED2;--menubar:rgba(247,245,240,.55);--error:#B0412F;
+  --tint-hf:#3F8C7E;--tint-cmd:#B7792F;
+}
+[data-theme=dark]{
+  --paper:#17171A;--side:#1E1E21;--ink:#ECE9E2;--ink2:#A5A197;--ink3:#5F5B55;
+  --hair:rgba(236,233,226,.08);--accent:#8FC9BC;--accent-soft:rgba(143,201,188,.11);
+  --sel:rgba(143,201,188,.14);--track:rgba(236,233,226,.17);--track-on:#3F8B7E;--knob:#F6F3EC;
+  --key-bg:rgba(236,233,226,.05);--key-b:rgba(236,233,226,.16);--key-sh:rgba(0,0,0,.35);--on-accent:#0F1F1B;
+  --wall-a:#26262B;--wall-b:#141416;--menubar:rgba(23,23,26,.45);--error:#F29C8C;
+  --tint-hf:#9ED8C9;--tint-cmd:#F3C48E;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13px/18px var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-s)}
+.vh{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- window ---------- */
+.win{position:relative;inline-size:1100px;block-size:720px;display:flex}
+.side{position:relative;flex:0 0 224px;margin:8px;margin-inline-end:0;border-radius:var(--r-l);background:var(--side);display:flex;flex-direction:column;padding:var(--s3) var(--s2) var(--s3)}
+.lights{display:flex;gap:8px;padding:2px 6px 0;block-size:20px;align-items:center}
+.lights i{inline-size:12px;block-size:12px;border-radius:50%;background:var(--ink3);opacity:.55}
+.brand{display:flex;align-items:center;gap:var(--s2);padding:var(--s4) 10px var(--s3)}
+.brand b{font-weight:600;font-size:14px}
+.nav{position:relative;list-style:none;margin:0;padding:0}
+.nav svg.liquid{position:absolute;inset:0;inline-size:100%;block-size:100%;pointer-events:none;overflow:visible}
+.nav-item{position:relative;display:flex;align-items:center;gap:10px;inline-size:100%;block-size:32px;padding:0 10px;border:0;background:none;border-radius:var(--r-m);text-align:start;cursor:default}
+.nav-item svg{inline-size:16px;block-size:16px;flex:none;color:var(--ink2)}
+.nav-item[aria-current=page] svg{color:var(--accent)}
+.nav-item[aria-current=page]{font-weight:500}
+.side-foot{margin-block-start:auto;padding:0 10px;display:grid;gap:var(--s2)}
+.status{display:flex;align-items:center;gap:var(--s2);color:var(--ink2)}
+.status strong{color:var(--ink);font-weight:500}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent);text-align:start;cursor:default;inline-size:max-content}
+.fine{font-size:11px;line-height:15px;color:var(--ink2)}
+
+.main{position:relative;flex:1;min-inline-size:0;padding:var(--s6) var(--s7) var(--s5);overflow:hidden}
+.page{transition:opacity .22s var(--ease-out),transform .32s var(--ease-out)}
+.page.enter{opacity:0;transform:translateY(6px)}
+h1{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.01em;margin:0}
+h2{font-size:15px;line-height:20px;font-weight:600;margin:0}
+.sub{color:var(--ink2);margin:var(--s1) 0 0}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4)}
+.ghost{border:1px solid var(--hair);background:none;border-radius:999px;padding:6px 14px;display:inline-flex;align-items:center;gap:6px;cursor:default}
+.ghost:hover{border-color:var(--key-b)}
+
+/* home */
+.home-grid{display:grid;grid-template-columns:280px 1fr;gap:var(--s6);margin-block-start:var(--s6);align-items:start}
+.today{inline-size:280px;padding-block:40px 0;display:grid;justify-items:center;text-align:center}
+.today .trend{inline-size:240px;block-size:32px;margin-block:28px 4px;overflow:visible}
+[dir=rtl] .today .trend{transform:scaleX(-1)}
+.today .num{position:relative;font-size:56px;line-height:60px;font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.today .lab{position:relative;color:var(--ink2);margin-block-start:2px}
+.today .cmp{position:relative;color:var(--accent);font-size:12px;margin-block-start:var(--s1)}
+.minor{color:var(--ink2);margin:var(--s5) 0 0;text-align:center;font-size:12px}
+.ways{list-style:none;margin:var(--s4) 0 0;padding:0}
+.ways li{display:grid;grid-template-columns:28px 1fr auto;gap:var(--s3);align-items:center;padding:14px 0;border-block-start:1px solid var(--hair)}
+.ways li:first-child{border-block-start:0}
+.ways b{font-weight:600;display:block}
+.ways p{margin:2px 0 0;color:var(--ink2)}
+.keys{display:flex;align-items:center;gap:5px;color:var(--ink2);font-size:11px;white-space:nowrap}
+kbd{font:500 11px/1 var(--mono);min-inline-size:24px;block-size:22px;padding:0 6px;display:inline-grid;place-items:center;border-radius:6px;background:var(--key-bg);border:1px solid var(--key-b);box-shadow:0 1px 0 var(--key-sh);color:var(--ink)}
+.tip{color:var(--ink2);margin:var(--s3) 0 0;padding-block-start:var(--s3);border-block-start:1px solid var(--hair)}
+
+/* settings */
+.sect{margin-block-start:var(--s6);max-inline-size:680px}
+.sect h2{margin-block-end:var(--s2)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:var(--s5);padding:12px 0;border-block-start:1px solid var(--hair)}
+.row:first-of-type{border-block-start:0}
+.row .t{min-inline-size:0}
+.row label,.row .lbl{font-weight:500;display:block}
+.row p{margin:2px 0 0;color:var(--ink2);max-inline-size:440px}
+.toggle{border:0;padding:0;background:none;inline-size:46px;block-size:28px;border-radius:999px;flex:none;cursor:default;display:block}
+.toggle svg{display:block;inline-size:100%;block-size:100%;overflow:visible}
+.seg{position:relative;display:inline-flex;padding:3px;border-radius:999px;background:var(--track);flex:none}
+.seg svg.liquid{position:absolute;inset:0;inline-size:100%;block-size:100%;pointer-events:none;overflow:visible}
+.seg button{position:relative;border:0;background:none;border-radius:999px;padding:4px 14px;cursor:default}
+.seg button[aria-checked=true]{font-weight:500}
+select{appearance:none;-webkit-appearance:none;border:1px solid var(--key-b);background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat;background-position:right 10px center;border-radius:8px;padding:5px 30px 5px 10px;min-inline-size:170px}
+[dir=rtl] select{background-position:left 10px center;padding:5px 10px 5px 30px}
+
+/* onboarding */
+.ob{inline-size:1100px;block-size:720px;display:grid;justify-items:center;padding:var(--s5) 0}
+.steps{display:flex;gap:var(--s5);list-style:none;margin:0;padding:0;color:var(--ink2);font-size:12px}
+.steps li{display:flex;align-items:center;gap:6px}
+.steps li[aria-current=step]{color:var(--ink);font-weight:500}
+.ob-col{inline-size:560px;margin-block-start:var(--s6)}
+.ob-col .lead{color:var(--ink2);margin:var(--s2) 0 var(--s5);font-size:14px;line-height:20px}
+.field label{display:block;font-weight:500;margin-block-end:6px}
+textarea{inline-size:100%;block-size:84px;resize:none;border:1px solid var(--key-b);background:transparent;border-radius:var(--r-m);padding:10px 12px;font-size:14px;line-height:20px}
+textarea::placeholder{color:var(--ink2)}
+.press{display:flex;align-items:center;gap:var(--s5);margin:var(--s5) 0}
+.press svg{inline-size:96px;block-size:96px;overflow:visible;flex:none}
+.bigkey{font:500 15px/1 var(--mono);inline-size:64px;block-size:52px;border-radius:12px;background:var(--key-bg);border:1px solid var(--key-b);box-shadow:0 2px 0 var(--key-sh);cursor:default;transition:transform .12s var(--ease-out)}
+.bigkey:active,.bigkey.down{transform:translateY(2px) scale(.97)}
+.press .hint b{display:block;font-weight:600;font-size:14px}
+.press .hint span{color:var(--ink2)}
+.result{border-block-start:1px solid var(--hair);padding-block-start:var(--s3)}
+.result h2{font-size:13px}
+.result dl{display:grid;grid-template-columns:max-content 1fr;gap:6px var(--s4);margin:var(--s2) 0 0}
+.result dt{color:var(--ink2)}
+.result dd{margin:0}
+.result dd.raw{color:var(--ink2);text-decoration:line-through;text-decoration-color:var(--ink3)}
+.ob-foot{display:flex;justify-content:space-between;margin-block-start:var(--s6)}
+.primary{border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);padding:8px 20px;font-weight:600;cursor:default}
+
+/* notch view */
+.desk{position:relative;inline-size:1100px;block-size:720px;background:radial-gradient(120% 90% at 30% 10%,var(--wall-a),var(--wall-b))}
+.menubar{position:absolute;inset-block-start:0;inset-inline:0;block-size:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:13px;background:var(--menubar)}
+.menubar .l{display:flex;gap:18px}.menubar .l b{font-weight:600}
+.menubar .r{display:flex;gap:14px;align-items:center;color:var(--ink)}
+.notch-host{position:absolute;inset-block-start:0;inset-inline-start:0}
+.notch-svg{display:block}
+.caption{position:absolute;inset-block-start:220px;inset-inline:0;display:grid;justify-items:center;gap:var(--s4);text-align:center}
+.caption .now{font-size:20px;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chips button{border:1px solid var(--hair);background:none;border-radius:999px;padding:4px 12px;cursor:default}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.auto{display:flex;gap:var(--s2);align-items:center;color:var(--ink2)}
+
+/* tiles (notch-states, strips) */
+.tiles{display:grid;gap:18px;padding:20px;background:var(--paper)}
+.tile{display:grid;gap:6px;justify-items:center}
+.tile .bar{position:relative;background:linear-gradient(var(--wall-a),var(--wall-b));border-radius:10px;overflow:hidden}
+.tile .cap{font-size:12px;color:var(--ink2)}
+.tile .cap b{color:var(--ink);font-weight:600}
+.toggle.big{inline-size:138px;block-size:84px}
+
+/* reduced motion: cross-fades only */
+@keyframes fadein{from{opacity:.15}to{opacity:1}}
+.rmfade{animation:fadein .26s ease-out}
+@media (prefers-reduced-motion:reduce){.page{transition:opacity .2s linear}.page.enter{transform:none}.bigkey{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ============ params ============ */
+const P=new URLSearchParams(location.search);
+const VIEW=P.get('view')||'home';
+const THEME=P.get('theme')==='light'?'light':'dark';
+const RTL=P.get('dir')==='rtl';
+const FROZEN=P.has('t');const T=Math.max(0,+P.get('t')||0);const STATE=P.get('state');
+const STATIC=FROZEN||VIEW==='notch-states'||VIEW==='strip'||(VIEW==='notch'&&!!STATE);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches||P.get('motion')==='reduce';
+const H=document.documentElement;H.dataset.theme=THEME;if(RTL){H.dir='rtl';H.lang='ar'}
+const css=n=>getComputedStyle(H).getPropertyValue(n).trim();
+
+/* ============ strings ============ */
+const DE={app:'Sayglyph',navLabel:'Hauptnavigation',home:'Start',history:'Verlauf',dictionary:'Wörterbuch',snippets:'Textbausteine',styles:'Stile',models:'Modelle',settings:'Einstellungen',help:'Hilfe',
+title:'Deine Stimme, auf diesem Mac',sub:'39 Diktate · 12 Tage in Folge',handsFree:'Freihändig diktieren',wordsToday:'Wörter heute',cmp:'157 % deines Schnitts',minor:'5.789 diese Woche · 148 Wörter pro Minute',
+howTitle:'So diktierst du',howLabel:'Überall, wo du schreibst',w1:'Diktieren',w1t:'Halten, sprechen, loslassen – der Text erscheint an deinem Cursor.',hold:'halten',
+w2:'Freihändig',w2t:'Zweimal tippen, ohne Halten weiter diktieren; nochmal tippen zum Beenden.',w3:'Befehlsmodus',w3t:'Text markieren, dann sagen, wie er sich ändern soll.',
+tip:'Sag „neuer Absatz“ oder korrigiere dich mitten im Satz („um drei, nein, um vier“) – die Glättung erledigt den Rest.',
+ready:'Bereit',readyHint:'fn halten',trend:'Letzte 14 Tage',trendAria:'Wörter pro Tag in den letzten 14 Tagen; heute ist der höchste Wert',paste:'Letztes Diktat einfügen',local:'Alles bleibt auf diesem Mac. Kein Konto, keine Cloud.',empty:'Hier ist es noch ruhig.'};
+const AR={app:'Sayglyph',navLabel:'التنقل الرئيسي',home:'البداية',history:'السجل',dictionary:'القاموس',snippets:'المقتطفات',styles:'الأنماط',models:'النماذج',settings:'الإعدادات',help:'المساعدة',
+title:'صوتك، على هذا الماك',sub:'٣٩ إملاء · ١٢ يومًا متتاليًا',handsFree:'إملاء بدون يدين',wordsToday:'كلمة اليوم',cmp:'١٥٧٪ من معدلك',minor:'٥٬٧٨٩ هذا الأسبوع · ١٤٨ كلمة في الدقيقة',
+howTitle:'كيف تُملي',howLabel:'في كل مكان تكتب فيه',w1:'إملاء',w1t:'اضغط مع الاستمرار، تكلّم، ثم اترك – يظهر النص عند المؤشر.',hold:'اضغط',
+w2:'بدون يدين',w2t:'انقر مرتين لتستمر دون ضغط؛ انقر مرة أخرى للإنهاء.',w3:'وضع الأوامر',w3t:'حدّد نصًا، ثم قل كيف يجب أن يتغير.',
+tip:'قل «فقرة جديدة» أو صحّح نفسك في منتصف الجملة – والتنقيح يتولى الباقي.',
+ready:'جاهز',trend:'آخر ١٤ يومًا',trendAria:'الكلمات يوميًا في آخر ١٤ يومًا',readyHint:'اضغط fn للإملاء',paste:'إدراج آخر إملاء',local:'كل شيء يبقى على هذا الماك. لا حساب ولا سحابة.',empty:'لا شيء هنا بعد.'};
+const S=RTL?AR:DE;
+const NAV=['home','history','dictionary','snippets','styles','models','settings','help'];
+const ICON={
+home:'<path d="M2.8 7.6 8 3.2l5.2 4.4V13H2.8z"/>',
+history:'<circle cx="8" cy="8" r="5.4"/><path d="M8 5v3.2l2.1 1.4"/>',
+dictionary:'<path d="M3.5 3h6.6a1.9 1.9 0 0 1 1.9 1.9V13H5.4a1.9 1.9 0 0 1-1.9-1.9z"/><path d="M3.5 11.1a1.9 1.9 0 0 1 1.9-1.9H12"/>',
+snippets:'<rect x="2.8" y="2.8" width="4.2" height="4.2" rx="1.2"/><rect x="9" y="2.8" width="4.2" height="4.2" rx="2.1"/><rect x="2.8" y="9" width="4.2" height="4.2" rx="2.1"/><rect x="9" y="9" width="4.2" height="4.2" rx="1.2"/>',
+styles:'<path d="M8 2.4c.5 2.8 2.3 4.6 5.6 5.6-3.3 1-5.1 2.8-5.6 5.6-.5-2.8-2.3-4.6-5.6-5.6 3.3-1 5.1-2.8 5.6-5.6z"/>',
+models:'<rect x="4.4" y="4.4" width="7.2" height="7.2" rx="2"/><path d="M6.5 2.4v2M9.5 2.4v2M6.5 11.6v2M9.5 11.6v2M2.4 6.5h2M2.4 9.5h2M11.6 6.5h2M11.6 9.5h2"/>',
+settings:'<path d="M2.6 5h6M12.2 5h1.2M2.6 11h1.2M7.4 11h6"/><circle cx="10.4" cy="5" r="1.7"/><circle cx="5.6" cy="11" r="1.7"/>',
+help:'<circle cx="8" cy="8" r="5.4"/><path d="M6.4 6.4a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1"/><circle cx="8" cy="11.1" r=".3"/>'};
+const icon=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+
+/* ============ physics ============ */
+class Spring{constructor(x,k,c,eps=1e-3){this.x=x;this.v=0;this.t=x;this.k=k;this.c=c;this.eps=eps}
+  step(h){const a=this.k*(this.t-this.x)-this.c*this.v;this.v+=a*h;this.x+=this.v*h}
+  get done(){return Math.abs(this.t-this.x)<this.eps&&Math.abs(this.v)<this.eps*8}
+  snap(){this.x=this.t;this.v=0}}
+/* fixed 240 Hz sub-steps: the same code path drives live frames and frozen screenshots */
+function advance(m,dt){const n=Math.max(1,Math.ceil(dt*240)),h=dt/n;for(let i=0;i<n;i++)m.step(h)}
+/* one rAF loop that only exists while something moves */
+const Loop={set:new Set(),raf:0,last:0,
+  add(m){if(STATIC)return;this.set.add(m);if(!this.raf){this.last=performance.now();this.raf=requestAnimationFrame(frame)}}};
+function frame(now){const dt=Math.min(.05,(now-Loop.last)/1000);Loop.last=now;
+  for(const m of [...Loop.set])if(!m.tick(dt))Loop.set.delete(m);
+  Loop.raf=Loop.set.size?requestAnimationFrame(frame):0}
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const r2=v=>Math.round(v*100)/100;
+function smoothClosed(p){const n=p.length;let d=`M${r2(p[0][0])} ${r2(p[0][1])}`;
+  for(let i=0;i<n;i++){const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n],e=p[(i+2)%n];
+    d+=`C${r2(b[0]+(c[0]-a[0])/6)} ${r2(b[1]+(c[1]-a[1])/6)} ${r2(c[0]-(e[0]-b[0])/6)} ${r2(c[1]-(e[1]-b[1])/6)} ${r2(c[0])} ${r2(c[1])}`}
+  return d+'Z'}
+function hex(c){c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))}
+function mix(a,b,t){const A=hex(a),B=hex(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+
+/* ============ the voice: one shape, many moods ============ */
+const N=40;
+const CHECK=(()=>{const A=[-6.4,.6],B=[-2.1,4.8],C=[6.6,-5],h=2.1;
+  const nrm=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return[-dy/l,dx/l]};
+  const n1=nrm(A,B),n2=nrm(B,C);let m=[n1[0]+n2[0],n1[1]+n2[1]];const ml=Math.hypot(...m);m=[m[0]/ml,m[1]/ml];
+  const md=h/(m[0]*n1[0]+m[1]*n1[1]);const P=[];const pt=(p,n,s)=>P.push([p[0]+n[0]*h*s,p[1]+n[1]*h*s]);
+  pt(A,n1,1);P.push([B[0]+m[0]*md,B[1]+m[1]*md]);pt(C,n2,1);
+  const fC=[n2[1],-n2[0]];for(let k=1;k<6;k++){const a=Math.PI*k/6;P.push([C[0]+(n2[0]*Math.cos(a)+fC[0]*Math.sin(a))*h,C[1]+(n2[1]*Math.cos(a)+fC[1]*Math.sin(a))*h])}
+  pt(C,n2,-1);P.push([B[0]-m[0]*md,B[1]-m[1]*md]);pt(A,n1,-1);
+  const bA=[-n1[1],n1[0]];for(let k=1;k<6;k++){const a=Math.PI*k/6;P.push([A[0]+(-n1[0]*Math.cos(a)+bA[0]*Math.sin(a))*h,A[1]+(-n1[1]*Math.cos(a)+bA[1]*Math.sin(a))*h])}
+  const L=[0];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];L.push(L[i]+Math.hypot(b[0]-a[0],b[1]-a[1]))}
+  const tot=L[P.length];let out=[];
+  for(let i=0;i<N;i++){const s=tot*i/N;let j=0;while(L[j+1]<s)j++;const a=P[j],b=P[(j+1)%P.length],u=(s-L[j])/(L[j+1]-L[j]);out.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])}
+  let ar=0;for(let i=0;i<N;i++){const a=out[i],b=out[(i+1)%N];ar+=a[0]*b[1]-b[0]*a[1]}if(ar<0)out.reverse();
+  let best=0,bd=1e9;for(let s=0;s<N;s++){let d=0;for(let i=0;i<N;i++){const th=2*Math.PI*i/N,c=out[(i+s)%N];d+=(Math.cos(th)*7-c[0])**2+(Math.sin(th)*7-c[1])**2}if(d<bd){bd=d;best=s}}
+  return out.map((_,i)=>out[(i+best)%N])})();
+/* simulated voice level, deterministic in t (seconds) */
+function lvl(t){const env=clamp(Math.sin(t*2.1)*.55+.5),syl=.5+.5*Math.sin(t*13.7+Math.sin(t*3.1)*2),n=.5+.5*Math.sin(t*31.3+1.7)*Math.sin(t*7.9);return clamp(env*(.3+.5*syl+.2*n)+.04)}
+const LISTEN={hold:1,handsfree:1,command:1};
+class Voice{
+  constructor(pal,scale=1){this.pal=pal;this.sc=scale;this.mode='idle';this.tm=0;this.clock=0;this.prev=pal.idle;this.tint=pal.idle;this.live=false;this.lt=0;this.lm='hold';
+    this.r=new Spring(4,320,24,.02);this.wob=new Spring(0,90,17,.003);this.sq=new Spring(0,190,21,.005);this.fl=new Spring(0,240,19,.005);this.mc=new Spring(0,170,17,.005);this.ring=new Spring(0,160,20,.005)}
+  set(m){if(!(m in this.pal))m='idle';if(LISTEN[this.mode]){this.lt=this.tm;this.lm=this.mode}
+    this.prev=this.color();this.mode=m;this.tm=0;this.tint=this.pal[m];
+    this.sq.t=m==='command'?1:0;this.fl.t=m==='error'?1:0;this.mc.t=m==='done'?1:0;this.ring.t=m==='handsfree'?1:0;
+    if(RM){[this.sq,this.fl,this.mc,this.ring].forEach(s=>s.snap())}}
+  color(){return mix(this.prev,this.tint,clamp(this.tm/.25))}
+  level(t,m){return this.live?this.lv:lvl(t+(LOFF[m||this.mode]||0))}
+  targets(){const m=this.mode;let r=4,w=0;
+    /* level range: 0.8x – 1.4x of a 9 px base */
+    if(LISTEN[m]){const L=this.level(this.tm);r=m==='command'?6.6+4.6*L:7.2+5.4*L;w=.02+.1*L}
+    else if(m==='processing'){r=6;w=.06}else if(m==='done'){r=8}else if(m==='error'){r=10}
+    this.r.t=r;this.wob.t=RM?0:w}
+  step(h){this.tm+=h;this.clock+=h;this.targets();for(const s of [this.r,this.wob,this.sq,this.fl,this.mc,this.ring])s.step(h)}
+  get settled(){return [this.r,this.wob,this.sq,this.fl,this.mc,this.ring].every(s=>s.done)}
+  shape(cx,cy){const k=this.sc,r=this.r.x,w=this.wob.x,sq=this.sq.x,fl=this.fl.x,mc=clamp(this.mc.x,0,1.15);
+    const ph=this.clock*(this.mode==='processing'?1.1:2.4);
+    let dx=0;if(this.mode==='error'&&!RM)dx=3.4*Math.sin(this.tm*38)*Math.exp(-this.tm*4.5);
+    const pts=[];
+    for(let i=0;i<N;i++){const th=2*Math.PI*i/N,c=Math.cos(th),s=Math.sin(th);let rr=r;
+      if(sq>0){const p=3.4,q=r*1.02/Math.pow(Math.abs(c)**p+Math.abs(s)**p,1/p);rr=rr*(1-sq)+q*sq}
+      rr*=1+w*(1-Math.min(1,mc))*(.55*Math.sin(3*th+ph)+.3*Math.sin(5*th-ph*1.3+1)+.15*Math.sin(2*th+ph*.7+2));
+      let x=c*rr*(1+fl*.6),y=s*rr*(1-fl*.7);
+      x=x+(CHECK[i][0]*1.1-x)*mc;y=y+(CHECK[i][1]*1.1-y)*mc;
+      pts.push([cx+(x+dx)*k,cy+y*k])}
+    const out={d:smoothClosed(pts),fill:this.color(),ripples:[],ring:null};
+    if(this.ring.x>.01){const rp=[],rr=r+4;for(let i=0;i<N;i++){const th=2*Math.PI*i/N;const q=rr*(1+.9*w*Math.sin(3*th-ph*.8));rp.push([cx+Math.cos(th)*q*k,cy+Math.sin(th)*q*k])}
+      out.ring={d:smoothClosed(rp),op:clamp(this.ring.x)*.85}}
+    if(this.mode==='processing'){const fade=clamp((this.tm-.25)/.3);
+      for(let j=0;j<3;j++){const p=RM?.45+j*.18:((this.tm/1.7)+j/3)%1,rr=6.5+11*p,rp=[];
+        for(let i=0;i<N;i++){const th=2*Math.PI*i/N,q=rr*(1+.05*Math.sin(3*th+ph+j*2));rp.push([cx+Math.cos(th)*q*k,cy+Math.sin(th)*q*k])}
+        out.ripples.push({d:smoothClosed(rp),op:(1-p)*.6*fade})}}
+    return out}
+  /* signature "Atem": while listening the voice exhales its level as a ribbon; on processing it inhales it back */
+  ribbon(x0,x1,cy){const RS=26,RDT=.06,dx=(x1-x0)/(RS-1),top=[],bot=[];let shift=0,base=this.tm,m=this.mode;
+    if(LISTEN[m]){}else if(m==='processing'&&!RM){shift=this.tm/.38*RS;base=this.lt;m=this.lm;if(shift>=RS-1)return ''}else return '';
+    for(let i=0;i<RS;i++){const t=base-i*RDT;if(t<0)break;const x=x0+(i-shift)*dx;if(x<x0-1)continue;
+      const L=this.level(t,m),taper=1-(i/RS)**2,th=.7+9*L*taper;top.push([x,cy-th]);bot.push([x,cy+th])}
+    if(top.length<3)return '';return smoothClosed(top.concat(bot.reverse()))}
+}
+const LOFF={hold:0,handsfree:3,command:7};
+
+/* ============ the notch pill ============ */
+const NW=184,NH=32;
+/* listening grows a second row below the notch; processing/done are compact; error is wide and low */
+const GEOM={idle:[NW,NH],hold:[268,74],handsfree:[268,74],command:[268,74],processing:[232,56],done:[232,56],error:[272,56]};
+const VALID=new Set(Object.keys(GEOM));const safeState=s=>VALID.has(s)?s:'idle';
+const LABEL={idle:'',hold:'Hört zu',handsfree:'Freihändig',command:'Befehl',processing:'Schreibt',done:'Eingefügt',error:'Kein Mikrofon'};
+const NOTCH_PAL={idle:'#F4F1EA',hold:'#F4F1EA',handsfree:'#9ED8C9',command:'#F3C48E',processing:'#AEB4C0',done:'#9ED8C9',error:'#F49D8D'};
+const RIM_OP={idle:0,hold:.35,handsfree:.9,command:.9,processing:.5,done:.9,error:.95};
+const LW=(()=>{const c=document.createElement('canvas').getContext('2d');c.font="600 12.5px -apple-system,'SF Pro Text',system-ui,sans-serif";const o={};for(const k in LABEL)o[k]=c.measureText(LABEL[k]).width;return o})();
+function pillPath(cx,W,Hh,R0){const e=8,x0=cx-W/2,x1=cx+W/2,R=R0||Math.min(Hh/2,16);
+  return `M${r2(x0-e)} 0Q${r2(x0)} 0 ${r2(x0)} ${e}L${r2(x0)} ${r2(Hh-R)}A${R} ${R} 0 0 0 ${r2(x0+R)} ${r2(Hh)}L${r2(x1-R)} ${r2(Hh)}A${R} ${R} 0 0 0 ${r2(x1)} ${r2(Hh-R)}L${r2(x1)} ${e}Q${r2(x1)} 0 ${r2(x1+e)} 0Z`}
+function rimPath(cx,W,Hh){const e=10,x0=cx-W/2+.75,x1=cx+W/2-.75,y=Hh-.75,R=Math.min(Hh/2,16)-.75;
+  return `M${r2(x0)} ${e}L${r2(x0)} ${r2(y-R)}A${R} ${R} 0 0 0 ${r2(x0+R)} ${r2(y)}L${r2(x1-R)} ${r2(y)}A${R} ${R} 0 0 0 ${r2(x1)} ${r2(y-R)}L${r2(x1)} ${e}`}
+const FONT="font-family:-apple-system,'SF Pro Text',system-ui,sans-serif";
+let NID=0;
+class Notch{
+  constructor(host,width=1100,height=90){this.id=++NID;this.cx=width/2;const cx=this.cx;
+    host.innerHTML=`<svg class="notch-svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true">
+      <defs><clipPath id="nc${this.id}"><path class="clip"/></clipPath></defs>
+      <path d="${pillPath(cx,NW,NH,10)}" fill="#000"/><path class="pill" fill="#000"/><path class="rim" fill="none" stroke-width="1.5"/>
+      <g clip-path="url(#nc${this.id})"><g class="content">
+        <path class="rib"/><g class="rip" fill="none" stroke-width="1.2"></g>
+        <path class="ring" fill="none" stroke-width="1.4"/><path class="blob"/>
+        <text class="l0" font-size="12.5" font-weight="600" text-anchor="end" style="${FONT}"></text>
+        <text class="l1" font-size="12.5" font-weight="600" text-anchor="end" style="${FONT}"></text>
+        <text class="tmr" font-size="11" fill="#F4F1EA" text-anchor="end" style="font-family:ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums"></text>
+      </g></g></svg>`;
+    const q=s=>host.querySelector(s);this.el={clip:q('.clip'),pill:q('.pill'),rim:q('.rim'),content:q('.content'),rib:q('.rib'),rip:q('.rip'),ring:q('.ring'),blob:q('.blob'),l0:q('.l0'),l1:q('.l1'),tmr:q('.tmr')};
+    this.W=new Spring(NW,230,23,.1);this.Hs=new Spring(NH,380,34,.1);this.v=new Voice(NOTCH_PAL,1);this.mode='idle';this.prevMode='idle';this.tm=0;this.lab=0;this.opened=false;this.wt=NW;this.ht=NH;this.wd=0;this.hd=0}
+  set(m){m=safeState(m);this.prevMode=this.mode;this.mode=m;this.tm=0;this.lab=0;this.opened=false;[this.wt,this.ht]=GEOM[m];
+    /* staging: opening drops the chin first, then the shoulders follow; closing does the reverse */
+    this.wd=this.prevMode==='idle'?.08:0;this.hd=m==='idle'?.07:0;
+    if(!this.wd)this.W.t=this.wt;if(!this.hd)this.Hs.t=this.ht;this.v.set(m);
+    if(RM){this.W.t=this.wt;this.Hs.t=this.ht;this.W.snap();this.Hs.snap();this.opened=true;this.lab=1;this.el.content.classList.remove('rmfade');void this.el.content.offsetWidth;this.el.content.classList.add('rmfade')}
+    Loop.add(this)}
+  rest(m){this.set(m);this.W.t=this.wt;this.Hs.t=this.ht;this.W.snap();this.Hs.snap();this.v.targets();for(const s of [this.v.r,this.v.wob,this.v.sq,this.v.fl,this.v.mc,this.v.ring])s.snap();this.tm=5;this.v.tm=5;this.opened=true;this.lab=1}
+  step(h){this.tm+=h;if(this.tm>=this.wd)this.W.t=this.wt;if(this.tm>=this.hd)this.Hs.t=this.ht;this.W.step(h);this.Hs.step(h);this.v.step(h);
+    if(this.mode!=='idle'&&!this.opened){const ow=this.wt===NW?1:(this.W.x-NW)/(this.wt-NW),oh=(this.Hs.x-NH)/(this.ht-NH);if(Math.min(ow,oh)>=.9&&this.tm>=(this.prevMode==='idle'?0:.12))this.opened=true}
+    if(this.opened)this.lab+=h}
+  tick(dt){advance(this,dt);this.render();return !(this.mode==='idle'&&this.W.done&&this.Hs.done&&this.v.settled)}
+  render(){const W=this.W.x,Hh=this.Hs.x,cx=this.cx,x0=cx-W/2,x1=cx+W/2,e=this.el,m=this.mode;
+    const d=pillPath(cx,W,Hh);e.pill.setAttribute('d',d);e.clip.setAttribute('d',d);
+    const co=clamp((W-NW-16)/40)*clamp((Hh-NH-6)/14);e.content.setAttribute('opacity',r2(co));
+    const col=this.v.color(),cy=NH+(Hh-NH)/2,bx=x0+26;
+    e.rim.setAttribute('d',rimPath(cx,W,Hh));e.rim.setAttribute('stroke',col);
+    e.rim.setAttribute('opacity',r2(co*(RIM_OP[m]*clamp(this.tm/.3)+RIM_OP[this.prevMode]*(1-clamp(this.tm/.3)))));
+    const g=this.v.shape(bx,cy);e.blob.setAttribute('d',g.d);e.blob.setAttribute('fill',g.fill);
+    if(g.ring){e.ring.setAttribute('d',g.ring.d);e.ring.setAttribute('stroke',g.fill);e.ring.setAttribute('opacity',r2(g.ring.op))}else e.ring.setAttribute('d','');
+    e.rip.setAttribute('stroke',col);e.rip.innerHTML=g.ripples.map(r=>`<path d="${r.d}" opacity="${r2(r.op)}"/>`).join('');
+    const lm=LISTEN[m]?m:this.v.lm,rx1=x1-14-(LW[lm]||40)-14;
+    e.rib.setAttribute('d',this.v.ribbon(bx+2,rx1,cy));e.rib.setAttribute('fill',col);e.rib.setAttribute('opacity',.85);
+    /* label only once the pill is (almost) open */
+    const k=clamp(this.lab/.2),lx=r2(x1-14),ly=r2(cy+4.5);
+    e.l0.textContent=this.prevMode===m?'':LABEL[this.prevMode];e.l0.setAttribute('x',lx);e.l0.setAttribute('y',ly);e.l0.setAttribute('opacity',r2(RM?0:1-clamp(this.tm/.12)));e.l0.setAttribute('fill',NOTCH_PAL[this.prevMode]);
+    e.l1.textContent=LABEL[m];e.l1.setAttribute('x',lx);e.l1.setAttribute('y',ly);e.l1.setAttribute('opacity',r2(k));e.l1.setAttribute('fill',NOTCH_PAL[m]);
+    e.tmr.textContent=LISTEN[m]?`0:${String(Math.floor(this.tm)).padStart(2,'0')}`:'';e.tmr.setAttribute('x',r2(x1-12));e.tmr.setAttribute('y',20);e.tmr.setAttribute('opacity',r2(k*.72))}
+}
+const FROM={hold:'idle',handsfree:'idle',command:'idle',error:'hold',processing:'hold',done:'processing',idle:'done'};
+function frozenNotch(host,state,t,width,height){state=safeState(state);const n=new Notch(host,width,height);if(state!=='idle'||t>0){n.rest(FROM[state]);n.set(state);advance(n,t/1000)}n.render();return n}
+
+/* ============ toggle: squishy knob with an in-breath ============ */
+const TW=46,TH=28,TP=3,TR=TH/2-TP;
+class Toggle{
+  constructor(btn,on){this.btn=btn;this.on=on;btn.setAttribute('role','switch');btn.setAttribute('aria-checked',on);
+    btn.innerHTML=`<svg viewBox="0 0 ${TW} ${TH}" aria-hidden="true"><rect width="${TW}" height="${TH}" rx="${TH/2}" fill="var(--track)"/><rect class="on" width="${TW}" height="${TH}" rx="${TH/2}" fill="var(--track-on)"/><path class="sh" fill="#000" opacity=".16" transform="translate(0 1)"/><path class="kn" fill="var(--knob)"/></svg>`;
+    this.el={on:btn.querySelector('.on'),kn:btn.querySelector('.kn'),sh:btn.querySelector('.sh')};
+    /* rest thresholds: 0.004 of travel (~0.1 px) so the loop stops when the eye stops seeing motion */
+    this.x=new Spring(on?1:0,290,30,.006);this.s=new Spring(0,520,22,.02);this.inh=new Spring(0,1000,56,.02);this.pend=null;this.ta=0;this.dir=on?1:-1;this.press=0;this.clock=0;
+    btn.addEventListener('click',()=>this.set(!this.on));
+    btn.addEventListener('pointerdown',()=>{if(RM)return;this.press=1;Loop.add(this)});
+    for(const ev of ['pointerup','pointerleave'])btn.addEventListener(ev,()=>{if(!this.press)return;this.press=0;Loop.add(this)});
+    this.render()}
+  set(on){this.on=on;this.btn.setAttribute('aria-checked',on);this.dir=on?1:-1;
+    if(RM){this.x.t=on?1:0;this.x.snap();this.s.snap();this.render();this.btn.classList.remove('rmfade');void this.btn.offsetWidth;this.btn.classList.add('rmfade');return}
+    this.pend=on?1:0;this.ta=0;this.inh.t=1;Loop.add(this)}
+  step(h){this.ta+=h;if(this.pend!==null&&this.ta>=.07){this.x.t=this.pend;this.pend=null;this.inh.t=0}
+    this.x.step(h);this.inh.step(h);this.s.t=Math.min(.6,Math.abs(this.x.v)*.11)-this.press*.16;this.s.step(h);this.clock+=h}
+  tick(dt){advance(this,dt);this.render();return !(this.pend===null&&this.x.done&&this.s.done&&this.inh.done)}
+  render(){const x=this.x.x,s=this.s.x,d=this.dir,sp=Math.abs(this.x.v),ih=this.inh.x;
+    let cx=TP+TR+clamp(x,-.08,1.08)*(TW-2*TP-2*TR)-d*2.4*ih;const cy=TH/2;
+    const sq=Math.max(s,-.22),sxL=s>=0?1+.28*s:1+.55*sq,sxT=s>=0?1+1.15*s:1+.55*sq,sy=s>=0?1/(1+.5*s):1-.4*sq;
+    if(s<0)cx+=d*TR*(-.55*sq);
+    const wob=.07*Math.min(1,sp/4),pts=[],k=1-.13*ih;
+    for(let i=0;i<32;i++){const th=2*Math.PI*i/32,c=Math.cos(th),sn=Math.sin(th);const lead=c*d>0;
+      const rr=TR*k*(1+wob*Math.sin(3*th+this.clock*9));pts.push([cx+c*rr*(lead?sxL:sxT),cy+sn*rr*sy])}
+    const p=smoothClosed(pts);this.el.kn.setAttribute('d',p);this.el.sh.setAttribute('d',p);this.el.on.setAttribute('opacity',r2(clamp(x)))}
+}
+
+/* ============ liquid selection (sidebar + segmented): gather, then stretch ============ */
+class Liquid{
+  constructor(box,axis){this.box=box;this.axis=axis;
+    box.insertAdjacentHTML('afterbegin','<svg class="liquid" aria-hidden="true"><path fill="var(--sel)"/></svg>');
+    this.svg=box.querySelector('svg.liquid');this.path=this.svg.firstChild;this.a=null;this.b=null;this.pend=null;this.ta=0}
+  measure(el){const B=this.box.getBoundingClientRect(),R=el.getBoundingClientRect();
+    return this.axis==='y'?[R.top-B.top,R.bottom-B.top,B.width,R.height]:[R.left-B.left,R.right-B.left,B.height,R.width]}
+  moveTo(el,instant){const [a,b,cross,len]=this.measure(el);this.cross=cross;this.len0=len;
+    if(!this.a||instant){this.a=new Spring(a,500,40,.1);this.b=new Spring(b,500,40,.1);this.render();return}
+    if(RM){this.a.t=a;this.b.t=b;this.a.snap();this.b.snap();this.render();this.svg.classList.remove('rmfade');void this.svg.offsetWidth;this.svg.classList.add('rmfade');return}
+    /* in-breath: the shape gathers 3 px for 60 ms before it flows */
+    const base=this.pend?this.pend:[this.a.t,this.b.t];
+    if(!this.pend){this.a.k=this.b.k=700;this.a.c=this.b.c=50;this.a.t=base[0]+3;this.b.t=base[1]-3;this.ta=0}
+    this.pend=[a,b];Loop.add(this)}
+  release(){const [a,b]=this.pend;this.pend=null;const fwd=a>this.a.x;const lead=fwd?this.b:this.a,trail=fwd?this.a:this.b;
+    lead.k=560;lead.c=40;trail.k=170;trail.c=24;this.a.t=a;this.b.t=b}
+  step(h){this.ta+=h;if(this.pend&&this.ta>=.06)this.release();this.a.step(h);this.b.step(h)}
+  tick(dt){advance(this,dt);this.render();return !(!this.pend&&this.a.done&&this.b.done)}
+  render(){const a=this.a.x,b=this.b.x,len=b-a,w=this.cross,r=Math.min(this.axis==='y'?10:w/2,len/2),
+      st=Math.max(0,len-this.len0),pin=Math.min(w*(this.axis==='y'?.24:.3),st*.14),m=(len-2*r)*.36;
+    let d;
+    if(this.axis==='y'){d=`M${r} ${a}L${w-r} ${a}Q${w} ${a} ${w} ${a+r}C${w-pin*1.4} ${a+r+m} ${w-pin*1.4} ${b-r-m} ${w} ${b-r}Q${w} ${b} ${w-r} ${b}L${r} ${b}Q0 ${b} 0 ${b-r}C${pin*1.4} ${b-r-m} ${pin*1.4} ${a+r+m} 0 ${a+r}Q0 ${a} ${r} ${a}Z`}
+    else{d=`M${a} ${r}Q${a} 0 ${a+r} 0C${a+r+m} ${pin*1.4} ${b-r-m} ${pin*1.4} ${b-r} 0Q${b} 0 ${b} ${r}Q${b} ${w} ${b-r} ${w}C${b-r-m} ${w-pin*1.4} ${a+r+m} ${w-pin*1.4} ${a+r} ${w}Q${a} ${w} ${a} ${r}Z`}
+    this.path.setAttribute('d',d.replace(/-?\d+\.\d+/g,v=>r2(+v)))}
+}
+
+/* ============ static organic shapes ============ */
+function staticBlob(cx,cy,r,seed,amp=.06,n=N){const p=[];for(let i=0;i<n;i++){const th=2*Math.PI*i/n;const q=r*(1+amp*(Math.sin(2*th+seed)+.6*Math.sin(3*th+seed*1.7)+.3*Math.sin(5*th-seed)));p.push([cx+Math.cos(th)*q,cy+Math.sin(th)*q*.9])}return smoothClosed(p)}
+function modeGlyph(m){const v=new Voice({idle:'#000',hold:'currentColor',handsfree:'currentColor',command:'currentColor'});v.rest=true;
+  v.set(m);v.r.t=m==='handsfree'?6:7;for(const s of [v.r,v.sq,v.ring])s.snap();v.r.x=m==='handsfree'?6:7;v.wob.x=0;v.clock=1;const g=v.shape(14,14);
+  const col=m==='hold'?'var(--ink)':m==='handsfree'?'var(--tint-hf)':'var(--tint-cmd)';
+  return `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true" style="color:${col}"><path d="${g.d}" fill="currentColor"/>${g.ring?`<path d="${g.ring.d}" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".8"/>`:''}</svg>`}
+
+/* ============ views ============ */
+const app=document.getElementById('app');
+function sidebar(cur){return `<aside class="side">
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="brand"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${staticBlob(9,9.5,7,1.3,.07)}" fill="var(--accent)"/></svg><b>${S.app}</b></div>
+  <nav aria-label="${S.navLabel}"><ul class="nav" id="nav">${NAV.map(k=>`<li><button class="nav-item" data-k="${k}" ${k===cur?'aria-current="page"':''}>${icon(k)}<span>${S[k]}</span></button></li>`).join('')}</ul></nav>
+  <div class="side-foot">
+    <div class="status"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${staticBlob(7,7.3,4.6,2.2,.06)}" fill="var(--accent)"/></svg><span><strong>${S.ready}</strong> · ${S.readyHint}</span></div>
+    <button class="linkbtn">${S.paste}</button>
+    <p class="fine" style="margin:0">${S.local}</p>
+  </div></aside>`}
+const DAYS=[620,810,540,0,920,760,880,700,1010,640,0,830,795,1248];
+function trendPath(){const mx=Math.max(...DAYS),n=DAYS.length,top=[],bot=[];DAYS.forEach((v,i)=>{const x=4+i*232/(n-1),th=.8+11*v/mx;top.push([x,16-th]);bot.push([x,16+th])});return smoothClosed(top.concat(bot.reverse()))}
+function homePage(){return `<div class="head"><div><h1>${S.title}</h1><p class="sub">${S.sub}</p></div>
+  <button class="ghost"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="${staticBlob(6,6.2,4.3,.4,.05)}" fill="var(--accent)"/></svg>${S.handsFree}</button></div>
+  <div class="home-grid">
+    <div><div class="today" id="today">
+      <div class="num">${RTL?'١٬٢٤٨':'1.248'}</div><div class="lab">${S.wordsToday}</div><div class="cmp">${S.cmp}</div>
+      <svg class="trend" viewBox="0 0 240 32" role="img" aria-label="${S.trendAria}"><path d="${trendPath()}" fill="var(--accent)" opacity=".45"/><circle cx="236" cy="16" r="3.2" fill="var(--accent)"/></svg>
+      <div class="fine">${S.trend}</div></div>
+      <p class="minor">${S.minor}</p></div>
+    <section aria-labelledby="howT"><h2 id="howT">${S.howTitle}</h2><p class="sub">${S.howLabel}</p>
+      <ul class="ways">
+        <li>${modeGlyph('hold')}<div><b>${S.w1}</b><p>${S.w1t}</p></div><span class="keys"><kbd>fn</kbd>${S.hold}</span></li>
+        <li>${modeGlyph('handsfree')}<div><b>${S.w2}</b><p>${S.w2t}</p></div><span class="keys"><kbd>fn</kbd><kbd>fn</kbd></span></li>
+        <li>${modeGlyph('command')}<div><b>${S.w3}</b><p>${S.w3t}</p></div><span class="keys"><kbd>fn</kbd>+<kbd>⌃</kbd></span></li>
+      </ul><p class="tip">${S.tip}</p></section>
+  </div>`}
+function settingsPage(){const row=(id,t,p,on)=>`<div class="row"><div class="t"><span class="lbl" id="${id}-l">${t}</span><p id="${id}-d">${p}</p></div><button class="toggle" id="${id}" data-on="${on}" aria-labelledby="${id}-l" aria-describedby="${id}-d"></button></div>`;
+  return `<div class="head"><div><h1>Einstellungen</h1><p class="sub">Änderungen werden sofort gesichert</p></div></div>
+  <section class="sect" aria-labelledby="s1"><h2 id="s1">Diktat</h2>
+    ${row('tg-sounds','Töne','Ein leiser Ton bei Start und Ende der Aufnahme.',false)}
+    ${row('tg-double','Doppeltippen für freihändig','Zweimal tippen, um ohne Halten weiter zu diktieren; nochmal tippen zum Beenden.',true)}
+    ${row('tg-overlay','Aufnahmeanzeige an der Notch','Die Pille an der Notch, die beim Sprechen den Pegel zeigt.',true)}
+    ${row('tg-restore','Zwischenablage wiederherstellen','Legt nach dem Einfügen zurück, was du vorher kopiert hattest.',true)}
+    <div class="row"><div class="t"><span class="lbl" id="ins-l">Wie Text eingefügt wird</span><p>Einfügen geht sofort und funktioniert fast überall.</p></div>
+      <div class="seg" role="radiogroup" aria-labelledby="ins-l" id="seg"><button role="radio" aria-checked="true">Einfügen</button><button role="radio" aria-checked="false">Tippen</button></div></div>
+  </section>
+  <section class="sect" aria-labelledby="s2"><h2 id="s2">Sprache</h2>
+    <div class="row"><div class="t"><label for="lang">Erkennungssprache</label><p>Automatisch erkennt die Sprache jedes Diktats. Leg eine fest, wenn du immer dieselbe sprichst.</p></div>
+      <select id="lang"><option>Automatisch</option><option>Deutsch</option><option>English</option><option>Français</option></select></div>
+  </section>`}
+function placeholderPage(k){return `<div class="head"><div><h1>${S[k]}</h1><p class="sub">${S.empty}</p></div></div>
+  <svg width="180" height="140" viewBox="0 0 180 140" style="margin-block-start:80px;margin-inline-start:120px" aria-hidden="true"><path d="${staticBlob(90,70,58,NAV.indexOf(k)*1.3,.07)}" fill="var(--accent-soft)"/></svg>`}
+const PAGES={home:homePage,settings:settingsPage};
+
+function mountPage(main,k,animate){main.innerHTML=`<div class="page${animate?' enter':''}">${(PAGES[k]||placeholderPage)(k)}</div>`;
+  const pg=main.firstChild;if(animate){void pg.offsetWidth;pg.classList.remove('enter')}
+  if(k==='settings')mountSettings(pg);if(k==='home')mountHome(pg,animate)}
+function mountHome(){}
+function mountSettings(pg){const tg=[...pg.querySelectorAll('.toggle')].map(b=>new Toggle(b,b.dataset.on==='true'));
+  if(FROZEN&&(STATE==='on'||STATE==='off')){const h=tg[0];const on=STATE==='on';h.x.t=h.x.x=on?0:1;h.on=!on;h.set(on);advance(h,T/1000);h.render()}
+  const seg=pg.querySelector('#seg'),lq=new Liquid(seg,'x'),bs=[...seg.querySelectorAll('button')];
+  requestAnimationFrame(()=>lq.moveTo(bs[0],true));lq.moveTo(bs[0],true);
+  bs.forEach(b=>b.addEventListener('click',()=>{bs.forEach(x=>x.setAttribute('aria-checked',x===b));lq.moveTo(b)}))}
+
+function viewApp(cur){app.innerHTML=`<div class="win">${sidebar(cur)}<main class="main" id="main"></main></div>`;
+  const nav=document.getElementById('nav'),lq=new Liquid(nav,'y'),main=document.getElementById('main');
+  lq.moveTo(nav.querySelector('[aria-current]'),true);mountPage(main,cur,false);
+  nav.addEventListener('click',e=>{const b=e.target.closest('.nav-item');if(!b||b.getAttribute('aria-current'))return;
+    nav.querySelectorAll('.nav-item').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','page');lq.moveTo(b);mountPage(main,b.dataset.k,true)})}
+
+function viewOnboarding(){const steps=['Willkommen','Rechte','Modelle','Ausprobieren','Fertig'];
+  app.innerHTML=`<div class="ob"><div><ol class="steps" aria-label="Einrichtungsschritte">${steps.map((s,i)=>`<li ${i===3?'aria-current="step"':''}><svg width="${i===3?22:10}" height="10" viewBox="0 0 ${i===3?22:10} 10" aria-hidden="true">${i===3?`<rect width="22" height="10" rx="5" fill="var(--accent)"/>`:`<path d="${staticBlob(5,5.2,3.6,i,.05)}" fill="${i<3?'var(--accent)':'none'}" stroke="var(--accent)" stroke-width="${i<3?0:1.2}"/>`}</svg>${s}</li>`).join('')}</ol>
+    <div class="ob-col"><h1>Ausprobieren</h1><p class="lead">Klick ins Feld, halte <kbd>fn</kbd>, sag einen Satz und lass los.</p>
+      <div class="field"><label for="practice">Übungsfeld</label><textarea id="practice" placeholder="Hier erscheinen deine Worte …"></textarea></div>
+      <div class="press"><svg viewBox="0 0 96 96" aria-hidden="true"><g class="rip" fill="none" stroke="var(--accent)" stroke-width="1.4"></g><path class="ring" fill="none" stroke-width="1.6"/><path class="blob"/></svg>
+        <button class="bigkey" id="fnkey" aria-describedby="fnhint">fn</button>
+        <div class="hint" id="fnhint"><b>fn halten und sprechen</b><span id="fnstate" role="status">Zum Testen hier gedrückt halten.</span></div></div>
+      <section class="result" aria-labelledby="resT" aria-live="polite"><h2 id="resT">Ergebnis</h2><dl id="res"><dt>Noch nichts</dt><dd>Probier es aus – hier siehst du, was gesagt und was eingefügt wurde.</dd></dl></section>
+      <div class="ob-foot"><button class="ghost">Zurück</button><button class="primary">Weiter</button></div></div></div></div>`;
+  const svg=app.querySelector('.press svg'),q=s=>svg.querySelector(s);const acc=css('--accent');
+  const v=new Voice({idle:acc,hold:acc,handsfree:acc,command:acc,processing:acc,done:acc,error:css('--error')},3);v.live=true;v.lv=0;
+  const model={tm:0,step(h){this.tm+=h;if(LISTEN[v.mode])v.lv=lvl(this.tm);v.step(h)},
+    tick(dt){advance(this,dt);draw();return LISTEN[v.mode]||v.mode==='processing'||!v.settled}};
+  function draw(){const g=v.shape(48,48);q('.blob').setAttribute('d',g.d);q('.blob').setAttribute('fill',g.fill);
+    q('.rip').innerHTML=g.ripples.map(r=>`<path d="${r.d}" opacity="${r2(r.op)}"/>`).join('');q('.ring').setAttribute('d',g.ring?g.ring.d:'')}
+  const st=document.getElementById('fnstate'),key=document.getElementById('fnkey'),ta=document.getElementById('practice'),res=document.getElementById('res');
+  const RAW='also äh treffen wir uns um drei nein um vier',OUT='Treffen wir uns um vier.';
+  function showResult(){ta.value=OUT;res.innerHTML=`<dt>Gesagt</dt><dd class="raw">${RAW}</dd><dt>Eingefügt</dt><dd>${OUT}</dd>`}
+  let timer;
+  const down=()=>{if(LISTEN[v.mode])return;clearTimeout(timer);key.classList.add('down');model.tm=0;v.set('hold');st.textContent='Hört zu …';Loop.add(model)};
+  const up=()=>{if(!LISTEN[v.mode])return;key.classList.remove('down');v.set('processing');st.textContent='Schreibt …';Loop.add(model);
+    timer=setTimeout(()=>{v.set('done');st.textContent='Eingefügt.';showResult();Loop.add(model);timer=setTimeout(()=>{v.set('idle');Loop.add(model)},1600)},900)};
+  key.addEventListener('pointerdown',down);key.addEventListener('pointerup',up);key.addEventListener('pointerleave',up);
+  key.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();down()}});
+  key.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')up()});
+  v.set('idle');v.r.t=v.r.x=7;
+  if(FROZEN&&STATE&&VALID.has(STATE)){v.set(FROM[STATE]||'idle');v.targets();[v.r,v.sq,v.fl,v.mc,v.ring,v.wob].forEach(s=>s.snap());v.set(STATE);model.tm=0;advance(model,T/1000);if(STATE==='done'){showResult();st.textContent='Eingefügt.'}}
+  else{v.targets();v.r.snap()}
+  draw()}
+
+const ORDER=['idle','hold','handsfree','command','processing','done','error'];
+const NAME={idle:'Ruhend (verborgen)',hold:'Hört zu · halten',handsfree:'Hört zu · freihändig',command:'Befehlsmodus',processing:'Schreibt',done:'Eingefügt',error:'Fehler'};
+function viewNotch(){app.innerHTML=`<div class="desk"><div class="menubar"><div class="l"><b>Notizen</b><span>Ablage</span><span>Bearbeiten</span><span>Darstellung</span></div>
+  <div class="r"><svg width="16" height="16" viewBox="0 0 16 16" aria-label="Sayglyph"><path d="${staticBlob(8,8.3,5.4,1.3,.07)}" fill="currentColor"/></svg><span>Mi. 2. Dez. 10:41</span></div></div>
+  <div class="notch-host" id="nh"></div>
+  <div class="caption"><div class="now" id="now" role="status" aria-live="polite"></div>
+    <div class="chips" role="group" aria-label="Zustand wählen">${ORDER.map(s=>`<button data-s="${s}" aria-pressed="false">${NAME[s]}</button>`).join('')}</div>
+    <div class="auto"><button class="toggle" id="auto" aria-labelledby="autoL"></button><span id="autoL">Automatisch durchlaufen</span></div></div></div>`;
+  const host=document.getElementById('nh'),now=document.getElementById('now'),chips=[...app.querySelectorAll('.chips button')];
+  const label=s=>{now.textContent=NAME[s];chips.forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===s))};
+  if(FROZEN||STATE){const s=safeState(STATE||'hold');frozenNotch(host,s,FROZEN?T:600,1100,90);label(s);new Toggle(document.getElementById('auto'),false);return}
+  const n=new Notch(host,1100,90);n.render();
+  const SEQ=[['idle',900],['hold',2600],['processing',1500],['done',1200],['idle',900],['handsfree',2600],['processing',1300],['done',1100],['idle',900],['command',2300],['processing',1400],['done',1100],['idle',900],['hold',900],['error',1900]];
+  let i=0,timer;const auto=new Toggle(document.getElementById('auto'),true);
+  function go(){const [s,ms]=SEQ[i%SEQ.length];i++;n.set(s);label(s);timer=setTimeout(go,ms)}
+  document.getElementById('auto').addEventListener('click',()=>{clearTimeout(timer);if(auto.on)go()});
+  chips.forEach(c=>c.addEventListener('click',()=>{clearTimeout(timer);if(auto.on)auto.set(false);n.set(c.dataset.s);label(c.dataset.s)}));
+  label('idle');timer=setTimeout(go,400)}
+
+function viewNotchStates(){app.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,420px)">${ORDER.map((s,i)=>`<div class="tile"><div class="bar" id="ns${i}" style="width:420px;height:84px"></div><div class="cap"><b>${NAME[s]}</b></div></div>`).join('')}</div>`;
+  const AT={idle:0,hold:1200,handsfree:1500,command:2500,processing:900,done:700,error:900};
+  ORDER.forEach((s,i)=>frozenNotch(document.getElementById("ns"+i),s,AT[s],420,84))}
+function viewStrip(){const kind=P.get('kind')||'toggle';
+  if(kind==='toggle'){const TS=[0,50,110,160,220,290,380,560];
+    app.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(8,150px)">${TS.map((t,i)=>`<div class="tile"><button class="toggle big" id="st${i}" aria-label="Beispiel ${t} ms"></button><div class="cap"><b>${t}</b> ms</div></div>`).join('')}</div>`;
+    TS.forEach((t,i)=>{const g=new Toggle(document.getElementById('st'+i),false);g.set(true);advance(g,t/1000);g.render()})}
+  else{const to=kind==='notch2'?'processing':'hold',from=kind==='notch2'?'Hört zu → Schreibt':'Ruhend → Hört zu',TS=kind==='notch2'?[0,60,120,180,260,360,520,900]:[0,60,120,180,240,320,450,1200];
+    app.innerHTML=`<div class="tiles" style="grid-template-columns:repeat(4,380px)">${TS.map((t,i)=>`<div class="tile"><div class="bar" id="sn${i}" style="width:380px;height:84px"></div><div class="cap">${from} · <b>${t}</b> ms</div></div>`).join('')}</div>`;
+    TS.forEach((t,i)=>frozenNotch(document.getElementById('sn'+i),to,t,380,84))}}
+
+({home:()=>viewApp('home'),settings:()=>viewApp('settings'),onboarding:viewOnboarding,notch:viewNotch,'notch-states':viewNotchStates,strip:viewStrip}[VIEW]||(()=>viewApp('home')))();
+</script>
+</body>
+</html>
