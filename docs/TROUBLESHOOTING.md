@@ -27,6 +27,7 @@ The command is `sayglyph` when installed with Homebrew, Scoop, the AUR or from s
 | A setting went back to its default after an update or a hand edit | the settings file had a value this version cannot read; only that value takes its default | the file as it was is kept as `settings.json.bak-unreadable` next to it (an older layout as `settings.json.bak-v<n>`, an older database as `sayglyph.db.bak-v<n>`); [Files](PLATFORMS.md#files) says where the folder is |
 | A setting is marked **Managed** | your organisation fixes it | ask your IT; `sayglyph policy` shows what is fixed |
 | "The organisation policy cannot be used" | the policy file or registry key exists but cannot be read, parsed or trusted; Sayglyph blocks dictation, downloads and update checks until it is fixed | ask your IT; `sayglyph policy` names the file and the reason |
+| "Some values of the organisation policy cannot be used" | a value in the policy has the wrong type or is out of range; Sayglyph applies a safe fallback for that key (often a setting switched off and locked) and keeps working | ask your IT; `sayglyph policy` lists each value, the reason and the fallback |
 
 ## macOS
 
