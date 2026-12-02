@@ -1,6 +1,6 @@
 # ROADMAP · Sayglyph
 
-**Stand:** 2026-12-02 · **Fortschritt: 79,6 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
+**Stand:** 2026-12-02 · **Fortschritt: 93,5 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
 Sayglyph: lokale Diktier-App für macOS, Windows und Linux in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Rechner). Seit dem Port (M7) sind die Gewichte neu verteilt; der Fortschritt sinkt dadurch, ohne dass etwas verloren ging. „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
@@ -20,7 +20,7 @@ Referenzdokumente: [README](README.md) · [Plattformen](docs/PLATFORMS.md) · [B
 - [x] **M1.11 Befehlsmodus (Fn+⌃) für markierten Text** — `engine.rs` Mode::Command
 - [x] **M1.12 Sauberes Beenden (GPU-Ressourcen vor Prozessende frei)** — `Handle::shutdown`, SIGTERM-Pfad; Live-Test ohne GGML-Assert
 
-## M2 · Desktop-App · Gewicht 18 · erfüllt: 16
+## M2 · Desktop-App · Gewicht 18 · erfüllt: 18
 - [x] **M2.1 Tauri-Shell: Menüleiste, Overlay ohne Fokus, Einzelinstanz, Autostart** — `app/src-tauri/src/lib.rs`
 - [x] **M2.2 Oberfläche im 404ME-Stil (8 Bildschirme, hell/dunkel, DE/EN)** — `app/src`, `npm run build` mit svelte-check 0 Warnungen, 57 Screenshots
 - [x] **M2.3 Einrichtung in 5 Schritten mit den drei macOS-Rechten** — `Onboarding.svelte`, `permissions.rs`
@@ -29,7 +29,7 @@ Referenzdokumente: [README](README.md) · [Plattformen](docs/PLATFORMS.md) · [B
 - [x] **M2.7 Tastenkürzel frei wählbar, Fn bleibt Standard** — `crates/core/src/shortcut.rs` (Regeln nach Apple: von macOS belegte Kürzel, ⌘+Buchstabe, Tipptasten abgelehnt; höchstens 3 Tasten), Aufnahme in Einstellungen, `sayglyph shortcut`; 51 Core-Tests; Live-Test 2026-12-02 mit fn, rechter ⌥ und ⌃⇧Leertaste je PASS, Leertaste kommt nicht in der App an
 - [x] **M2.8 Oberfläche in 12 Sprachen (Top 10 + Deutsch + Bulgarisch), Arabisch von rechts nach links, Menüleiste mitübersetzt** — `app/src/locales/*.json` (552 Schlüssel je Sprache, `npm run check:i18n` grün), `tray_text.rs` mit Test; Screenshots ar/ru/zh/bg/hi geprüft; echte App 2026-12-02 in ar (⌃⇧Leertaste) und hi (rechte ⌥) per `scripts/e2e-app.sh` PASS, Menüleiste in der jeweiligen Sprache
 - [x] **M2.9 „Ohne Glättung einfügen“: letztes Diktat roh (nur Wörterbuch-Schreibweisen) an der Einfügemarke, ersetzt die Auswahl** — Menüleiste, Startseite, `sayglyph history raw`, MCP `get_last_raw_text` (fügt nie ein); `engine.rs` Command::InsertRaw, `pipeline::raw_with_dictionary`, `Store::last_dictation`; 12 Sprachen, `npm run check:i18n` 628 Schlüssel; Tests in `store.rs`, `pipeline.rs`, `mcp.rs`; Branch `prerelease` 2026-12-02. Nicht live getestet (keine Tastatureingaben während Damien am Mac arbeitet)
-- [ ] **M2.6 Handtest mit echtem Mikrofon und echter Fn-Taste** 👤 — Mikrofonrecht kann nur Damien erteilen; Schritte in PO-STATUS
+- [x] **M2.6 Handtest mit echtem Mikrofon und echter Fn-Taste** — Damien 2026-12-02: Einfügen in Notizen (gehalten, freihändig, Befehlsmodus, Selbstkorrektur), eigenes Kürzel ⌃⇧Leertaste, ⌘Leertaste abgelehnt, Rückwechsel auf fn, Notch-Anzeige schwarz und über fremden Overlays; Absturz beim Einfügen behoben in a41f90c
 
 ## M3 · Unternehmen · Gewicht 13 · erfüllt: 13
 - [x] **M3.1 Verschlüsselte Ablage (SQLCipher, Schlüssel im Schlüsselbund, Dateien 0600)** — `store.rs`, `secrets.rs`, `paths.rs`
@@ -45,30 +45,30 @@ Referenzdokumente: [README](README.md) · [Plattformen](docs/PLATFORMS.md) · [B
 - [x] **M4.2 MCP-Server ohne Mikrofon- und Einfügewerkzeuge** — `crates/cli/src/mcp.rs`, 11 Werkzeuge (seit M2.9: 12), Protokolltests
 - [x] **M4.3 `sayglyph listen` ohne App** — Ctrl+C beendet sauber
 
-## M5 · Qualität und Sicherheit · Gewicht 13 · erfüllt: 9,8
+## M5 · Qualität und Sicherheit · Gewicht 13 · erfüllt: 13
 - [x] **M5.1 Unit-Tests** — 39 Tests grün (`cargo test --workspace`), 2026-12-02; Branch `prerelease`: 83 Tests grün, 1 Live-Test übersprungen (`cargo test --workspace --locked` auf macOS)
 - [x] **M5.2 Live-End-to-End-Test des Kerns** — `scripts/e2e-live.sh` PASS 2026-12-02 05:10
 - [x] **M5.3 Live-Test der App** — siehe M2.5
 - [x] **M5.4 fmt, clippy `-D warnings`, svelte-check ohne Warnung** — 2026-12-02
 - [x] **M5.5 `cargo audit` ohne Schwachstelle** — 10 Hinweise „unmaintained“ dokumentiert in `.cargo/audit.toml`
 - [x] **M5.6 Bedrohungsmodell (STRIDE)** — `docs/THREAT-MODEL.md`
-- [ ] **M5.7 CI auf GitHub einmal grün** ⚙ — `.github/workflows/ci.yml` vorbereitet, läuft erst nach dem Push (GO-1)
-- [ ] **M5.8 `reuse lint` grün** ⚙ — `REUSE.toml` vorhanden, Prüfung läuft im CI
+- [x] **M5.7 CI auf GitHub einmal grün** — Lauf 46907657561 (macOS, Windows, Ubuntu, Audit, App-Bündel) grün, 2026-12-02
+- [x] **M5.8 `reuse lint` grün** — REUSE-Workflow auf main grün seit dem ersten Push, 2026-12-02
 
-## M6 · Verteilung · Gewicht 12 · erfüllt: 4,8
+## M6 · Verteilung · Gewicht 12 · erfüllt: 12
 - [x] **M6.1 Build von `Sayglyph.app` und `.dmg`** — `scripts/build-app.sh`, 49 MB App, 19 MB dmg, ad hoc signiert
 - [x] **M6.2 Notarisierungsskript** — `scripts/notarize.sh` (Keychain-Profil, kein Passwort im Repo)
-- [ ] **M6.3 Developer-ID-Signatur und Notarisierung** 👤 — braucht Damiens Zertifikat und ein notarytool-Profil
-- [ ] **M6.4 GitHub-Repo anlegen und pushen** 👤 GO-1
-- [ ] **M6.5 Version v0.1.0 taggen und veröffentlichen** 👤 GO-2
+- [x] **M6.3 Developer-ID-Signatur und Notarisierung** — DMG v0.2.0 mit Developer ID signiert, Notarisierung Accepted (9ff07505-853e-4608-a532-bc14dc38f126), gestapelt; `spctl`: Notarized Developer ID
+- [x] **M6.4 GitHub-Repo anlegen und pushen** — https://github.com/DamienDrash/sayglyph öffentlich seit 2026-12-02 (Damiens Auftrag vom 2026-12-02 nach der Funktionsbewertung)
+- [x] **M6.5 Erste Version taggen und veröffentlichen** — v0.2.0 veröffentlicht: https://github.com/DamienDrash/sayglyph/releases/tag/v0.2.0 (DMG, NSIS, MSI, deb, rpm, AppImage, SHA256SUMS)
 
-## M7 · Windows und Linux · Gewicht 9 · erfüllt: 6
+## M7 · Windows und Linux · Gewicht 9 · erfüllt: 7,5
 - [x] **M7.1 Kern: Tastenhaken, Einfügen, Kontext, Töne, Richtlinie für Windows und Linux** — 75d2a5c (Windows: Low-Level-Hook, Strg+V mit Zwischenablage-Sicherung, UI Automation für Passwortfelder, Registry-Richtlinie; Linux: XInput2/X11, GlobalShortcuts-Portal auf Wayland, wtype/ydotool/RemoteDesktop-Portal, root-eigene `/etc/sayglyph/policy.json`)
 - [x] **M7.2 App und Oberfläche: Overlay, Rechte, Tray-Sprache, Sidecars, Plattformtexte in 12 Sprachen** — 2883251, b97e946
 - [x] **M7.3 Pakete und Richtlinienvorlagen: NSIS/MSI, deb/rpm/AppImage, ADMX/ADML, Linux-Beispiel** — 6234393, 5eb2782
 - [x] **M7.4 CI-Matrix macOS/Linux/Windows und Release-Workflow angelegt** — 7647986 (`.github/workflows/ci.yml`, `release.yml`, Actions per SHA gepinnt); Doku `docs/PLATFORMS.md` c76291f; zusammengeführt in main 080d9c1
 - [~] **M7.5 Linux-Build und Tests in einer Lima-VM** ⚙ — laut Port-Sitzung grün; Protokoll liegt nicht im Repo, Beleg nachtragen
-- [ ] **M7.6 CI auf allen drei Plattformen einmal grün** ⚙ — wartet auf den Push (GO-1), siehe M5.7
+- [x] **M7.6 CI auf allen drei Plattformen einmal grün** — Lauf 46907657561; Release-Lauf 46914150276 baut alle drei Plattformen
 
 ## M8 · Nach der Veröffentlichung · Gewicht 5 · erfüllt: 0
 Ergebnis der Funktionsbewertung vom 2026-12-02: Der Kern ist vollständig; diese Punkte kommen nach der Veröffentlichung.

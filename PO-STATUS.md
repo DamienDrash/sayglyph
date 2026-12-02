@@ -1,11 +1,13 @@
 # PO-STATUS · Sayglyph
 
-**Phase:** 2 (Umsetzung)
-**Fortschritt:** 79,6 % (belegt, siehe ROADMAP.md; Gewichte wegen des Ports neu verteilt)
-**Version:** 0.1.0 (nicht veröffentlicht, nur lokales Git)
-**Reifegrad:** alpha
-**Vertrieb:** in Entwicklung
-**Plattformen:** macOS 13+ auf Apple silicon (alpha); Windows 10/11 und Linux X11/Wayland (beta, neu)
+**Phase:** 3 (veröffentlicht, Reichweite)
+**Fortschritt:** 93,5 % (belegt, siehe ROADMAP.md)
+**Version:** 0.2.0, veröffentlicht 2026-12-02: https://github.com/DamienDrash/sayglyph/releases/tag/v0.2.0
+**Reifegrad:** beta auf macOS, alpha auf Windows und Linux
+**Vertrieb:** GitHub-Release (DMG signiert und notarisiert; Windows unsigniert); Homebrew-Tap, Scoop-Bucket, winget, Listen laufen
+**Plattformen:** macOS 13+ auf Apple silicon (beta); Windows 10/11 und Linux X11/Wayland (alpha, neu)
+
+Nachtrag 2026-12-02 nachmittags: **Veröffentlicht.** Repo öffentlich, Autorenadresse in der ganzen Historie auf Damiens GitHub-noreply-Adresse umgeschrieben (seine Entscheidung), Geheimnis-Scan (gitleaks, trufflehog) ohne Befund. CI auf macOS, Windows und Linux grün (Lauf 46907657561), Release-Lauf 46914150276 baut alle Pakete; DMG lokal mit Developer ID signiert, notarisiert (Accepted) und als Release-Datei ersetzt, `SHA256SUMS` und `.sha256` passend. Handtest M2.6 mit Damien bestanden.
 
 Stand 2026-12-02 morgens: Sayglyph ist als vollständige App gebaut und live getestet. Die gebündelte `Sayglyph.app` hat im Live-Test eine deutsche Testsprache per synthetischem Fn-Druck aufgenommen, erkannt, bereinigt (Füllwörter weg, Selbstkorrektur aufgelöst, „Seigliff“ → „Sayglyph“, Textbaustein eingesetzt) und in TextEdit eingefügt: 2,5 s vom Loslassen bis zum Text. Verlauf, Statistik und Audit-Log werden geschrieben, das Beenden ist sauber. Offen ist nur, was Damien selbst tun muss: echtes Mikrofon freigeben und testen, signieren, pushen.
 
@@ -15,6 +17,8 @@ Nachtrag 2026-12-02, Port und Vorbereitung der Veröffentlichung: **Windows und 
 
 ## Freigaben und Entscheidungen
 
+- 2026-12-02: **Linux- und Windows-Port, README neu mit animierten Abläufen, Funktionsbewertung, dann öffentliches Repo, Push und Einträge in alle sinnvollen Listen; Vergleich mit anderen Tools inkl. Preis** — Damien (beantwortet die früheren Fragen 1 und 2 zu Push und Signatur: öffentlich; Developer ID wie bei 404ME und Ferris IDEA).
+- 2026-12-02: **Commit-Adresse ist die GitHub-noreply-Adresse**, die Historie wurde vor dem Push umgeschrieben — Damien.
 - 2026-12-02: **Projektname Sayglyph** — Damien.
 - 2026-12-02: **Generalvollmacht über Nacht**: production-ready Enterprise-Lösung statt MVP, nur lokales Git, „wenn es fertig ist soll es remote gepusht werden, aber jetzt noch nicht“; README nach iphone-mcp, Ferris IDEA und 404ME; Oberfläche nach 404ME; Recherche für UI und Funktionen erwünscht — Damien.
 - 2026-12-02: **Lizenz MIT OR Apache-2.0** wie bei 404ME — im Rahmen der Generalvollmacht entschieden (beantwortet die frühere Frage 1); Damien kann sie vor dem ersten Push ändern.
@@ -30,13 +34,12 @@ Nachtrag 2026-12-02, Port und Vorbereitung der Veröffentlichung: **Windows und 
 
 ## Wartet auf dich
 
-1. **Handtest mit echtem Mikrofon (M2.6), etwa 5 Minuten:** `open ~/Projects/sayglyph/target/release/bundle/dmg/Sayglyph_0.1.0_aarch64.dmg`, App nach /Applications ziehen und starten. Die Einrichtung fragt nach Mikrofon, Eingabeüberwachung und Bedienungshilfen. Falls die Fn-Taste den Emoji-Picker öffnet: Systemeinstellungen → Tastatur → „🌐-Taste drücken für“ → „Keine Aktion“. Dann in Notizen Fn halten, sprechen, loslassen; einmal mit Selbstkorrektur, einmal freihändig (zweimal Fn), einmal Befehlsmodus (Text markieren, Fn+⌃, „mach das förmlicher“). Danach unter Einstellungen → Diktat → „Aufnehmen…“ ein eigenes Kürzel (z. B. ⌃⇧Leertaste) setzen und einmal damit diktieren. Neu (nach dem Zusammenführen von `prerelease` und `scripts/build-app.sh`): nach einem Diktat den eingefügten Text markieren und in der Menüleiste „Letztes Diktat ohne Glättung einfügen“ wählen – der Rohtext ersetzt die Markierung.
-2. **Branch `prerelease` ansehen und zusammenführen:** `git -C ~/Projects/sayglyph log main..prerelease`; Worktree `~/Projects/_worktrees/sayglyph-prerelease`.
-3. **Push freigeben (GO-1):** Siehe Frage 1. Danach läuft das CI erstmals auf macOS, Linux und Windows (M7.6).
-4. **Signieren und notarisieren (M6.3):** Siehe Frage 2.
+1. **Container-Paket öffentlich schalten (einmal):** github.com/users/DamienDrash/packages/container/sayglyph → Package settings → Change visibility → Public. Danach trägt der Container-Workflow den MCP-Server in die offizielle MCP Registry ein (falls der erste Lauf scheiterte: `gh workflow run container.yml -R DamienDrash/sayglyph -f tag=v0.2.0 -f publish=true`).
+2. **Glama:** auf glama.ai/mcp/servers mit GitHub anmelden, „Add server“ → `DamienDrash/sayglyph`. Voraussetzung für den Eintrag in punkpeye/awesome-mcp-servers (99k ★).
+3. **Web-Verzeichnisse mit Anmeldung:** LobeHub (MCP), AlternativeTo (als Alternative zu Wispr Flow, Superwhisper, MacWhisper, Dragon), openalternative.co, opensourcealternative.to. Texte liegen bereit.
+4. **Launch-Posts (nur Entwürfe, posten nur du):** Show HN, r/macapps, r/LocalLLaMA, Product Hunt.
+5. **Handtest auf echtem Windows- und Linux-Desktop (M8.5)**, wenn du Zeit hast.
 
 ## Offene Fragen
 
-1. **Soll ich das Repo jetzt auf GitHub anlegen und pushen, privat oder öffentlich?** Alle Commits liegen lokal in `~/Projects/sayglyph`, nichts ist gepusht. Nach dem Push läuft das vorbereitete CI (macOS-Runner) zum ersten Mal. *Default:* privates Repo `DamienDrash/sayglyph` nach deinem Handtest, öffentlich mit der ersten signierten Version.
-2. **Mit welchem Zertifikat signieren?** `scripts/build-app.sh` signiert mit `SAYGLYPH_SIGN_IDENTITY`, `scripts/notarize.sh` nutzt ein notarytool-Profil `sayglyph-notary`, das du einmal mit `xcrun notarytool store-credentials` anlegst (Passwort bleibt im Schlüsselbund). *Default:* dein vorhandenes Developer-ID-Zertifikat wie bei 404ME und Ferris IDEA.
-3. **Sollen Muttersprachler die neuen Übersetzungen gegenlesen, bevor wir veröffentlichen?** Die 10 neuen Sprachen sind maschinell übersetzt und vollständig geprüft (Schlüssel, Platzhalter, Pluralformen), aber nicht von Muttersprachlern gelesen; das gilt auch für die neuen PC-Texte (Abschnitte `pc`, `windows`, `linux`) und die Texte zu „Ohne Glättung einfügen“ und `BlockedApps`. Geplant als M8.4 nach der Veröffentlichung. Unsicher sind vor allem die macOS-Namen der Option „🌐-Taste drücken für“ / „Keine Aktion“ in zh, hi, es, ar, ru und alle Hindi-Begriffe. *Default:* Veröffentlichung ohne Gegenlesen, Korrekturen über Issues; Hindi und Arabisch zuerst prüfen lassen, falls du jemanden hast.
+1. **Sollen Muttersprachler die neuen Übersetzungen gegenlesen, bevor wir veröffentlichen?** Die 10 neuen Sprachen sind maschinell übersetzt und vollständig geprüft (Schlüssel, Platzhalter, Pluralformen), aber nicht von Muttersprachlern gelesen; das gilt auch für die neuen PC-Texte (Abschnitte `pc`, `windows`, `linux`) und die Texte zu „Ohne Glättung einfügen“ und `BlockedApps`. Geplant als M8.4 nach der Veröffentlichung. Unsicher sind vor allem die macOS-Namen der Option „🌐-Taste drücken für“ / „Keine Aktion“ in zh, hi, es, ar, ru und alle Hindi-Begriffe. *Default:* Veröffentlichung ohne Gegenlesen, Korrekturen über Issues; Hindi und Arabisch zuerst prüfen lassen, falls du jemanden hast.
