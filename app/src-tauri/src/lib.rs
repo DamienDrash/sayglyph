@@ -153,6 +153,7 @@ pub fn run() {
             commands::show_main,
             commands::shortcut_presets,
             commands::record_shortcut,
+            commands::cancel_record_shortcut,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Sayglyph")
@@ -171,6 +172,9 @@ fn create_main(app: &AppHandle) -> tauri::Result<()> {
         .title("Sayglyph")
         .inner_size(1180.0, 780.0)
         .min_inner_size(920.0, 600.0)
+        // ⌘/Ctrl with + − 0 scale the page (WCAG 1.4.4: text up to 200 %);
+        // macOS and Linux need `core:webview:allow-set-webview-zoom`.
+        .zoom_hotkeys_enabled(true)
         .visible(false)
         .build()?;
     Ok(())
@@ -305,6 +309,34 @@ mod overlay_window {
             let _ = unsafe { ShowWindow(h, SW_HIDE) };
         }
     }
+
+    /// Asks Narrator, NVDA and other UI Automation clients to read `text`:
+    /// a notification event raised on the indicator window, the same way
+    /// Windows' own background notices do. Main thread only.
+    pub fn announce(w: &WebviewWindow, text: &str) {
+        use windows::Win32::UI::Accessibility::{
+            NotificationKind_ActionCompleted, NotificationProcessing_ImportantMostRecent,
+            UiaHostProviderFromHwnd, UiaRaiseNotificationEvent,
+        };
+        use windows::core::BSTR;
+        let Some(h) = hwnd(w) else { return };
+        if text.is_empty() {
+            return;
+        }
+        // SAFETY: a valid window handle of this process; the provider is a
+        // COM object UI Automation creates for it and releases on drop.
+        unsafe {
+            if let Ok(provider) = UiaHostProviderFromHwnd(h) {
+                let _ = UiaRaiseNotificationEvent(
+                    &provider,
+                    NotificationKind_ActionCompleted,
+                    NotificationProcessing_ImportantMostRecent,
+                    &BSTR::from(text),
+                    &BSTR::from("sayglyph-result"),
+                );
+            }
+        }
+    }
 }
 
 /// Linux: the window is created unfocusable, so showing it keeps the focus.
@@ -355,14 +387,26 @@ fn hide_overlay(app: &AppHandle) {
     }
 }
 
-/// Reads `text` to VoiceOver users. Only results are announced, never
+/// Reads `text` to screen-reader users. Only results are announced, never
 /// "listening": speech while the microphone is open would be dictated.
-/// Windows and Linux: not yet (the main window's live regions announce
-/// results while it is open).
+/// macOS: an announcement request to VoiceOver. Windows: a UI Automation
+/// notification on the indicator window (Narrator, NVDA). Linux: the
+/// indicator page has a live region (`Overlay.svelte`); AT-SPI has no
+/// announcement an app can send without a focused accessible, see
+/// docs/ACCESSIBILITY.md.
 fn announce(app: &AppHandle, text: String) {
     #[cfg(target_os = "macos")]
     let _ = app.run_on_main_thread(move || notch::announce(&text));
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        let app2 = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Some(w) = app2.get_webview_window("overlay") {
+                overlay_window::announce(&w, &text);
+            }
+        });
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = (app, text);
 }
 
@@ -599,7 +643,13 @@ pub(crate) fn update_tray(app: &AppHandle) {
     let phase = state.engine.shared.phase.read().unwrap().clone();
     let (lang, key) = tray_lang(app);
     let t = |k: &str| tray_text::text(lang, k, &[]);
-    let _ = items.status.set_text(phase_label(&phase, lang, &key));
+    let status = phase_label(&phase, lang, &key);
+    // The tooltip is the tray icon's accessible name on Windows and Linux
+    // (and its help text on macOS): it carries the state, not only the name.
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = tray.set_tooltip(Some(format!("Sayglyph – {status}")));
+    }
+    let _ = items.status.set_text(status);
     let recording = matches!(phase, Phase::Recording { .. });
     let _ = items.toggle.set_text(if recording {
         t("tray.stop")

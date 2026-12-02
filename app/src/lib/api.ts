@@ -41,6 +41,8 @@ export const api = {
   shortcutPresets: () => invoke<ShortcutView[]>("shortcut_presets"),
   /** Waits up to 10 s for a key combination; null after Esc or timeout. Saves nothing. */
   recordShortcut: () => invoke<ShortcutView | null>("record_shortcut"),
+  /** Ends a running `recordShortcut`, which then returns null. */
+  cancelRecordShortcut: () => invoke<null>("cancel_record_shortcut"),
 
   listModels: () => invoke<ModelView[]>("list_models"),
   downloadModel: (id: string) => invoke<null>("download_model", { id }),

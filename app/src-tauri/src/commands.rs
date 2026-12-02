@@ -74,6 +74,13 @@ pub async fn record_shortcut() -> R<Option<Value>> {
     .map_err(err)
 }
 
+/// Ends a running `record_shortcut` (which then returns null). For the
+/// Cancel button: pressing a key would be recorded as the shortcut.
+#[tauri::command]
+pub fn cancel_record_shortcut() {
+    hotkey::cancel_record_shortcut();
+}
+
 #[tauri::command]
 pub fn app_info(state: State<AppState>) -> R<Value> {
     let eff = state.engine.shared.effective.read().unwrap().clone();

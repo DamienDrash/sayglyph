@@ -42,6 +42,7 @@ const COMMANDS: &[&str] = &[
     "show_main",
     "shortcut_presets",
     "record_shortcut",
+    "cancel_record_shortcut",
 ];
 
 fn main() {

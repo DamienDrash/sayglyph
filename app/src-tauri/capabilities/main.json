@@ -8,6 +8,7 @@
   "local": true,
   "permissions": [
     "core:default",
+    "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",
@@ -51,6 +52,7 @@
     "allow-reset-all",
     "allow-show-main",
     "allow-shortcut-presets",
-    "allow-record-shortcut"
+    "allow-record-shortcut",
+    "allow-cancel-record-shortcut"
   ]
 }
