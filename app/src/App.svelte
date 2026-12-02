@@ -8,6 +8,7 @@
   import type { Done, Notice, Phase, SettingsView } from "./lib/types";
   import Toasts from "./components/Toasts.svelte";
   import Sidebar from "./components/Sidebar.svelte";
+  import ContextBar from "./components/ContextBar.svelte";
   import Onboarding from "./screens/Onboarding.svelte";
   import Home from "./screens/Home.svelte";
   import History from "./screens/History.svelte";
@@ -87,7 +88,7 @@
   </main>
 {:else if app.settings === null}
   <main class="center" aria-busy="true">
-    <p class="mono cursor">{t("app.starting")}</p>
+    <p class="muted">{t("app.starting")}</p>
   </main>
 {:else if showOnboarding}
   <Onboarding />
@@ -95,6 +96,8 @@
   <a class="skip" href="#main">{t("app.skipToContent")}</a>
   <div class="layout">
     <Sidebar />
+    <div class="content">
+    <ContextBar />
     <main id="main">
       {#if app.route === "home"}
         <Home />
@@ -114,6 +117,7 @@
         <Help />
       {/if}
     </main>
+    </div>
   </div>
 {/if}
 <Toasts />
@@ -121,18 +125,25 @@
 <style>
   .layout {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
+    height: 100vh;
+  }
+  .content {
+    position: relative;
+    min-width: 0;
     height: 100vh;
   }
   main {
+    height: 100%;
     overflow-y: auto;
-    padding: 32px 40px 72px;
+    padding: 56px clamp(32px, 6vw, 72px) 80px;
   }
   main#main > :global(*) {
-    max-width: 1120px;
+    max-width: 700px;
   }
   main.center {
     max-width: 640px;
+    height: auto;
     margin: 12vh auto 0;
     padding: 24px;
   }
@@ -141,9 +152,9 @@
     inset-inline-start: -9999px;
     top: 8px;
     z-index: 100;
-    background: var(--btn);
-    color: var(--btn-ink);
-    padding: 8px 14px;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    padding: 6px 14px;
     border-radius: 999px;
   }
   .skip:focus {

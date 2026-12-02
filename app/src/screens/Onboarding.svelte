@@ -115,14 +115,14 @@
 />
 
 <main class="onboarding">
-  <div class="sheet smoke on-glass" bind:this={sheet}>
+  <div class="sheet" bind:this={sheet}>
     <div class="head">
-      <img src="/logo.svg" alt="Sayglyph" width="56" height="56" />
-      <!-- Step indicator: a glass bar with a spotlight on the current step (R3). -->
+      <img src="/logo.svg" alt="Sayglyph" width="28" height="28" />
+      <!-- Step indicator: a dot per step; the current one stretches into an accent bar. -->
       <ol class="steps" aria-label={t("onboarding.stepsLabel")} style:--active={idx}>
         {#each STEPS as s, i (s)}
           <li class:current={s === step} class:past={i < idx} aria-current={s === step ? "step" : undefined}>
-            <span class="mono n">{#if i < idx}<Check size={11} aria-hidden="true" />{:else}{i + 1}{/if}</span><span class="sl">{t(`onboarding.steps.${s}`)}</span>
+            <span class="sl">{t(`onboarding.steps.${s}`)}</span>
           </li>
         {/each}
       </ol>
@@ -131,7 +131,7 @@
     {#key step}
       <div class="stage">
         {#if step === "welcome"}
-          <h1 tabindex="-1">{t("onboarding.welcome.title")}<span class="cursor"></span></h1>
+          <h1 tabindex="-1">{t("onboarding.welcome.title")}</h1>
           <p class="lead">{t("onboarding.welcome.lead")}</p>
           <ul class="promise">
             {#each ["local", "fast", "yours"] as k (k)}
@@ -187,7 +187,7 @@
                 <span class="pstate" aria-hidden="true">{#if m.installed}<Check size={16} />{:else if busy}<span class="spin"></span>{:else}<span class="pd"></span>{/if}</span>
                 <span class="ptext">
                   <strong>{t(`models.kind.${m.kind}.short`)} · {m.name}</strong>
-                  <span class="small mono">{fmtBytes(m.size)} · {m.license}</span>
+                  <span class="small muted">{fmtBytes(m.size)} · {m.license}</span>
                   {#if busy}
                     <span class="meter ob-meter" role="progressbar" aria-label={t("models.downloading", { name: m.name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(m.id)}><span style:width={`${pct(m.id)}%`}></span></span>
                   {/if}
@@ -195,7 +195,7 @@
                 {#if m.installed}
                   <span class="badge done">{t("models.installed")}</span>
                 {:else if busy}
-                  <span class="mono small">{pct(m.id)} %</span>
+                  <span class="small num">{pct(m.id)} %</span>
                 {:else if !skipped}
                   <button type="button" onclick={() => download(m)}><Download size={14} aria-hidden="true" />{t("models.download")}</button>
                 {/if}
@@ -233,7 +233,7 @@
             <div class="result" aria-live="polite">
               <p class="label">{t("onboarding.try.heard")}</p>
               <p class="prose-box">{tried.text}</p>
-              <p class="mono small muted">{t("home.wordsCount", { count: tried.words })} · {t("history.stt")} {fmtMs(tried.stt_ms)} · {t("history.llm")} {tried.llm_ms ? fmtMs(tried.llm_ms) : t("history.noLlm")}</p>
+              <p class="small muted">{t("home.wordsCount", { count: tried.words })} · {t("history.stt")} {fmtMs(tried.stt_ms)} · {t("history.llm")} {tried.llm_ms ? fmtMs(tried.llm_ms) : t("history.noLlm")}</p>
             </div>
           {/if}
           <div class="actions spaced">
@@ -259,170 +259,130 @@
 </main>
 
 <style>
-  /* Glass card over the space backdrop (DESIGN-LANGUAGE §10). */
+  /* Plain window, content centred: no glass, no card. */
   .onboarding {
     height: 100vh;
     overflow-y: auto;
-    padding: 48px 24px 80px;
-    background:
-      radial-gradient(900px 520px at 20% -10%, rgba(50, 90, 149, 0.55), transparent 70%),
-      radial-gradient(700px 480px at 110% 110%, rgba(38, 75, 61, 0.45), transparent 70%),
-      var(--space);
+    padding: 40px clamp(24px, 6vw, 72px);
+    display: grid;
+    align-content: center;
+    background: var(--bg);
   }
   .sheet {
-    max-width: 780px;
+    width: 100%;
+    max-width: 640px;
     margin: 0 auto;
-    padding: 28px 32px 32px;
-    border-radius: var(--r-glass);
-    animation: sheet-in var(--t-slow) var(--ease-out) both;
-  }
-  @keyframes sheet-in {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-      filter: blur(6px);
-    }
   }
   .stage {
-    animation: stage-in 260ms var(--ease-in-out) both;
+    animation: stage-in 220ms ease both;
   }
   @keyframes stage-in {
     from {
       opacity: 0;
-      filter: blur(6px);
-      transform: translateY(6px);
+      transform: translateY(4px);
     }
   }
   .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 28px;
+    gap: 18px;
+    margin-bottom: 40px;
   }
   .head img {
-    width: 56px;
-    height: 56px;
     display: block;
     flex: none;
+    border-radius: 7px;
   }
   .steps {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
     list-style: none;
-    padding: 4px;
+    padding: 0;
     margin: 0;
     font-size: 12px;
-    color: var(--glass-muted);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid var(--glass-rim);
-    flex: 1;
-    max-width: 600px;
-  }
-  /* Spotlight: light cone (::before) and mint strip (::after) slide together. */
-  .steps::before,
-  .steps::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    transition: inset-inline-start var(--t-slow) var(--ease-out);
-  }
-  .steps::before {
-    top: 0;
-    bottom: 0;
-    inset-inline-start: calc(4px + var(--active) * (100% - 8px) / 5);
-    width: calc((100% - 8px) / 5);
-    background: linear-gradient(180deg, rgba(156, 252, 222, 0.3), transparent 75%);
-  }
-  .steps::after {
-    top: -1px;
-    height: 3px;
-    width: calc((100% - 8px) / 5 * 0.56);
-    inset-inline-start: calc(4px + var(--active) * (100% - 8px) / 5 + (100% - 8px) / 5 * 0.22);
-    border-radius: 0 0 3px 3px;
-    background: var(--glow);
-    box-shadow: 0 0 12px var(--glow);
+    color: var(--text-3);
   }
   .steps li {
-    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px 6px;
+    gap: 7px;
     white-space: nowrap;
-    min-width: 0;
   }
-  .sl {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .steps li::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: 0.6;
+    transition:
+      width var(--t-slow) var(--ease-out),
+      background-color var(--t-base) ease;
+  }
+  .steps li.past {
+    color: var(--text-2);
+  }
+  .steps li.past::before {
+    background: var(--ok);
+    opacity: 1;
   }
   .steps li.current {
-    color: var(--glass-text);
-    font-weight: 600;
+    color: var(--text);
+    font-weight: 500;
   }
-  .n {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 999px;
-    border: 1px solid var(--glass-rim);
-    font-size: 11px;
-    flex: none;
-  }
-  .steps li.current .n {
-    background: var(--glow);
-    border-color: var(--glow);
-    color: var(--pill-ink);
-  }
-  .steps li.past .n {
-    color: var(--glow);
-    border-color: rgba(156, 252, 222, 0.5);
-  }
-  h1 {
-    font-size: 34px;
+  .steps li.current::before {
+    width: 14px;
+    background: var(--accent);
+    opacity: 1;
   }
   .lead {
-    font-size: 15px;
-    color: var(--glass-text);
-    margin-bottom: 22px;
-    max-width: 62ch;
+    color: var(--text-2);
+    margin: 6px 0 24px;
+    max-width: 60ch;
   }
   .promise {
-    margin: 0 0 22px;
-    padding-inline-start: 20px;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
   }
   .promise li {
-    margin-bottom: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-2);
+  }
+  .promise li:last-child {
+    border-bottom: none;
+  }
+  .promise strong {
+    color: var(--text);
+    font-weight: 500;
   }
   .langrow {
     display: flex;
     align-items: center;
     gap: 14px;
   }
+  .langrow .label {
+    flex: none;
+  }
+  .langrow select {
+    max-width: 280px;
+  }
   .rows {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
   }
   .prow {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 12px 14px;
-    border-radius: 18px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--glass-rim);
-    transition: background var(--t-base) var(--ease-out);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
   }
-  .prow.ok {
-    background: rgba(48, 168, 96, 0.12);
+  .prow:last-child {
+    border-bottom: none;
   }
   .prow.skipped {
     opacity: 0.55;
@@ -430,21 +390,16 @@
   .pstate {
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.08);
+    width: 22px;
+    height: 22px;
     flex: none;
-  }
-  .prow.ok .pstate {
-    background: var(--success);
-    color: #101414;
+    color: var(--ok-ink);
   }
   .pd {
-    width: 8px;
-    height: 8px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    border: 1.5px solid var(--glass-muted);
+    box-shadow: inset 0 0 0 1.25px var(--text-3);
   }
   .ptext {
     display: flex;
@@ -453,25 +408,26 @@
     min-width: 0;
     gap: 2px;
   }
+  .ptext strong {
+    font-weight: 500;
+  }
+  .ptext .small {
+    color: var(--text-2);
+  }
   .ob-meter {
     margin-top: 6px;
-    background: rgba(255, 255, 255, 0.1);
-  }
-  .ob-meter > span {
-    background: var(--glow);
-    box-shadow: 0 0 8px var(--glow);
   }
   .hint-g {
-    color: var(--glass-muted);
+    color: var(--text-2);
   }
   .spaced {
-    margin-top: 22px;
+    margin-top: 28px;
   }
   .live {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--glass-muted);
+    color: var(--text-2);
   }
   .skip {
     margin-top: 14px;
@@ -480,24 +436,17 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-top: 12px;
+    margin-top: 14px;
     flex-wrap: wrap;
-  }
-  .on-glass :global(kbd.key) {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--glass-text);
-    border-color: var(--glass-rim);
-    box-shadow: 0 1px 0 var(--glass-rim);
+    color: var(--text-2);
   }
   .result {
-    margin-top: 16px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
   }
   .result .label {
     margin: 0 0 6px;
-  }
-  .result .prose-box {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: var(--glass-rim);
   }
   .summary {
     list-style: none;
@@ -509,11 +458,15 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 8px 0;
-    border-bottom: 1px dotted var(--glass-rim);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .summary li:last-child {
+    border-bottom: none;
   }
   .summary li span {
     margin-inline-start: 10px;
+    color: var(--text-2);
   }
   .center {
     justify-content: center;
@@ -524,6 +477,9 @@
   @media (max-width: 760px) {
     .sl {
       display: none;
+    }
+    .steps li.current .sl {
+      display: inline;
     }
   }
 </style>

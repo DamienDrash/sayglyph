@@ -161,7 +161,7 @@
     "off": "desativado nos Ajustes",
     "lineEyebrow": "Últimas 12 semanas",
     "lineTitle": "Palavras por dia",
-    "lineDesc": "As barras são dias, a linha brilhante é a média de 7 dias e a linha tracejada é a média geral.",
+    "lineDesc": "As barras são dias, a linha colorida é a média de 7 dias e a linha tracejada é a média geral.",
     "wordsCount": {
       "one": "{count} palavra",
       "many": "{count} palavras",
@@ -185,7 +185,7 @@
     },
     "heatEyebrow": "Ritmo",
     "heatTitle": "Quando você dita",
-    "heatDesc": "Um quadrado por dia; maior e mais claro significa mais palavras.",
+    "heatDesc": "Um ponto por dia; quanto maior e mais intenso, mais palavras.",
     "less": "menos",
     "more": "mais",
     "colDay": "Dia",

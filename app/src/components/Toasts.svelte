@@ -8,7 +8,7 @@
      warnings and errors with a dot and a word. -->
 <div class="toasts" role="status" aria-live="polite">
   {#each app.toasts as toast (toast.id)}
-    <div class="toast smoke" class:error={toast.kind === "error"}>
+    <div class="toast pop" class:error={toast.kind === "error"}>
       {#if toast.kind === "info"}
         <span class="ok" aria-hidden="true"><CircleCheck size={18} /></span>
       {:else}
@@ -32,55 +32,47 @@
     align-items: flex-end;
     gap: 8px;
     z-index: 50;
-    max-width: 460px;
+    max-width: 440px;
   }
   .toast {
     display: flex;
     gap: 10px;
     align-items: center;
-    border-radius: 22px;
-    padding: 10px 10px 10px 16px;
+    border-radius: var(--r-l);
+    padding: 8px 8px 8px 14px;
     font-size: 13px;
-    font-weight: 500;
-    animation: in var(--t-slow) var(--ease-out) both;
+    animation: in var(--t-base) var(--ease-out) both;
   }
   @keyframes in {
     from {
       opacity: 0;
-      transform: translateY(8px);
-      filter: blur(4px);
+      transform: translateY(6px);
     }
   }
   .ok {
     display: inline-flex;
-    color: #4acb92;
+    color: var(--ok);
     flex: none;
   }
   .dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
   }
   .err {
-    background: #ff6b5e;
+    background: var(--danger);
   }
   .warn {
-    background: var(--badge);
+    background: var(--accent);
   }
   .text {
     flex: 1;
   }
   .x {
-    width: 26px;
-    min-height: 26px;
+    width: 24px;
+    min-height: 24px;
     padding: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid var(--glass-rim);
-    color: var(--glass-text);
     box-shadow: none;
+    color: var(--text-2);
     flex: none;
-  }
-  .x:focus-visible {
-    outline-color: #fff;
   }
 </style>

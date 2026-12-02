@@ -85,7 +85,7 @@
   ]);
 </script>
 
-<PageHeader crumb={t("nav.snippets")} title={t("snippets.title")}>
+<PageHeader title={t("snippets.title")}>
   {#snippet sub()}
     <p>{t("snippets.lead")}</p>
   {/snippet}
@@ -151,20 +151,24 @@
     list-style: none;
     margin: 0 0 12px;
     padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 12px;
   }
   .snip {
-    background: var(--card);
-    border-radius: 16px;
-    padding: 12px 14px 14px 16px;
-    box-shadow: var(--shadow-card);
-    border: 1px solid transparent;
+    position: relative;
+    padding: 12px 0 14px;
+    border-bottom: 1px solid var(--line);
   }
-  .snip.editing {
-    background: var(--card-raised);
-    border-color: var(--ink);
+  .snip:last-child {
+    border-bottom: none;
+  }
+  .snip.editing::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -14px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
   }
   .stop {
     display: flex;
@@ -192,7 +196,7 @@
     margin: 8px 0 0;
     font-size: 13px;
     line-height: 1.55;
-    color: var(--ink);
+    color: var(--text-2);
     max-height: 7.8em;
     overflow: hidden;
   }

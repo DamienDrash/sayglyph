@@ -9,7 +9,7 @@
   const TOPICS = ["styles", "dictionary", "snippets", "command"] as const;
 </script>
 
-<PageHeader crumb={t("nav.help")} title={t("help.title")}>
+<PageHeader title={t("help.title")}>
   {#snippet sub()}
     <p>{t("help.lead")}</p>
   {/snippet}
@@ -84,18 +84,14 @@
 <style>
   .keys th {
     white-space: nowrap;
-    width: 260px;
-    font-family: var(--mono);
+    width: 240px;
     font-size: 12px;
-    color: var(--muted);
-  }
-  .keys td {
-    font-size: 14px;
+    color: var(--text-3);
   }
   .topics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 16px;
+    gap: 0 40px;
   }
   .topics h2 {
     margin-top: 0;
@@ -113,10 +109,9 @@
     margin-bottom: 6px;
   }
   .code {
-    background: var(--inst);
-    color: var(--glow);
-    border-radius: var(--r-tile);
-    padding: 12px 16px;
+    background: var(--panel);
+    border-radius: var(--r-m);
+    padding: 10px 14px;
     margin: 0 0 10px;
     overflow-x: auto;
   }
@@ -124,7 +119,7 @@
     margin: 0 0 16px;
   }
   .trouble dt {
-    font-weight: 600;
+    font-weight: 500;
     margin-top: 14px;
   }
   .trouble dt:first-child {

@@ -155,7 +155,7 @@
     "off": "off in Settings",
     "lineEyebrow": "Last 12 weeks",
     "lineTitle": "Words per day",
-    "lineDesc": "Bars are single days, the glowing line is the 7-day average, the dashed line the overall average.",
+    "lineDesc": "Bars are single days, the coloured line is the 7-day average, the dashed line the overall average.",
     "wordsCount": {
       "one": "{count} word",
       "other": "{count} words"
@@ -176,7 +176,7 @@
     },
     "heatEyebrow": "Rhythm",
     "heatTitle": "When you dictate",
-    "heatDesc": "One tile per day; bigger and lighter means more words.",
+    "heatDesc": "One dot per day; the bigger and stronger the dot, the more words.",
     "less": "less",
     "more": "more",
     "colDay": "Day",

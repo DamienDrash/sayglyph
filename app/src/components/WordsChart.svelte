@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Words per day (R5 instrument): thin bars for the days and one glowing
-  // monotone curve for the 7-day average, with a fading area under it and the
-  // dashed overall average. Hover or arrow keys pick a day; the same text is
+  // Words per day: thin bars for the days and one accent monotone curve for
+  // the 7-day average, with a faint area under it and the dashed overall
+  // average. Hover or arrow keys pick a day; the same text is
   // announced to screen readers.
   import { fmtDay, fmtWeekday, parseDay } from "../lib/format";
   import { fmtNumber, t } from "../lib/i18n.svelte";
@@ -79,13 +79,9 @@
 >
   <svg {width} height={H} aria-hidden="true" onpointermove={onMove} onpointerleave={() => (hover = null)}>
     <defs>
-      <filter id="{uid}-glow" x="-10%" y="-40%" width="120%" height="180%">
-        <feGaussianBlur stdDeviation="3" result="b" />
-        <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-      </filter>
       <linearGradient id="{uid}-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="var(--glow)" stop-opacity="0.4" />
-        <stop offset="1" stop-color="var(--glow)" stop-opacity="0.04" />
+        <stop offset="0" stop-color="var(--accent)" stop-opacity="0.18" />
+        <stop offset="1" stop-color="var(--accent)" stop-opacity="0" />
       </linearGradient>
     </defs>
     {#each ticks as v (v)}
@@ -100,8 +96,8 @@
       {/each}
       <path class="area" d={area} fill="url(#{uid}-fill)" />
       <line class="avg" x1={PAD.l} x2={width - PAD.r} y1={y(avg)} y2={y(avg)} />
-      <path class="edge" d={line} filter="url(#{uid}-glow)" pathLength="1" />
-      <circle class="now" cx={x(last)} cy={y(rolling[last])} r="4.5" filter="url(#{uid}-glow)" />
+      <path class="edge" d={line} pathLength="1" />
+      <circle class="now" cx={x(last)} cy={y(rolling[last])} r="4.5" />
       <text class="axis" x={x(0)} y={H - 4}>{fmtDay(parseDay(days[0].day))}</text>
       <text class="axis" x={x(last)} y={H - 4} text-anchor="end">{t("time.today")}</text>
     {/if}
@@ -110,12 +106,12 @@
       <circle class="dot" cx={x(hover)} cy={y(rolling[hover])} r="4" />
     {/if}
   </svg>
-  <span class="avg-label mono" aria-hidden="true" style:top={`${y(avg) - 16}px`} style:left={`${PAD.l + 4}px`}>⌀ {fmtNumber(Math.round(avg))}</span>
+  <span class="avg-label" aria-hidden="true" style:top={`${y(avg) - 16}px`} style:left={`${PAD.l + 4}px`}>⌀ {fmtNumber(Math.round(avg))}</span>
   {#if hover !== null}
     <div class="tip-glass" style:left={`${Math.max(0, Math.min(x(hover) + 14, width - 170))}px`} style:top="8px">
       <strong>{label(hover)}</strong>
-      <div class="mono">{t("home.wordsCount", { count: days[hover].words })} · {t("home.dictationsCount", { count: days[hover].dictations })}</div>
-      <div class="mono muted-i">{t("home.rolling", { avg: Math.round(rolling[hover]) })}</div>
+      <div>{t("home.wordsCount", { count: days[hover].words })} · {t("home.dictationsCount", { count: days[hover].dictations })}</div>
+      <div class="muted-i">{t("home.rolling", { avg: Math.round(rolling[hover]) })}</div>
     </div>
   {/if}
 </div>
@@ -124,7 +120,7 @@
   .wc {
     position: relative;
     width: 100%;
-    border-radius: 12px;
+    border-radius: var(--r-s);
     outline-offset: 4px;
   }
   svg {
@@ -133,16 +129,17 @@
     overflow: visible;
   }
   .grid {
-    stroke: var(--inst-line);
+    stroke: var(--line);
   }
   .axis {
-    fill: var(--inst-muted);
-    font: 500 10px var(--mono);
+    fill: var(--text-3);
+    font: 400 10.5px var(--font);
+    font-variant-numeric: tabular-nums;
   }
   .edge {
     fill: none;
-    stroke: var(--glow);
-    stroke-width: 2;
+    stroke: var(--accent);
+    stroke-width: 1.6;
     stroke-linecap: round;
     stroke-dasharray: 1;
     stroke-dashoffset: 0;
@@ -162,36 +159,34 @@
     }
   }
   .avg {
-    stroke: var(--inst-muted);
+    stroke: var(--text-3);
     stroke-dasharray: 2 4;
   }
   .day {
-    fill: var(--inst-ink);
-    opacity: 0.16;
+    fill: var(--chart-bar);
   }
   .day.today {
-    fill: var(--glow);
-    opacity: 0.7;
+    fill: var(--accent);
   }
   .muted-i {
-    color: var(--inst-muted);
+    color: var(--text-2);
   }
   .avg-label {
     position: absolute;
-    font-size: 10px;
-    color: var(--inst-muted);
+    font-size: 10.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
   .now {
-    fill: var(--glow);
+    fill: var(--accent);
   }
   .cross {
-    stroke: var(--inst-ink);
-    stroke-opacity: 0.5;
+    stroke: var(--text-3);
   }
   .dot {
-    fill: var(--glow);
-    stroke: var(--inst);
+    fill: var(--accent);
+    stroke: var(--bg);
     stroke-width: 2;
   }
   @media (prefers-reduced-motion: reduce) {

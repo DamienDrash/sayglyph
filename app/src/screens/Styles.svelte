@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { liquidSelect } from "../lib/liquid";
   import type { Component } from "svelte";
   import Locked from "../components/Locked.svelte";
   import PageHeader from "../components/PageHeader.svelte";
@@ -69,7 +70,7 @@
   useRail(() => [{ id: "refresh", label: t("styles.refreshApps"), icon: RefreshCw, run: loadApps }]);
 </script>
 
-<PageHeader crumb={t("nav.styles")} title={t("styles.title")}>
+<PageHeader title={t("styles.title")}>
   {#snippet sub()}
     <p>{t("styles.lead")}</p>
   {/snippet}
@@ -91,7 +92,7 @@
           <p class="mono small muted apps-in">{appsIn(c.id).slice(0, 4).join(" · ") || t(`category.${c.id}Hint`)}</p>
         </div>
       </div>
-      <div class="segmented" role="radiogroup" aria-labelledby="cat-{c.id}">
+      <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="cat-{c.id}">
         {#each STYLES as st (st)}
           <button type="button" role="radio" aria-checked={current === st} disabled={stylesLocked} onclick={() => setStyle(c.id, st)}>
             {t(`style.${st}.name`)}
@@ -109,7 +110,7 @@
       <h2 id="st-cleanup">{t("styles.cleanupTitle")}</h2>
       {#if cleanupLocked}<Locked />{/if}
     </div>
-    <div class="segmented" role="radiogroup" aria-labelledby="st-cleanup">
+    <div class="segmented" use:liquidSelect role="radiogroup" aria-labelledby="st-cleanup">
       {#each LEVELS as l (l)}
         <button type="button" role="radio" aria-checked={s.cleanup === l} disabled={cleanupLocked} onclick={() => app.patch({ cleanup: l })}>
           {t(`cleanup.${l}.name`)}
@@ -176,7 +177,7 @@
           <tr>
             <th scope="row">
               <span class="aname">{a.name}</span>
-              <span class="mono small muted bundle">{a.bundle_id}</span>
+              <span class="code small muted bundle">{a.bundle_id}</span>
             </th>
             <td>
               <label class="sr-only" for="cat-{a.bundle_id}">{t("styles.categoryFor", { app: a.name })}</label>
@@ -224,15 +225,14 @@
   .cicon {
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-tile);
-    background: var(--subtle);
+    width: 24px;
+    height: 24px;
+    color: var(--text-2);
     flex: none;
   }
   .rtitle {
     margin: 0;
-    font-weight: 600;
+    font-weight: 500;
   }
   .apps-in {
     margin: 0;
@@ -242,9 +242,10 @@
   }
   .example {
     grid-column: 1 / -1;
-    margin: 4px 0 0 48px;
-    font-size: 13px;
-    color: var(--ink);
+    margin-block: 2px 0;
+    margin-inline-start: 36px;
+    font-size: 12.5px;
+    color: var(--text-2);
   }
   .example .label {
     margin-inline-end: 6px;
@@ -252,7 +253,7 @@
   .grid-two {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
+    gap: 0 48px;
   }
   @media (max-width: 1080px) {
     .grid-two {

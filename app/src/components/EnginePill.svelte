@@ -32,17 +32,18 @@
 <style>
   .needs {
     min-height: 0;
-    font-size: 12px;
-    padding: 3px 10px 3px 8px;
+    padding: 0;
     box-shadow: none;
+    background: none;
+    font-size: 12px;
   }
-  .badge.plain {
-    gap: 7px;
+  .needs:hover:not(:disabled) {
+    background: none;
+    text-decoration: underline;
   }
   .badge .spin {
-    width: 11px;
-    height: 11px;
-    border-width: 1.5px;
+    width: 10px;
+    height: 10px;
   }
   .txt {
     overflow: hidden;
@@ -50,11 +51,16 @@
     max-width: 320px;
   }
   .compact .txt {
-    max-width: 160px;
+    max-width: 180px;
   }
-  /* Recording: a filled dot that breathes. */
+  /* Idle and ready: a green dot. Recording: an accent dot that breathes. */
+  .badge:not(.danger, .live, .plain)::before {
+    background: var(--ok);
+    box-shadow: none;
+  }
   .live::before {
-    background: currentColor;
+    background: var(--accent);
+    box-shadow: none;
     animation: breathe 1.2s var(--ease-in-out) infinite alternate;
   }
   @keyframes breathe {

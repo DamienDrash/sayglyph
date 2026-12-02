@@ -161,7 +161,7 @@
     "off": "desactivado en Ajustes",
     "lineEyebrow": "Últimas 12 semanas",
     "lineTitle": "Palabras al día",
-    "lineDesc": "Las barras son días sueltos, la línea luminosa es la media de 7 días y la discontinua, la media general.",
+    "lineDesc": "Las barras son días sueltos, la línea de color es la media de 7 días y la discontinua, la media general.",
     "wordsCount": {
       "one": "{count} palabra",
       "many": "{count} palabras",
@@ -185,7 +185,7 @@
     },
     "heatEyebrow": "Ritmo",
     "heatTitle": "Cuándo dictas",
-    "heatDesc": "Una casilla por día; cuanto más grande y clara, más palabras.",
+    "heatDesc": "Un punto por día; cuanto más grande e intenso, más palabras.",
     "less": "menos",
     "more": "más",
     "colDay": "Día",

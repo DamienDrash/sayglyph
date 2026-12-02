@@ -15,8 +15,6 @@
     "preview:mock": "vite --mode mock --port 1430"
   },
   "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/manrope": "^5.3.0",
     "@lucide/svelte": "^1.84.0",
     "@tauri-apps/api": "~2.11.1",
     "@tauri-apps/plugin-dialog": "~2.7.0"
