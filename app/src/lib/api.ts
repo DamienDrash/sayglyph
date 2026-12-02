@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   DictionaryEntry,
+  DictionarySuggestion,
   HistoryEntry,
   Mode,
   ModelView,
@@ -60,6 +61,9 @@ export const api = {
   getDictionary: () => invoke<DictionaryEntry[]>("get_dictionary"),
   addDictionary: (term: string, heardAs: string | null) => invoke<number>("add_dictionary", { term, heardAs: heardAs || null }),
   deleteDictionary: (id: number) => invoke<null>("delete_dictionary", { id }),
+  getDictionarySuggestions: () => invoke<DictionarySuggestion[]>("get_dictionary_suggestions"),
+  acceptDictionarySuggestion: (id: number) => invoke<number>("accept_dictionary_suggestion", { id }),
+  dismissDictionarySuggestion: (id: number) => invoke<null>("dismiss_dictionary_suggestion", { id }),
   importDictionary: (path: string) => invoke<number>("import_dictionary", { path }),
   exportDictionary: (path: string) => invoke<number>("export_dictionary", { path }),
 

@@ -1,12 +1,13 @@
 <script lang="ts">
+  import { listen } from "@tauri-apps/api/event";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import PageHeader from "../components/PageHeader.svelte";
   import { api } from "../lib/api";
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtDay } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
-  import { BookA, FileDown, FileUp, Plus, Trash2 } from "../lib/icons";
-  import type { DictionaryEntry } from "../lib/types";
+  import { BookA, Check, FileDown, FileUp, Plus, Sparkles, Trash2, X } from "../lib/icons";
+  import type { DictionaryEntry, DictionarySuggestion, Notice } from "../lib/types";
 
   let entries = $state<DictionaryEntry[]>([]);
   let loaded = $state(false);
@@ -21,6 +22,36 @@
     loaded = true;
   }
   load();
+
+  // Learning dictionary: proposals from words corrected after dictating.
+  let suggestions = $state<DictionarySuggestion[]>([]);
+  async function loadSuggestions() {
+    const r = await attempt(() => api.getDictionarySuggestions());
+    if (r) suggestions = r;
+  }
+  loadSuggestions();
+  $effect(() => {
+    // A new proposal arrives as a notice while this screen is open.
+    const off = listen<Notice>("notice", (e) => {
+      if (e.payload.code === "dictionary_suggestion") loadSuggestions();
+    });
+    return () => {
+      off.then((f) => f()).catch(() => {});
+    };
+  });
+
+  async function accept(sg: DictionarySuggestion) {
+    const r = await attempt(() => api.acceptDictionarySuggestion(sg.id), t("dictionary.added", { term: sg.term }));
+    if (r !== undefined) {
+      suggestions = suggestions.filter((x) => x.id !== sg.id);
+      await load();
+    } else loadSuggestions();
+  }
+
+  async function dismiss(sg: DictionarySuggestion) {
+    const r = await attempt(() => api.dismissDictionarySuggestion(sg.id), t("dictionary.suggestions.dismissed", { term: sg.term }));
+    if (r !== undefined) suggestions = suggestions.filter((x) => x.id !== sg.id);
+  }
 
   const shown = $derived(
     filter.trim()
@@ -99,6 +130,35 @@
   <p class="hint">{t("dictionary.how")}</p>
 </section>
 
+{#if suggestions.length}
+  <section class="card" aria-labelledby="dict-sugg">
+    <div class="card-head">
+      <h2 id="dict-sugg"><Sparkles size={16} aria-hidden="true" /> {t("dictionary.suggestions.title")} <span class="mono muted small">{suggestions.length}</span></h2>
+    </div>
+    <p class="hint">{t("dictionary.suggestions.lead")}</p>
+    <ul class="sugg" aria-labelledby="dict-sugg">
+      {#each suggestions as sg (sg.id)}
+        <li>
+          <span class="pair">
+            <span class="mono small">{sg.heard_as}</span>
+            <span class="muted" aria-hidden="true">→</span>
+            <span class="sr-only">{t("dictionary.suggestions.becomes")}</span>
+            <strong>{sg.term}</strong>
+          </span>
+          <span class="sact">
+            <button type="button" onclick={() => accept(sg)} aria-label={t("dictionary.suggestions.acceptAria", { heard: sg.heard_as, term: sg.term })}>
+              <Check size={16} aria-hidden="true" />{t("dictionary.suggestions.accept")}
+            </button>
+            <button type="button" class="ghost" onclick={() => dismiss(sg)} aria-label={t("dictionary.suggestions.dismissAria", { heard: sg.heard_as, term: sg.term })}>
+              <X size={16} aria-hidden="true" />{t("dictionary.suggestions.dismiss")}
+            </button>
+          </span>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
 {#if loaded && entries.length === 0}
   <section class="card empty-state">
     <span class="eicon" aria-hidden="true"><BookA size={26} /></span>
@@ -166,5 +226,37 @@
   .act {
     text-align: end;
     width: 56px;
+  }
+  .card-head h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sugg {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .sugg li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .pair {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sact {
+    display: inline-flex;
+    gap: 8px;
+    flex-shrink: 0;
   }
 </style>

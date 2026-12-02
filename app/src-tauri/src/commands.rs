@@ -12,7 +12,9 @@ use tauri::{AppHandle, Emitter, State};
 use sayglyph_core::engine::{Command, Mode};
 use sayglyph_core::settings::{Category, LlmProvider, Settings, Style};
 use sayglyph_core::shortcut::{self, Modifier, Shortcut};
-use sayglyph_core::store::{DictionaryEntry, HistoryEntry, SnippetEntry, Stats};
+use sayglyph_core::store::{
+    DictionaryEntry, DictionarySuggestion, HistoryEntry, SnippetEntry, Stats,
+};
 use sayglyph_core::{audit, context, hotkey, lang, llm::Llm, models, paths, pipeline, secrets};
 
 use crate::AppState;
@@ -317,6 +319,30 @@ pub fn delete_dictionary(state: State<AppState>, id: i64) -> R<()> {
         .map_err(err)
 }
 
+/// Proposals of the learning dictionary, newest first.
+#[tauri::command]
+pub fn get_dictionary_suggestions(state: State<AppState>) -> R<Vec<DictionarySuggestion>> {
+    state.engine.with_store(|st| st.suggestions()).map_err(err)
+}
+
+/// Adds a proposal to the dictionary; returns the new entry's id.
+#[tauri::command]
+pub fn accept_dictionary_suggestion(state: State<AppState>, id: i64) -> R<i64> {
+    state
+        .engine
+        .with_store(|st| st.accept_suggestion(id))
+        .map_err(err)?
+        .ok_or_else(|| "this suggestion is no longer pending".to_string())
+}
+
+#[tauri::command]
+pub fn dismiss_dictionary_suggestion(state: State<AppState>, id: i64) -> R<()> {
+    state
+        .engine
+        .with_store(|st| st.dismiss_suggestion(id).map(|_| ()))
+        .map_err(err)
+}
+
 #[tauri::command]
 pub fn import_dictionary(state: State<AppState>, path: String) -> R<usize> {
     let text = std::fs::read_to_string(&path).map_err(err)?;
@@ -451,6 +477,7 @@ pub async fn clean_text(state: State<'_, AppState>, text: String, style: Style) 
                 app_name: None,
                 dictionary: &dict,
                 snippets: &snippets,
+                context_terms: &[],
             },
             &mut |m| llm.complete(&provider, m, 2048),
         );
