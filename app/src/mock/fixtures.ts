@@ -61,6 +61,7 @@ export const settings: Settings = {
   launch_at_login: true,
   ui_language: params.get("lang") ?? "system",
   onboarding_done: !firstRun,
+  update_check: true,
 };
 
 export const view: SettingsView = {

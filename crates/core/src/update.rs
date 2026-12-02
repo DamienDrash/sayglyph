@@ -84,6 +84,11 @@ pub fn should_check_now(
     }
 }
 
+/// [`should_check_now`] with the stored last check and the current time.
+pub fn due(blocked: Option<Blocked>, auto: bool) -> bool {
+    should_check_now(blocked, auto, State::load().last_check, Utc::now())
+}
+
 /// Whether `candidate` is strictly newer than `current` (semantic versions,
 /// a leading `v` allowed). Anything that does not parse is not newer: an
 /// update is offered only when it is certainly an upgrade.
@@ -115,6 +120,14 @@ impl State {
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|b| serde_json::from_slice(&b).ok())
             .unwrap_or_default()
+    }
+
+    /// Remembers that a check starts now.
+    pub fn record_now() -> Result<()> {
+        Self {
+            last_check: Some(Utc::now()),
+        }
+        .save()
     }
 
     /// Atomic write (temp file + rename), owner-only permissions.
@@ -152,8 +165,13 @@ mod tests {
         assert!(!configured(PUBKEY_PLACEHOLDER));
         assert!(!configured(""));
         assert!(!configured("  "));
-        assert!(configured("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk="));
-        assert_eq!(blocked(true, PUBKEY_PLACEHOLDER), Some(Blocked::NotConfigured));
+        assert!(configured(
+            "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk="
+        ));
+        assert_eq!(
+            blocked(true, PUBKEY_PLACEHOLDER),
+            Some(Blocked::NotConfigured)
+        );
         assert_eq!(blocked(false, "key"), Some(Blocked::Policy));
         assert_eq!(blocked(false, PUBKEY_PLACEHOLDER), Some(Blocked::Policy));
         assert_eq!(blocked(true, "key"), None);
@@ -179,7 +197,12 @@ mod tests {
         let now = at(100);
         assert!(!should_check_now(None, false, None, now));
         assert!(!should_check_now(Some(Blocked::Policy), true, None, now));
-        assert!(!should_check_now(Some(Blocked::NotConfigured), true, None, now));
+        assert!(!should_check_now(
+            Some(Blocked::NotConfigured),
+            true,
+            None,
+            now
+        ));
     }
 
     #[test]
@@ -205,6 +228,9 @@ mod tests {
         };
         let back: State = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
         assert_eq!(back, s);
-        assert_eq!(serde_json::from_str::<State>("{}").unwrap(), State::default());
+        assert_eq!(
+            serde_json::from_str::<State>("{}").unwrap(),
+            State::default()
+        );
     }
 }

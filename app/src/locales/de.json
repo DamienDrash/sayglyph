@@ -576,7 +576,7 @@
       "title": "Datenschutz",
       "statementTitle": "Alles bleibt auf diesem Mac",
       "statement": "Audio wird im Arbeitsspeicher verarbeitet und direkt nach der Erkennung verworfen. Text, Verlauf und Einstellungen liegen nur hier, verschlüsselt. Kein Konto, keine Telemetrie, keine Cloud.",
-      "network": "Einziger Netzzugriff: Modell-Downloads von huggingface.co, feste Revisionen, SHA-256-geprüft.",
+      "network": "Netzzugriff nur für Modell-Downloads von huggingface.co (feste Revisionen, SHA-256-geprüft) und die Update-Suche bei github.com (signiert, abschaltbar).",
       "history": "Verlauf führen",
       "historyText": "Diktate auf diesem Mac speichern, um sie zu suchen und wiederzuverwenden.",
       "retention": "Diktate aufbewahren für",
@@ -604,6 +604,28 @@
       "resetConfirmText": "Verlauf, Wörterbuch, Bausteine und Einstellungen werden von diesem Mac gelöscht. Das lässt sich nicht rückgängig machen.",
       "resetType": "Tippe {word} zur Bestätigung",
       "resetWord": "ZURÜCKSETZEN"
+    },
+    "updates": {
+      "title": "Updates",
+      "auto": "Automatisch nach Updates suchen",
+      "autoText": "Höchstens einmal am Tag fragt Sayglyph bei GitHub nach einer neueren Version. Die Anfrage enthält keine Kennung, und nichts wird geladen, bevor du zustimmst.",
+      "version": "Sayglyph {version}",
+      "check": "Jetzt suchen",
+      "checking": "Suche …",
+      "upToDate": "Sayglyph ist aktuell.",
+      "lastCheck": "Zuletzt gesucht: {time}.",
+      "never": "Noch nicht gesucht.",
+      "available": "Version {version} ist verfügbar.",
+      "notes": "Neu in dieser Version",
+      "install": "Installieren und neu starten",
+      "downloading": "Lade … {percent} %",
+      "downloadingUnknown": "Lade …",
+      "installing": "Installiere … Sayglyph startet gleich neu.",
+      "unsupported": "Diese Installation wird von ihrem Installer oder Paketmanager aktualisiert, nicht von Sayglyph.",
+      "failed": "Das Update hat nicht geklappt: {error}",
+      "policyOff": "Deine Organisation verteilt Updates, daher sucht Sayglyph nicht selbst danach.",
+      "notConfigured": "Diesem Build fehlt der Update-Schlüssel (Entwicklungs-Build), daher sind Updates aus.",
+      "signed": "Jedes Update ist signiert. Sayglyph prüft die Signatur vor der Installation und installiert nie eine ältere Version."
     },
     "permissions": {
       "title": "Berechtigungen",
@@ -817,7 +839,9 @@
     "history": "Verlauf",
     "settings": "Einstellungen …",
     "quit": "Sayglyph beenden",
-    "loading": "Lädt {what} …"
+    "loading": "Lädt {what} …",
+    "checkUpdates": "Nach Updates suchen …",
+    "updateAvailable": "Update {version} installieren …"
   },
   "brand": {
     "tagline": "bleibt auf diesem Mac"

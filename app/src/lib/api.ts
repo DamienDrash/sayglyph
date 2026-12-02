@@ -16,6 +16,7 @@ import type {
   SnippetEntry,
   Stats,
   Style,
+  UpdateView,
 } from "./types";
 
 export type { PermissionKind } from "./types";
@@ -81,4 +82,10 @@ export const api = {
   openDataFolder: () => invoke<null>("open_data_folder"),
   resetAll: () => invoke<null>("reset_all"),
   showMain: () => invoke<null>("show_main"),
+
+  updateStatus: () => invoke<UpdateView>("update_status"),
+  /** Looks for a newer signed release now; resolves with the new state. */
+  checkUpdate: () => invoke<UpdateView>("check_update"),
+  /** Downloads, verifies and installs the update found by the last check, then restarts. */
+  installUpdate: () => invoke<null>("install_update"),
 };

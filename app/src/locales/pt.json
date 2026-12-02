@@ -598,7 +598,7 @@
       "title": "Privacidade",
       "statementTitle": "Tudo fica neste Mac",
       "statement": "O áudio é processado na memória e descartado logo após a transcrição. Texto, histórico e ajustes ficam guardados só aqui, criptografados. Sem conta, sem telemetria, sem nuvem.",
-      "network": "Único acesso à rede: download de modelos do huggingface.co, revisões fixadas, verificação SHA-256.",
+      "network": "Acesso à rede só para baixar modelos do huggingface.co (revisões fixadas, verificação SHA-256) e procurar atualizações no github.com (assinadas, pode ser desligado).",
       "history": "Manter um histórico",
       "historyText": "Guarda os ditados neste Mac para buscá-los e reutilizá-los.",
       "retention": "Manter ditados por",
@@ -627,6 +627,28 @@
       "resetConfirmText": "Seu histórico, dicionário, trechos e ajustes serão apagados deste Mac. Não é possível desfazer.",
       "resetType": "Digite {word} para confirmar",
       "resetWord": "REDEFINIR"
+    },
+    "updates": {
+      "title": "Atualizações",
+      "auto": "Procurar atualizações automaticamente",
+      "autoText": "No máximo uma vez por dia, o Sayglyph pergunta ao GitHub se existe uma versão mais recente. O pedido não leva nenhum identificador e nada é baixado sem a sua confirmação.",
+      "version": "Sayglyph {version}",
+      "check": "Procurar agora",
+      "checking": "Procurando …",
+      "upToDate": "O Sayglyph está atualizado.",
+      "lastCheck": "Última procura: {time}.",
+      "never": "Ainda não procurado.",
+      "available": "A versão {version} está disponível.",
+      "notes": "Novidades",
+      "install": "Instalar e reiniciar",
+      "downloading": "Baixando … {percent} %",
+      "downloadingUnknown": "Baixando …",
+      "installing": "Instalando … O Sayglyph reinicia em instantes.",
+      "unsupported": "Esta instalação é atualizada pelo instalador ou gerenciador de pacotes, não pelo Sayglyph.",
+      "failed": "A atualização falhou: {error}",
+      "policyOff": "A sua organização distribui as atualizações, por isso o Sayglyph não as procura.",
+      "notConfigured": "Esta compilação não tem chave de atualização (compilação de desenvolvimento); as atualizações estão desligadas.",
+      "signed": "Cada atualização é assinada. O Sayglyph verifica a assinatura antes de instalar e nunca instala uma versão mais antiga."
     },
     "permissions": {
       "title": "Permissões",
@@ -842,7 +864,9 @@
     "history": "Histórico",
     "settings": "Ajustes …",
     "quit": "Encerrar o Sayglyph",
-    "loading": "Carregando {what} …"
+    "loading": "Carregando {what} …",
+    "checkUpdates": "Procurar atualizações …",
+    "updateAvailable": "Instalar atualização {version} …"
   },
   "brand": {
     "tagline": "fica neste Mac"

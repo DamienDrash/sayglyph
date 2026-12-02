@@ -576,7 +576,7 @@
       "title": "Privacy",
       "statementTitle": "Everything stays on this Mac",
       "statement": "Audio is processed in memory and dropped right after transcription. Text, history and settings are stored only here, encrypted. No account, no telemetry, no cloud.",
-      "network": "Only network access: model downloads from huggingface.co, pinned revisions, SHA-256 checked.",
+      "network": "Only network access: model downloads from huggingface.co (pinned revisions, SHA-256 checked) and the update check on github.com (signed, can be switched off).",
       "history": "Keep a history",
       "historyText": "Store dictations on this Mac to search and reuse them.",
       "retention": "Keep dictations for",
@@ -604,6 +604,28 @@
       "resetConfirmText": "Your history, dictionary, snippets and settings are deleted from this Mac. This cannot be undone.",
       "resetType": "Type {word} to confirm",
       "resetWord": "RESET"
+    },
+    "updates": {
+      "title": "Updates",
+      "auto": "Check for updates automatically",
+      "autoText": "At most once a day Sayglyph asks GitHub whether a newer version exists. The request carries no identifier, and nothing is downloaded until you confirm.",
+      "version": "Sayglyph {version}",
+      "check": "Check now",
+      "checking": "Checking …",
+      "upToDate": "Sayglyph is up to date.",
+      "lastCheck": "Last checked {time}.",
+      "never": "Not checked yet.",
+      "available": "Version {version} is available.",
+      "notes": "What’s new",
+      "install": "Install and restart",
+      "downloading": "Downloading … {percent} %",
+      "downloadingUnknown": "Downloading …",
+      "installing": "Installing … Sayglyph restarts in a moment.",
+      "unsupported": "This installation is updated by its installer or package manager, not by Sayglyph.",
+      "failed": "The update did not work: {error}",
+      "policyOff": "Your organisation distributes updates, so Sayglyph does not look for them.",
+      "notConfigured": "This build has no update key (development build), so updates are off.",
+      "signed": "Every update is signed. Sayglyph checks the signature before installing and never installs an older version."
     },
     "permissions": {
       "title": "Permissions",
@@ -817,7 +839,9 @@
     "history": "History",
     "settings": "Settings …",
     "quit": "Quit Sayglyph",
-    "loading": "Loading {what} …"
+    "loading": "Loading {what} …",
+    "checkUpdates": "Check for updates …",
+    "updateAvailable": "Install update {version} …"
   },
   "brand": {
     "tagline": "stays on this Mac"

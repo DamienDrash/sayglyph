@@ -42,9 +42,29 @@ const COMMANDS: &[&str] = &[
     "show_main",
     "shortcut_presets",
     "record_shortcut",
+    "update_status",
+    "check_update",
+    "install_update",
 ];
 
+/// Stands in tauri.conf.json until the release signing key exists
+/// (`sayglyph_core::update::PUBKEY_PLACEHOLDER`).
+const PUBKEY_PLACEHOLDER: &str = "SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER";
+
 fn main() {
+    // A release build (SAYGLYPH_RELEASE=1, set by release.yml and
+    // scripts/release-macos.sh) without the real updater key would ship an app
+    // that can never update: stop here. Development builds run with updates off.
+    println!("cargo:rerun-if-env-changed=SAYGLYPH_RELEASE");
+    println!("cargo:rerun-if-changed=tauri.conf.json");
+    let release = std::env::var("SAYGLYPH_RELEASE").is_ok_and(|v| v == "1");
+    let conf = std::fs::read_to_string("tauri.conf.json").expect("read tauri.conf.json");
+    if release && conf.contains(PUBKEY_PLACEHOLDER) {
+        panic!(
+            "SAYGLYPH_RELEASE=1 but tauri.conf.json still has the updater key placeholder; \
+             put the release public key into plugins.updater.pubkey (docs/RELEASING.md)"
+        );
+    }
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

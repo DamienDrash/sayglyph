@@ -74,5 +74,18 @@
       "hardenedRuntime": true,
       "infoPlist": "Info.plist"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "SAYGLYPH_UPDATER_PUBKEY_PLACEHOLDER",
+      "endpoints": [
+        "https://github.com/DamienDrash/sayglyph/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true,
+      "allowDowngrades": false,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }
