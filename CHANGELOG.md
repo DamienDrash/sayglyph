@@ -4,6 +4,16 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+## Sayglyph v0.2.1 — 2026-12-02
+
+Stage: beta on macOS, alpha on Windows and Linux.
+
+### Fixed
+- Linux: the AppImage starts again for every user. Its launcher was only executable for root, so the AppImage of 0.2.0 failed with "Permission denied". The release build now repacks it with readable files and checks the permissions before publishing.
+
+### Security
+- `pin-project-lite` 0.2.18 was yanked; updated to 0.2.19.
+
 ### Added
 - Package managers: Homebrew cask `damiendrash/tap/sayglyph` (app and `sayglyph` command), Scoop bucket and winget manifests for Windows, an AUR package `sayglyph-bin` for Arch Linux. The manifests are generated from each release's checksums and installed on real machines in CI ([Packaging](docs/PACKAGING.md)).
 - Container image `ghcr.io/damiendrash/sayglyph` with the MCP server, published per release with build provenance, and an entry in the official MCP Registry (`io.github.DamienDrash/sayglyph`). Set-up for AI agents in [llms-install.md](llms-install.md).

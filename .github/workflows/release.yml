@@ -93,6 +93,35 @@ jobs:
           npm ci --no-audit --no-fund
           CI=true npx tauri build --ci -- --locked
 
+      - name: AppImage readable and executable for every user
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+        run: |
+          # The Tauri bundler stores its AppRun launcher with mode 0770, and linuxdeploy copies it
+          # into the image as AppRun.wrapped: users other than root could not start the AppImage.
+          # Repack with world-readable files and executable launchers, then check the result.
+          set -euo pipefail
+          cd target/release/bundle/appimage
+          img=$(ls ./*.AppImage)
+          "$img" --appimage-extract >/dev/null
+          rm "$img"
+          chmod -R a+rX squashfs-root
+          chmod a+x squashfs-root/AppRun
+          [[ -e squashfs-root/AppRun.wrapped ]] && chmod a+x squashfs-root/AppRun.wrapped
+          curl -fsSL --retry 3 -o /tmp/appimagetool "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  /tmp/appimagetool" | sha256sum -c -
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run --no-appstream squashfs-root "$img"
+          rm -rf squashfs-root
+          "$img" --appimage-extract >/dev/null
+          bad=$(find squashfs-root ! -perm -o=r -print; find squashfs-root -type f -perm -u=x ! -perm -o=x -print)
+          if [[ -n $bad ]]; then echo "::error::not readable/executable for others:"; echo "$bad"; exit 1; fi
+          rm -rf squashfs-root
+          ls -l "$img"
+
       - name: Collect files
         shell: bash
         run: |
