@@ -7,8 +7,10 @@ name: Coverage
 # Left out, each for a reason (CONTRIBUTING.md#tests):
 # - the desktop app crate: it needs a webview and a desktop session; the live end-to-end tests
 #   cover it;
-# - crates/core/src/stt.rs: speech recognition with whisper.cpp, needs a speech model (75 MB and
-#   more); covered by the live end-to-end test;
+# - crates/core/src/stt.rs and stt_parakeet.rs: speech recognition with whisper.cpp and
+#   sherpa-onnx, needs a speech model (60 MB and more); covered by the live end-to-end test. The
+#   decisions around them (which model, the language rule, splitting long audio) are in
+#   speech.rs and covered;
 # - crates/core/src/{context,hotkey,insert}_linux.rs: X11, Wayland, evdev, desktop portals and
 #   the clipboard; the CI machine has no display, keyboard or desktop session. Their pure
 #   functions still have unit tests, which run.
@@ -24,7 +26,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   MIN_LINES: "84"
-  IGNORE: '(^|/)crates/core/src/(stt|context_linux|hotkey_linux|insert_linux)\.rs$'
+  IGNORE: '(^|/)crates/core/src/(stt|stt_parakeet|context_linux|hotkey_linux|insert_linux)\.rs$'
 
 jobs:
   coverage:
@@ -46,9 +48,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
             libssl-dev libasound2-dev libxkbcommon-dev libxdo-dev libdbus-1-dev
+      # With the Parakeet engine, as released (pinned libraries, see scripts/sherpa-onnx.sh).
+      - run: scripts/sherpa-onnx.sh
       - name: Tests with coverage
         run: >-
           cargo llvm-cov --workspace --exclude sayglyph-app --locked --json --summary-only
+          --features sayglyph-core/parakeet,sayglyph/parakeet
           --ignore-filename-regex "$IGNORE" --output-path coverage.json
       - name: Summary and threshold
         shell: bash

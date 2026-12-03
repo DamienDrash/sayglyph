@@ -111,7 +111,29 @@ The released Windows and Linux builds run the models on the processor, which wor
 - **Half the logical cores** for recognition (at least 4, at most 8): whisper.cpp's threads wait for each other at every step, so a second thread on a hyper-threaded core or on a busy core slows it down instead of up.
 - **Live text** only after a dictation showed that recognition runs faster than 0.3 × real time on this computer.
 
-Settings that were saved before keep their values. A graphics card is faster still: see [GPU builds](#gpu-builds).
+Settings that were saved before keep their values.
+
+### Parakeet
+
+**Parakeet TDT 0.6B v3** (NVIDIA, 670 MB) is a second speech engine, in every released build. On the processor it is 2–5 × faster than Whisper Small (0.4–1.2 s for 5–10 s of speech, measured under load) and about as accurate in English and German ([measurements](research/2026-12-03-parakeet.md)). It knows 25 European languages: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian.
+
+- Choose it under Models. For a dictation language it does not know, an installed Whisper model recognises instead; with *Automatic*, speech that turns out to be in another language is recognised again with that Whisper model. The Models screen says which one.
+- It takes no hints from the dictionary while listening; dictionary spellings are applied to the text afterwards.
+- Not the default: it dropped single words in two longer samples where Whisper did not, and it does not cover every language Sayglyph offers.
+
+#### Parakeet libraries
+
+Parakeet runs on [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with ONNX Runtime, linked statically (cargo feature `parakeet`). `scripts/sherpa-onnx.sh` downloads the official prebuilt libraries of the pinned sherpa-onnx release for this platform (macOS arm64, Windows x64, Linux x64), checks their SHA-256 and unpacks them into `target/sherpa-onnx/lib`; `.cargo/config.toml` points the build there, so the build itself never downloads anything. Building from source:
+
+```sh
+scripts/sherpa-onnx.sh
+cargo build --release -p sayglyph --features parakeet
+cd app && npx tauri build --features parakeet
+```
+
+Without the feature, nothing of this is needed, and choosing Parakeet makes a Whisper model recognise instead. Updating sherpa-onnx: raise the exact version of the `sherpa-onnx` crate in `crates/core/Cargo.toml`, then put the new release's version and the SHA-256 of each archive (the `digest` GitHub lists for the release asset, checked against a download) into the script.
+
+A graphics card is faster still: see [GPU builds](#gpu-builds).
 
 ## GPU builds
 

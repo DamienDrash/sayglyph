@@ -9,6 +9,8 @@ Sayglyph builds on these projects, linked into the binaries:
 - llama.cpp (MIT), through llama-cpp-2 (MIT OR Apache-2.0)
 - SQLCipher (BSD-3-Clause) and OpenSSL (Apache-2.0), through rusqlite
 - Tauri (MIT OR Apache-2.0)
+- sherpa-onnx (Apache-2.0) with ONNX Runtime (MIT), through the sherpa-onnx crate
+  (Apache-2.0), in builds with the Parakeet engine (all releases)
 
 Models are not part of this product. They are downloaded on request from
 their publishers on Hugging Face, pinned to a revision and checked against
@@ -17,3 +19,8 @@ a SHA-256 hash, and keep their own licences:
 - Silero VAD v5 (Silero Team, MIT; GGML conversion by ggml-org)
 - Qwen3-4B (Alibaba Cloud, Apache-2.0; GGUF by Qwen)
 - Qwen2.5-1.5B-Instruct (Alibaba Cloud, Apache-2.0; GGUF by Qwen)
+- Parakeet TDT 0.6B v3 (NVIDIA, CC-BY-4.0,
+  https://creativecommons.org/licenses/by/4.0/; source
+  https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3; ONNX int8 export by the
+  sherpa-onnx project, csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).
+  Sayglyph uses the weights unchanged.

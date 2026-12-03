@@ -14,6 +14,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  PARAKEET: sayglyph-core/parakeet,sayglyph/parakeet,sayglyph-app/parakeet
 
 jobs:
   audit:
@@ -107,9 +108,17 @@ jobs:
         shell: bash
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The Parakeet engine (feature `parakeet`, on in releases) links sherpa-onnx's static
+      # libraries: fetched from the pinned release and checked against their SHA-256 by the
+      # script; sherpa-onnx-sys's build script never downloads (.cargo/config.toml).
+      - run: scripts/sherpa-onnx.sh
+        shell: bash
+      - run: cargo clippy --workspace --all-targets --locked --features ${{ env.PARAKEET }} -- -D warnings
       # Unit and integration tests; the live end-to-end test (#[ignore]) needs a
       # desktop session, microphone permission and models: scripts/e2e-live.sh.
       - run: cargo test --workspace --locked
+      # Again with Parakeet: the language rule and its fallback take the other branch.
+      - run: cargo test --workspace --locked --features ${{ env.PARAKEET }}
 
   app:
     name: App bundle (unsigned)

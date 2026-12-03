@@ -12,11 +12,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 sign=1
-features=()
+features=(--features parakeet)
 for arg in "$@"; do
   case $arg in
     --no-sign) sign=0 ;;
-    --test-hooks) features=(--features test-hooks) ;;
+    --test-hooks) features=(--features parakeet,test-hooks) ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -27,7 +27,9 @@ triple="$(rustc -vV | sed -n 's/^host: //p')"
 # CPU's features (ggml would otherwise use -mcpu=native).
 export MACOSX_DEPLOYMENT_TARGET=13.0
 export GGML_NATIVE=OFF
-cargo build --release --locked -p sayglyph-model-host -p sayglyph
+# The Parakeet engine: sherpa-onnx's static libraries, pinned by SHA-256.
+scripts/sherpa-onnx.sh
+cargo build --release --locked -p sayglyph-model-host -p sayglyph --features sayglyph/parakeet
 mkdir -p app/src-tauri/binaries
 install -m 0755 target/release/sayglyph-llm "app/src-tauri/binaries/sayglyph-llm-$triple"
 install -m 0755 target/release/sayglyph "app/src-tauri/binaries/sayglyph-cli-$triple"
