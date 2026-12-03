@@ -500,18 +500,22 @@
     <dt>{t("settings.about.licence")}</dt>
     <dd>MIT OR Apache-2.0</dd>
     <dt>{t("settings.about.engine")}</dt>
-    <dd>whisper.cpp · llama.cpp · Silero VAD</dd>
+    <dd>whisper.cpp · sherpa-onnx · llama.cpp · Silero VAD</dd>
   </dl>
   <h3 class="lic-h">{t("settings.about.thirdParty")}</h3>
   <ul class="lic mono small">
     <li><span>whisper.cpp, llama.cpp, ggml</span><span>MIT</span></li>
     <li><span>OpenAI Whisper {t("settings.about.weights")}</span><span>MIT</span></li>
     <li><span>Qwen2.5 / Qwen3 {t("settings.about.weights")}</span><span>Apache-2.0</span></li>
+    <li><span>sherpa-onnx</span><span>Apache-2.0</span></li>
+    <li><span>ONNX Runtime</span><span>MIT</span></li>
+    <li><span>NVIDIA Parakeet TDT 0.6B v3 {t("settings.about.weights")}</span><span>CC-BY-4.0</span></li>
     <li><span>Silero VAD</span><span>MIT</span></li>
     <li><span>Tauri</span><span>MIT OR Apache-2.0</span></li>
     <li><span>Svelte</span><span>MIT</span></li>
     <li><span>Lucide</span><span>ISC</span></li>
   </ul>
+  <p class="small muted">{t("settings.about.parakeetCredit")}</p>
 </section>
 
 <Modal bind:open={auditOpen} title={t("settings.privacy.auditTitle")} wide>

@@ -164,9 +164,16 @@ export interface AppInfo {
 
 export type ModelKind = "speech" | "language" | "vad";
 
+export interface ModelPart {
+  file: string;
+  size: number;
+  sha256: string;
+}
+
 export interface ModelView {
   id: string;
   kind: ModelKind;
+  engine: "whisper" | "parakeet" | "llama_cpp" | "silero_vad";
   name: string;
   description: string;
   file: string;
@@ -176,12 +183,22 @@ export interface ModelView {
   sha256: string;
   license: string;
   recommended: boolean;
+  /** Recognition languages (ISO 639-1) of a speech model that does not know all of them; empty: all. */
+  languages: string[];
+  /** The files of a model of several files (in the folder `file`); empty for one file. */
+  parts: ModelPart[];
   installed: boolean;
   /** false if the organisation policy does not allow it. */
   allowed: boolean;
   /** true while a download is running. */
   downloading: boolean;
   active: boolean;
+  /** false if this build cannot run it (Parakeet without its engine). */
+  available: boolean;
+  /** false if a speech model does not recognise the dictation language. */
+  language_ok: boolean;
+  /** For a model with a language list: the Whisper model that recognises the other languages. */
+  stand_in: string | null;
 }
 
 export interface RunningApp {

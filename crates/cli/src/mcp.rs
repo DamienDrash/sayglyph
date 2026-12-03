@@ -208,7 +208,7 @@ impl Server {
             tool(
                 "transcribe_file",
                 "Transcribe an audio file",
-                "Transcribe an audio file on this computer with Sayglyph's local speech model (Whisper), optionally followed by the same clean-up as `clean_text`. Formats: wav, m4a, mp3, aiff, caf. Nothing is uploaded and nothing is stored in the history. Needs the speech model to be installed (see `get_status`); long files take a while. Read-only. Returns {text, raw, language}: the final text, the transcript before clean-up, and the detected language code.",
+                "Transcribe an audio file on this computer with Sayglyph's local speech model (Whisper or Parakeet), optionally followed by the same clean-up as `clean_text`. Formats: wav, m4a, mp3, aiff, caf. Nothing is uploaded and nothing is stored in the history. Needs the speech model to be installed (see `get_status`); long files take a while. Read-only. Returns {text, raw, language}: the final text, the transcript before clean-up, and the detected language code.",
                 obj(
                     json!({
                         "path": {

@@ -574,7 +574,24 @@
     },
     "serverSaved": "يستخدم التنقيح الآن خادمك المحلي.",
     "footer": "المصادر مستودعات Hugging Face عند مراجعة ثابتة. يُتجاهل أي تنزيل لا يتطابق SHA-256 الخاص به.",
-    "notInstalled": "غير مثبّت"
+    "notInstalled": "غير مثبّت",
+    "languages": "اللغات",
+    "languagesCount": {
+      "zero": "{count} لغة",
+      "one": "لغة واحدة",
+      "two": "لغتان",
+      "few": "{count} لغات",
+      "many": "{count} لغة",
+      "other": "{count} لغة"
+    },
+    "unavailable": "لا يستطيع هذا الإصدار من Sayglyph تشغيل هذا النموذج.",
+    "parakeet": {
+      "instead": "{language} ليست من لغاته: يتعرّف {model} بدلًا منه.",
+      "insteadNone": "{language} ليست من لغاته. نزّل نموذج Whisper للإملاء بـ{language}.",
+      "auto": "اللغة التلقائية: يُعاد التعرّف على الكلام بلغة أخرى باستخدام {model}.",
+      "autoNone": "اللغة التلقائية: تحتاج اللغات الأخرى إلى نموذج Whisper، ولا يوجد نموذج مثبّت.",
+      "dictionary": "لا يستخدم القاموس أثناء الاستماع؛ تُطبَّق تهجئاته على النص بعد ذلك."
+    }
   },
   "overlayPos": {
     "top": "الشق",
@@ -761,7 +778,8 @@
       "licence": "الترخيص",
       "engine": "المحركات",
       "thirdParty": "تراخيص الجهات الخارجية",
-      "weights": "الأوزان"
+      "weights": "الأوزان",
+      "parakeetCredit": "Parakeet TDT 0.6B v3 من NVIDIA، مرخّص بموجب CC BY 4.0 (creativecommons.org/licenses/by/4.0)؛ تصدير ONNX int8 من مشروع sherpa-onnx. يستخدم Sayglyph الأوزان دون تعديل."
     }
   },
   "help": {

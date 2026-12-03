@@ -490,7 +490,20 @@
     },
     "serverSaved": "পরিমার্জন এখন আপনার স্থানীয় সার্ভার ব্যবহার করছে।",
     "footer": "উৎসগুলো নির্দিষ্ট রিভিশনে থাকা Hugging Face রিপোজিটরি। যে ডাউনলোডের SHA-256 মেলে না তা বাতিল করা হয়।",
-    "notInstalled": "ইনস্টল করা নেই"
+    "notInstalled": "ইনস্টল করা নেই",
+    "languages": "ভাষা",
+    "languagesCount": {
+      "one": "{count}টি ভাষা",
+      "other": "{count}টি ভাষা"
+    },
+    "unavailable": "Sayglyph-এর এই বিল্ড এই মডেল চালাতে পারে না।",
+    "parakeet": {
+      "instead": "{language} এর ভাষাগুলোর মধ্যে নেই: এর বদলে {model} চেনে।",
+      "insteadNone": "{language} এর ভাষাগুলোর মধ্যে নেই। {language}-এ ডিক্টেট করতে একটি Whisper মডেল ডাউনলোড করুন।",
+      "auto": "স্বয়ংক্রিয় ভাষা: অন্য ভাষার কথা {model} দিয়ে আবার চেনা হয়।",
+      "autoNone": "স্বয়ংক্রিয় ভাষা: অন্য ভাষার জন্য Whisper মডেল দরকার, কিন্তু কোনোটি ইনস্টল করা নেই।",
+      "dictionary": "শোনার সময় অভিধান থেকে ইঙ্গিত নেয় না; এর বানানগুলো পরে লেখায় প্রয়োগ করা হয়।"
+    }
   },
   "overlayPos": {
     "top": "নচ",
@@ -665,7 +678,8 @@
       "licence": "লাইসেন্স",
       "engine": "ইঞ্জিন",
       "thirdParty": "তৃতীয় পক্ষের লাইসেন্স",
-      "weights": "ওয়েট"
+      "weights": "ওয়েট",
+      "parakeetCredit": "Parakeet TDT 0.6B v3, NVIDIA-র তৈরি, CC BY 4.0 লাইসেন্সে (creativecommons.org/licenses/by/4.0); ONNX int8 এক্সপোর্ট sherpa-onnx প্রকল্পের। Sayglyph ওয়েটগুলো অপরিবর্তিত ব্যবহার করে।"
     }
   },
   "help": {

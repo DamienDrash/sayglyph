@@ -132,11 +132,18 @@ export const info: AppInfo = {
 // ------------------------------------------------------------------ models
 
 const WHISPER_REV = "5359861c739e955e79d9a303bcbc70fb988958b1";
-const model = (m: Omit<ModelView, "allowed" | "downloading" | "active" | "installed"> & Partial<ModelView>): ModelView => ({
+type Defaulted = "allowed" | "downloading" | "active" | "installed" | "engine" | "languages" | "parts" | "available" | "language_ok" | "stand_in";
+const model = (m: Omit<ModelView, Defaulted> & Partial<ModelView>): ModelView => ({
   allowed: true,
   downloading: false,
   active: false,
   installed: false,
+  engine: m.kind === "speech" ? "whisper" : m.kind === "language" ? "llama_cpp" : "silero_vad",
+  languages: [],
+  parts: [],
+  available: true,
+  language_ok: true,
+  stand_in: null,
   ...m,
 });
 
@@ -196,6 +203,28 @@ export const models: ModelView[] = [
     license: "MIT",
     recommended: false,
     installed: !firstRun,
+  }),
+  model({
+    id: "parakeet-tdt-0.6b-v3-int8",
+    kind: "speech",
+    engine: "parakeet",
+    name: "Parakeet TDT 0.6B v3 (int8)",
+    description: "Fastest without a graphics card; 25 European languages. Other languages use a Whisper model.",
+    file: "parakeet-tdt-0.6b-v3-int8",
+    repo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+    revision: "ed5d745623472f97cfc2e6c2916ee248798fc5a8",
+    size: 670_576_784,
+    sha256: "bb1d06a895b197cd69f0790ddb458a43c48200639d9ff72d39cde203058df1c8",
+    license: "CC-BY-4.0",
+    recommended: false,
+    languages: ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"],
+    parts: [
+      { file: "encoder.int8.onnx", size: 652_282_294, sha256: "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479" },
+      { file: "decoder.int8.onnx", size: 11_845_274, sha256: "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5" },
+      { file: "joiner.int8.onnx", size: 6_355_277, sha256: "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98" },
+      { file: "tokens.txt", size: 93_939, sha256: "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d" },
+    ],
+    stand_in: "Whisper Large v3 Turbo (Q5)",
   }),
   model({
     id: "qwen2.5-1.5b",

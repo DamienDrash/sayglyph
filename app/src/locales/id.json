@@ -469,7 +469,20 @@
     },
     "serverSaved": "Perapian kini menggunakan server lokal Anda.",
     "footer": "Sumbernya adalah repositori Hugging Face pada revisi tetap. Unduhan yang SHA-256-nya tidak cocok akan dibuang.",
-    "notInstalled": "Tidak terinstal"
+    "notInstalled": "Tidak terinstal",
+    "languages": "Bahasa",
+    "languagesCount": {
+      "one": "{count} bahasa",
+      "other": "{count} bahasa"
+    },
+    "unavailable": "Build Sayglyph ini tidak dapat menjalankan model ini.",
+    "parakeet": {
+      "instead": "{language} bukan salah satu bahasanya: {model} yang mengenali sebagai gantinya.",
+      "insteadNone": "{language} bukan salah satu bahasanya. Unduh model Whisper untuk mendikte dalam {language}.",
+      "auto": "Bahasa otomatis: ucapan dalam bahasa lain dikenali ulang dengan {model}.",
+      "autoNone": "Bahasa otomatis: bahasa lain memerlukan model Whisper, dan belum ada yang terpasang.",
+      "dictionary": "Tidak memakai petunjuk kamus saat mendengarkan; ejaan kamus diterapkan pada teks sesudahnya."
+    }
   },
   "overlayPos": {
     "top": "Takik",
@@ -641,7 +654,8 @@
       "licence": "Lisensi",
       "engine": "Mesin",
       "thirdParty": "Lisensi pihak ketiga",
-      "weights": "bobot"
+      "weights": "bobot",
+      "parakeetCredit": "Parakeet TDT 0.6B v3 dari NVIDIA, berlisensi CC BY 4.0 (creativecommons.org/licenses/by/4.0); ekspor ONNX int8 oleh proyek sherpa-onnx. Sayglyph memakai bobotnya tanpa perubahan."
     }
   },
   "help": {

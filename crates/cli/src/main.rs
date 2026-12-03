@@ -510,6 +510,27 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
         models::installed(speech),
         speech.id.into(),
     ));
+    if !speech.languages.is_empty() {
+        // Parakeet: the engine is in this build, and the dictation language
+        // is one of its own or a Whisper model stands in.
+        let policy = Policy::load().unwrap_or_default();
+        let plan =
+            sayglyph_core::speech::plan(&s.speech_model, &s.language, models::installed, |m| {
+                policy.model_allowed(m.id)
+            });
+        checks.push((
+            "Speech engine".into(),
+            plan.as_ref().is_ok_and(|p| p.instead.is_none()),
+            match &plan {
+                Ok(p) if p.instead.is_some() => format!("{} instead", p.primary.id),
+                Ok(p) => p.fallback.map_or_else(
+                    || "parakeet".into(),
+                    |f| format!("parakeet, {} for other languages", f.id),
+                ),
+                Err(e) => format!("{e:#}"),
+            },
+        ));
+    }
     if let sayglyph_core::settings::LlmProvider::Builtin { model } = &s.llm {
         let m = models::find(model)?;
         checks.push(("Clean-up model".into(), models::installed(m), m.id.into()));
