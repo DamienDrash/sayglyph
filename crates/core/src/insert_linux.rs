@@ -298,7 +298,7 @@ mod remote {
             .select_devices(
                 &session,
                 SelectDevicesOptions::default()
-                    .set_devices(ashpd::enumflags2::BitFlags::from(DeviceType::Keyboard))
+                    .set_devices(DeviceType::KEYBOARD)
                     .set_persist_mode(PersistMode::ExplicitlyRevoked)
                     .set_restore_token(token.as_deref()),
             )

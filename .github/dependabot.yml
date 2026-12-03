@@ -26,6 +26,12 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # svelte-check 4.7 accepts TypeScript 5 and 6 only (peer range "^5.0.0 || ^6.0.0"), so
+      # TypeScript 7 cannot be installed (npm ERESOLVE). Remove this once svelte-check supports
+      # the next major; minor and patch updates of TypeScript 5 still come in the group above.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /packaging/docker
     schedule:

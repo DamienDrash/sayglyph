@@ -610,8 +610,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
     TrayIconBuilder::with_id("main")
-        .icon(icon)
-        .icon_as_template(true)
+        // Tints the glyph on macOS only; elsewhere the same as `.icon(icon)`.
+        .icon_templated(icon)
         .tooltip("Sayglyph")
         .menu(&menu)
         .show_menu_on_left_click(true)

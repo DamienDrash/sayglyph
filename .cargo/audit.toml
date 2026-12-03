@@ -10,26 +10,17 @@
 # Sayglyph, and when to look again. Review this file with every release.
 
 [advisories]
-ignore = [
-    # RUSTSEC-2024-0429 – glib 0.18.5: unsound Iterator impls on `glib::VariantStrIter`.
-    # Comes with Tauri 2 / wry, which use gtk-rs 0.18 on Linux, so the Linux packages contain
-    # it (macOS and Windows builds do not). Sayglyph's own code never touches glib
-    # variants; the unsound iterator is only reachable through `glib::VariantStrIter`, which
-    # neither Tauri nor wry use for anything Sayglyph feeds from outside. No fixed 0.18 exists;
-    # re-check with every Tauri release and drop this once Tauri moves to gtk-rs 0.20+.
-    "RUSTSEC-2024-0429",
-]
+# Nothing is ignored. RUSTSEC-2024-0429 (glib 0.18 unsound VariantStrIter) went away with
+# Tauri 2.13, which moved to gtk-rs 0.19 / glib 0.22 on Linux.
+ignore = []
 informational_warnings = ["unmaintained", "unsound", "notice"]
 
 [output]
 deny = ["unsound", "yanked"]
 quiet = false
 
-# Known "unmaintained" warnings (not ignored, listed for review), as of 2026-12-02.
+# Known "unmaintained" warnings (not ignored, listed for review), as of 2026-12-03.
 # osv-scanner.toml lists the same IDs; CI checks that every ID there is explained here:
 # - RUSTSEC-2026-0543 chrono 0.4: dates of history and stats. No drop-in successor yet.
-# - RUSTSEC-2024-0370 proc-macro-error 1.0 via glib-macros 0.18 (Linux only, build time).
-# - RUSTSEC-2025-0075, RUSTSEC-2025-0080, RUSTSEC-2025-0081, RUSTSEC-2025-0098,
-#   RUSTSEC-2025-0100: unic-* 0.9 via urlpattern -> tauri-utils.
 # - RUSTSEC-2026-0370, RUSTSEC-2026-0371, RUSTSEC-2026-0372: zvariant, zbus_names,
-#   zvariant_derive via zbus (Linux only, Tauri plugins and keyring).
+#   zvariant_derive via zbus 5 (Linux only, Tauri plugins and keyring).

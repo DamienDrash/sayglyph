@@ -4,7 +4,7 @@ Thank you! Helpful contributions: bug reports with `sayglyph doctor` output, app
 
 ## Building
 
-Requirements: macOS 13+ on Apple silicon, Rust ≥ 1.89 (rustup installs the exact version in `rust-toolchain.toml`), Xcode command line tools, CMake, Node.js 22.
+Requirements: macOS 13+ on Apple silicon, Rust ≥ 1.94 (rustup installs the exact version in `rust-toolchain.toml`), Xcode command line tools, CMake, Node.js 22.
 
 ```bash
 cargo build --workspace

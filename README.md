@@ -27,7 +27,7 @@
   <img src="https://img.shields.io/badge/account-none-ee7f2d" alt="Account: none">
   <img src="https://img.shields.io/badge/dictation-99%20languages-ee7f2d" alt="Dictation in 99 languages">
   <img src="https://img.shields.io/badge/app-12%20languages-ee7f2d" alt="App in 12 languages">
-  <img src="https://img.shields.io/badge/Rust-1.89%2B-b7410e?logo=rust" alt="Rust 1.89+">
+  <img src="https://img.shields.io/badge/Rust-1.94%2B-b7410e?logo=rust" alt="Rust 1.94+">
   <img src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri" alt="Tauri 2">
   <a href="docs/MCP.md"><img src="https://img.shields.io/badge/MCP-server-7c5cff" alt="MCP server"></a>
   <br>
@@ -189,7 +189,7 @@ Requirements on macOS: 8 GB memory (16 GB recommended for the default clean-up m
 
 ```bash
 git clone https://github.com/DamienDrash/sayglyph && cd sayglyph
-scripts/build-app.sh                  # needs Rust ≥ 1.89, Node.js 22, CMake, Xcode command line tools
+scripts/build-app.sh                  # needs Rust ≥ 1.94, Node.js 22, CMake, Xcode command line tools
 open target/release/bundle/dmg/Sayglyph_*.dmg
 ```
 
