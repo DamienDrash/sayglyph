@@ -1,6 +1,6 @@
 # ROADMAP · Sayglyph
 
-**Stand:** 2026-12-02 · **Fortschritt: 92,6 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
+**Stand:** 2026-12-02 · **Fortschritt: 92,7 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
 Sayglyph: lokale Diktier-App für macOS, Windows und Linux in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Rechner). Seit dem Port (M7) sind die Gewichte neu verteilt; der Fortschritt sinkt dadurch, ohne dass etwas verloren ging. „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
