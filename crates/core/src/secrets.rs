@@ -18,8 +18,20 @@ use anyhow::{Context, Result, anyhow};
 const SERVICE: &str = "Sayglyph";
 const ACCOUNT: &str = "database-key";
 
+/// The key from `SAYGLYPH_DB_KEY`, if set. Then the credential store is not
+/// used at all: the key is neither read from it nor stored in it.
+fn key_from_env() -> Option<String> {
+    std::env::var("SAYGLYPH_DB_KEY").ok()
+}
+
+/// Whether the database key lives in the credential store (and only then
+/// may [`delete_database_key`] remove the entry there).
+fn uses_credential_store(env_key: Option<&str>) -> bool {
+    env_key.is_none()
+}
+
 pub fn database_key() -> Result<[u8; 32]> {
-    if let Ok(k) = std::env::var("SAYGLYPH_DB_KEY") {
+    if let Some(k) = key_from_env() {
         return parse(&k);
     }
     let entry = keyring::Entry::new(SERVICE, ACCOUNT).map_err(|e| anyhow!("{STORE}: {e}"))?;
@@ -38,7 +50,15 @@ pub fn database_key() -> Result<[u8; 32]> {
 }
 
 /// Deletes the key; the database becomes unreadable (crypto-shredding).
+///
+/// With `SAYGLYPH_DB_KEY` set the key never came from the credential store,
+/// so nothing is deleted there: the entry belongs to the installation that
+/// uses it, and a headless run or a test in a throwaway `SAYGLYPH_HOME` must
+/// not shred the person's own database.
 pub fn delete_database_key() -> Result<()> {
+    if !uses_credential_store(key_from_env().as_deref()) {
+        return Ok(());
+    }
     let entry = keyring::Entry::new(SERVICE, ACCOUNT).map_err(|e| anyhow!("{STORE}: {e}"))?;
     match entry.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
@@ -54,6 +74,15 @@ fn parse(s: &str) -> Result<[u8; 32]> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_key_from_the_environment_leaves_the_credential_store_alone() {
+        assert!(super::uses_credential_store(None));
+        assert!(!super::uses_credential_store(Some(&"ab".repeat(32))));
+        // Even an unusable value: database_key() fails on it, and reset must
+        // still not delete the entry of another installation.
+        assert!(!super::uses_credential_store(Some("")));
+    }
+
     #[test]
     fn parses_hex_keys() {
         let k = super::parse(&"ab".repeat(32)).unwrap();
