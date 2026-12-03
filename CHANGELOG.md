@@ -34,6 +34,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - The shortcut keeps working after sleep, secure input and a busy system: macOS turns Sayglyph's key listener back on also when it was switched off without notice, and builds a new one if it is gone; Windows installs its keyboard hook again after sleep and every few minutes; a listener that stops (Linux portal restarted, X connection lost) is started again within two seconds. A shortcut released while the listener was off no longer leaves a dictation running or swallows the next press.
 - The app's window no longer freezes while the store, files, the keychain, audio devices or System Settings are used: those commands run off the main thread, and transcribing a file no longer blocks dictation and the history while it runs.
 - A large dictionary no longer switches off the clean-up model: with several hundred terms the prompt overflowed the model's context and every dictation was cleaned up by the rules only. The prompt now takes the terms you said first and the rest as far as they fit.
+- `sayglyph reset --yes` and *Delete all data* no longer delete the keychain's database key when the key comes from `SAYGLYPH_DB_KEY`; a headless run or a test with its own key could make the history of the normal installation unreadable.
 - History: with a search, *Show more* counts and pages through the entries the search finds, not the whole history.
 
 ### Changed
