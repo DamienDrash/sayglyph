@@ -102,6 +102,9 @@ fn args() -> Result<Args> {
     Ok(a)
 }
 
+/// Cycles after the warm-up needed before the memory slope means anything.
+const MIN_STEADY: usize = 20;
+
 /// One row of the CSV.
 struct Row {
     cycle: usize,
@@ -480,7 +483,11 @@ fn run() -> Result<bool> {
         println!("FAIL: {what}");
         ok = false;
     };
-    if kib_per_cycle > a.max_rss_kib_per_cycle {
+    if steady.len() < MIN_STEADY {
+        println!(
+            "note: fewer than {MIN_STEADY} cycles after the warm-up; the memory slope is not judged"
+        );
+    } else if kib_per_cycle > a.max_rss_kib_per_cycle {
         fail(format!(
             "memory grows {kib_per_cycle:.2} KiB per cycle (limit {})",
             a.max_rss_kib_per_cycle
