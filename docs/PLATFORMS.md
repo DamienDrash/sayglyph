@@ -111,18 +111,32 @@ The released Windows and Linux builds run the models on the processor, which wor
 - **Half the logical cores** for recognition (at least 4, at most 8): whisper.cpp's threads wait for each other at every step, so a second thread on a hyper-threaded core or on a busy core slows it down instead of up.
 - **Live text** only after a dictation showed that recognition runs faster than 0.3 × real time on this computer.
 
-Settings that were saved before keep their values. A graphics card is faster still:
+Settings that were saved before keep their values. A graphics card is faster still: see [GPU builds](#gpu-builds).
 
 ## GPU builds
 
-Builds for a graphics card can be built from source: Faster builds for a graphics card can be built from source:
+The released Windows and Linux packages run on the processor so that they start on every computer. If you have a graphics card, you can build Sayglyph yourself so that speech recognition and clean-up run on it. That is several times faster and makes the Mac's defaults usable: Large v3 Turbo, clean-up with the local language model and live text.
+
+**Vulkan** works with most AMD, Intel and NVIDIA graphics cards. **CUDA** is for NVIDIA cards only and is usually the fastest there.
+
+What you need besides the normal build requirements (Rust, Node.js 22, CMake, a C/C++ compiler):
+
+| | Vulkan | CUDA |
+|---|---|---|
+| **Linux** (Debian/Ubuntu) | `sudo apt install libvulkan-dev glslc` and a Vulkan driver (`mesa-vulkan-drivers`, or your vendor's driver); check with `vulkaninfo --summary` | the [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) and the NVIDIA driver |
+| **Windows** | the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) (sets `VULKAN_SDK`) and a current graphics driver | the [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) and the NVIDIA driver |
+
+Build:
 
 ```sh
-scripts/sidecars.sh --features sayglyph-model-host/vulkan    # language model on Vulkan
-cd app && npx tauri build -- --features vulkan                # speech model on Vulkan
+git clone https://github.com/DamienDrash/sayglyph && cd sayglyph
+scripts/sidecars.sh --features sayglyph-model-host/vulkan    # language model on the GPU
+cd app && npm ci && npx tauri build -- --features vulkan     # speech recognition on the GPU
 ```
 
-`cuda` instead of `vulkan` builds for NVIDIA CUDA (needs the CUDA toolkit). Vulkan needs the Vulkan SDK when building and a Vulkan driver when running. GPU builds start with the Mac's defaults (Large v3 Turbo, clean-up with the model, live text). The released packages stay CPU-only for now: a Vulkan build links the Vulkan loader, so it would not start on a computer without a Vulkan driver (virtual machines, some servers); shipping it needs a second package or runtime loading of the back end.
+Replace `vulkan` with `cuda` in both lines for CUDA. The installers are in `target/release/bundle/` (NSIS and MSI on Windows; deb, rpm and AppImage on Linux). Your own build is not code-signed. It still looks for updates to the official releases, and installing one would replace it with the processor build: switch off *Check for updates automatically* in Settings → Updates and build again for a new version.
+
+GPU builds start with the Mac's defaults. A Vulkan build links the Vulkan loader, so it does not start on a computer without a Vulkan driver (virtual machines, some servers). That is why the released packages stay on the processor for now; one package that uses the graphics card when there is one is planned after 1.0.
 
 ## Organisation policy
 

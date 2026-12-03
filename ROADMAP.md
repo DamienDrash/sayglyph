@@ -93,5 +93,6 @@ Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche a
 ## Ideen nach v0.1 (aus der Marktrecherche, nicht gewichtet)
 - Handtests auf echten Windows- und Linux-Desktops (X11, Wayland GNOME/KDE): nice to have, Nutzer bestätigen sie mit der Zeit (Damien 2026-12-02)
 - Gegenlesen der Übersetzungen durch Muttersprachler: nicht nötig, „passt so“ (Damien 2026-12-02)
+- Nach 1.0: ein Windows/Linux-Paket, das die Grafikkarte (Vulkan) nutzt, wenn eine da ist, sonst den Prozessor; bis dahin Anleitung zum Selbstbauen in docs/PLATFORMS.md#gpu-builds (Damien 2026-12-03)
 - Weitere UI-Sprachen (z. B. Italienisch, Japanisch)
 - Homebrew-Cask, MCP-Registry-Eintrag, `.mcpb`-Paket für Claude Desktop
