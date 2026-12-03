@@ -11,14 +11,14 @@
 
 <p align="center">
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/v/release/DamienDrash/sayglyph?include_prereleases&label=release&color=ee7f2d" alt="Latest release"></a>
+  <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/v/release/DamienDrash/sayglyph?label=release&color=ee7f2d" alt="Latest release"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/downloads/DamienDrash/sayglyph/total?label=downloads&color=ee7f2d" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/macOS-beta-ee7f2d" alt="macOS: beta">
+  <img src="https://img.shields.io/badge/status-stable%201.0-ee7f2d" alt="Status: stable 1.0">
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License: MIT OR Apache-2.0"></a>
   <a href="https://github.com/sponsors/DamienDrash"><img src="https://img.shields.io/github/sponsors/DamienDrash?label=Sponsor&logo=GitHub" alt="Sponsor"></a>
   <br>
   <a href="#installation"><img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Apple%20silicon-0b1020?logo=apple" alt="macOS 13+ on Apple silicon"></a>
-  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-alpha-0b1020" alt="Windows and Linux: alpha"></a>
+  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-x64-0b1020" alt="Windows and Linux on x64"></a>
   <a href="#package-managers"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
   <a href="#package-managers"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
   <br>
@@ -31,6 +31,7 @@
   <img src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri" alt="Tauri 2">
   <a href="docs/MCP.md"><img src="https://img.shields.io/badge/MCP-server-7c5cff" alt="MCP server"></a>
   <br>
+  <a href="https://www.bestpractices.dev/projects/17437"><img src="https://www.bestpractices.dev/projects/17437/badge" alt="OpenSSF Best Practices: silver"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/DamienDrash/sayglyph"><img src="https://api.scorecard.dev/projects/github.com/DamienDrash/sayglyph/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml/badge.svg" alt="REUSE compliant"></a>
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
