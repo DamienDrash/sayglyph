@@ -34,6 +34,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - Better contrast: darker accent text in light mode, text fields and selects with a visible edge (3:1), key caps in search fields.
 - The engine status in the sidebar is no longer read out while it changes, so a screen reader never speaks while the microphone is open.
 - The release workflow no longer builds macOS (it is built and notarized on the maintainer's Mac) and writes the update manifest `latest.json`.
+- Tauri 2.13 (from 2.11) with its plugins, among them the dialog plugin 2.9 and the updater plugin 2.14 (signatures with a non-canonical Ed25519 value are rejected; on macOS a failed update no longer removes the installed app). Building from source needs Rust 1.94 or newer (was 1.89).
 
 ### Changed
 - Upgrades keep your data: a settings value this version cannot read takes its default instead of resetting the whole file, settings of a newer version are kept, and copies of the settings file and the encrypted database are made (owner-only) before they are upgraded. An older Sayglyph leaves a database upgraded by a newer one untouched.
