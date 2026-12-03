@@ -20,6 +20,8 @@ path = "src/main.rs"
 # GPU speech recognition on Windows and Linux (see crates/core/Cargo.toml).
 vulkan = ["sayglyph-core/vulkan"]
 cuda = ["sayglyph-core/cuda"]
+# The Parakeet speech engine (see crates/core/Cargo.toml); on in releases.
+parakeet = ["sayglyph-core/parakeet"]
 # Only for scripts/e2e-app.sh (see crates/core/Cargo.toml).
 test-hooks = ["sayglyph-core/test-hooks"]
 

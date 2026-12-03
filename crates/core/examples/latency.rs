@@ -9,6 +9,8 @@
 //!     [--cleanup] [--llm qwen2.5-1.5b] [--live | --partial] [--language de] a.wav b.wav …
 //! ```
 //!
+//! Parakeet (`--model parakeet-tdt-0.6b-v3-int8`) needs a build with
+//! `--features parakeet` and always runs on the processor.
 //! `--cpu` keeps whisper.cpp off the GPU (a stand-in for CPU-only Windows and
 //! Linux builds); `--cleanup` adds the built-in language model as in a
 //! dictation; `--live` plays each file in real time and runs live-text passes
@@ -100,7 +102,12 @@ fn main() -> Result<()> {
         .filter(|m| models::installed(m))
         .and_then(|m| models::path(m).ok());
     let t0 = Instant::now();
-    let mut t = Transcriber::load_with(&a.model, &path, vad, !a.cpu)?;
+    let parakeet = models::find(&a.model).is_ok_and(|m| m.engine == models::Engine::Parakeet);
+    let mut t = if parakeet {
+        Transcriber::load_parakeet(&a.model, &path)?
+    } else {
+        Transcriber::load_with(&a.model, &path, vad, !a.cpu)?
+    };
     if let Some(n) = a.threads {
         t.set_threads(n);
     }
