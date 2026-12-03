@@ -86,6 +86,8 @@ jobs:
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        # bash on Windows too (Git Bash); the default there is PowerShell.
+        shell: bash
         run: |
           if [[ -z "$KEY" || -z "$PASSWORD" ]]; then
             echo "::error::TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD must be secrets of the release environment (docs/RELEASING.md)."
