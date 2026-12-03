@@ -1,6 +1,6 @@
 # ROADMAP · Sayglyph
 
-**Stand:** 2026-12-02 · **Fortschritt: 90,6 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
+**Stand:** 2026-12-02 · **Fortschritt: 92,6 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
 Sayglyph: lokale Diktier-App für macOS, Windows und Linux in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Rechner). Seit dem Port (M7) sind die Gewichte neu verteilt; der Fortschritt sinkt dadurch, ohne dass etwas verloren ging. „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
@@ -70,13 +70,13 @@ Referenzdokumente: [README](README.md) · [Plattformen](docs/PLATFORMS.md) · [B
 - [~] **M7.5 Linux-Build und Tests in einer Lima-VM** ⚙ — laut Port-Sitzung grün; Protokoll liegt nicht im Repo, Beleg nachtragen
 - [x] **M7.6 CI auf allen drei Plattformen einmal grün** — Lauf 46907657561; Release-Lauf 46914150276 baut alle drei Plattformen
 
-## M8 · Nach der Veröffentlichung · Gewicht 4 · erfüllt: 2,7
+## M8 · Nach der Veröffentlichung · Gewicht 4 · erfüllt: 4
 Ergebnis der Funktionsbewertung vom 2026-12-02: Der Kern ist vollständig; diese Punkte kommen nach der Veröffentlichung.
 - [x] **M8.1 Lernendes Wörterbuch aus Korrekturen** ⚙ — wenn der Nutzer eingefügten Text korrigiert, „gehört als“-Einträge vorschlagen — Beleg: Merge e9d0654: `crates/core/src/learn.rs`, Vorschläge unter Wörterbuch, Richtlinie `LearnFromCorrections`; 15 Tests
 - [x] **M8.2 Kontext aus dem fokussierten Feld** ⚙ — Namen und Begriffe aus dem Feld (z. B. der Mail, auf die man antwortet) als Hinweise für Erkennung und Glättung — Beleg: Merge e9d0654: `crates/core/src/hints.rs`, nur Einzelbegriffe, Schutz `pipeline::adds_context_term`, Richtlinie `ContextFromField`; 11 Tests
-- [ ] **M8.3 Text schon während des Sprechens (Streaming), Parakeet als schnelle Erkennung** ⚙
+- [x] **M8.3 Text schon während des Sprechens (Streaming), Parakeet als schnelle Erkennung** ⚙ — Beleg: #12 Live-Text (`crates/core/src/live.rs`, 13 Tests), #14 Parakeet TDT 0.6B v3 als zweite Erkennung (sherpa-onnx gepinnt, Mehrdatei-Modelle, Rückfall auf Whisper), Messungen `docs/research/2026-12-03-parakeet.md`
 
-## M9 · Stabil 1.0 · Gewicht 15 · erfüllt: 8,2
+## M9 · Stabil 1.0 · Gewicht 15 · erfüllt: 8,9
 Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche automatisierte Handtests; nur wenn alle bestehen, Version v1.0.0 (stable).
 - [x] **M9.1 Signierte automatische Updates (Tauri-Updater, eigene Signatur), per MDM-Richtlinie abschaltbar** ⚙ — Beleg: Merge 5780e98: `tauri-plugin-updater`, Schlüssel E0785705BFF7F8AF in geschützter Umgebung `release`, Richtlinie `UpdatesEnabled`, `docs/RELEASING.md`, `scripts/release-macos.sh`; erstes echtes Update erst ab v1.0.0
 - [x] **M9.2 Schnittstellen festgeschrieben (CLI, MCP-Werkzeuge, Richtlinienschlüssel, Einstellungsformat) und getesteter Umstieg 0.2 → 1.0 (Einstellungen, verschlüsselte Datenbank)** ⚙ — Beleg: Merge 37f8ab5: `docs/STABILITY.md`, Vertrags-Snapshots (CLI, MCP, Richtlinien, Einstellungen, DB-Schema), Upgrade-Tests mit Daten aus v0.2.0
@@ -86,7 +86,7 @@ Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche a
 - [ ] **M9.6 OpenSSF Best Practices bis Silber** ⚙👤 — Formular braucht Damiens Anmeldung (Claude in Chrome)
 - [x] **M9.7 Dokumentation: Fehlerbehebung je Plattform und FAQ** ⚙ — Beleg: Merge 37f8ab5: `docs/TROUBLESHOOTING.md`, `docs/FAQ.md`
 - [ ] **M9.8 Dauertest (Stunden, Ruhezustand, Monitor- und Mikrofonwechsel, Layoutwechsel) ohne Speicherzuwachs; Hauptthread-Aufrufe geprüft** ⚙
-- [ ] **M9.9 Leistung auf Windows und Linux: Vulkan-Builds oder kleineres Standardmodell, Messziel ≤ 2 s vom Loslassen bis Text** ⚙
+- [~] **M9.9 Leistung auf Windows und Linux: Vulkan-Builds oder kleineres Standardmodell, Messziel ≤ 2 s vom Loslassen bis Text** ⚙ — Beleg: #12 CPU-Standards (Whisper Small Q5, Aufräumen nach Regeln, halbe Kerne): ~2 s auf 4 Kernen (M1-Ersatzmessung, `docs/research/2026-12-02-latency.md`); x86-Laptop noch nicht gemessen; Vulkan als Selbstbau-Anleitung (#13), Paket nach 1.0
 - [ ] **M9.10 Umfangreiche automatisierte Handtests bestanden** ⚙
 - [ ] **M9.11 Version v1.0.0 (stable) veröffentlicht** ⚙
 
