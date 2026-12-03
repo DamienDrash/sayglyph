@@ -301,14 +301,18 @@ pub fn get_history(
 ) -> R<Value> {
     if state.engine.shared.policy.history_suspended {
         // Hidden, not an error: the screen shows an empty history.
-        return Ok(json!({"entries": [], "total": 0}));
+        return Ok(json!({"entries": [], "total": 0, "matches": 0}));
     }
     state
         .engine
         .with_store(|st| {
             let entries: Vec<HistoryEntry> =
                 st.history(search.as_deref(), limit.min(500), offset)?;
-            Ok(json!({"entries": entries, "total": st.history_count()?}))
+            Ok(json!({
+                "entries": entries,
+                "total": st.history_count()?,
+                "matches": st.history_matches(search.as_deref())?,
+            }))
         })
         .map_err(err)
 }
