@@ -469,7 +469,20 @@
     },
     "serverSaved": "润色现在使用你的本地服务器。",
     "footer": "来源为固定版本的 Hugging Face 仓库。SHA-256 不匹配的下载会被丢弃。",
-    "notInstalled": "未安装"
+    "notInstalled": "未安装",
+    "languages": "语言",
+    "languagesCount": {
+      "one": "{count} 种语言",
+      "other": "{count} 种语言"
+    },
+    "unavailable": "此版本的 Sayglyph 无法运行该模型。",
+    "parakeet": {
+      "instead": "{language} 不在它支持的语言中：改由 {model} 识别。",
+      "insteadNone": "{language} 不在它支持的语言中。请下载一个 Whisper 模型以用{language}听写。",
+      "auto": "自动语言：其他语言的语音会再用 {model} 识别一次。",
+      "autoNone": "自动语言：其他语言需要 Whisper 模型，但尚未安装。",
+      "dictionary": "识别时不使用词典提示；词典中的拼写会在识别后应用到文本。"
+    }
   },
   "overlayPos": {
     "top": "刘海",
@@ -641,7 +654,8 @@
       "licence": "许可证",
       "engine": "引擎",
       "thirdParty": "第三方许可证",
-      "weights": "权重"
+      "weights": "权重",
+      "parakeetCredit": "Parakeet TDT 0.6B v3，NVIDIA 出品，采用 CC BY 4.0 许可（creativecommons.org/licenses/by/4.0）；ONNX int8 导出由 sherpa-onnx 项目提供。Sayglyph 未修改权重。"
     }
   },
   "help": {

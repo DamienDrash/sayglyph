@@ -21,13 +21,13 @@ Protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05.
 
 | Tool | Effect | What it does | Returns |
 |---|---|---|---|
-| `get_status` | reads | version, installed models and the settings that shape dictation; call it first | `{version, models, speech_model, language, cleanup, history}` |
+| `get_status` | reads | version, installed models (ids as in `sayglyph models list`, e.g. `whisper-large-v3-turbo-q5`, `parakeet-tdt-0.6b-v3-int8`) and the settings that shape dictation; call it first | `{version, models, speech_model, language, cleanup, history}` |
 | `get_stats` | reads | words, wpm, streaks, time saved, words per day, top apps – counts only | the statistics object |
 | `list_dictionary` | reads | dictionary terms and their `heard_as` replacements | `{entries: [{id, term, heard_as, created_at}]}` |
 | `list_dictionary_suggestions` | reads | entries the learning dictionary proposes after you corrected a dictated word; none is in effect until accepted | `{suggestions: [{id, term, heard_as, created_at}]}` |
 | `list_snippets` | reads | snippet cues and texts | `{snippets: [{id, trigger, expansion, created_at, uses}]}` |
 | `clean_text` | reads | runs the clean-up on a text (1–20,000 characters) in a style (`formal` by default); rules only if the local model is off or missing | `{text, used_model, words}` |
-| `transcribe_file` | reads | transcribes a wav, m4a, mp3, aiff or caf file given by **absolute** path, cleaned up unless `cleanup` is false; nothing is stored | `{text, raw, language}` |
+| `transcribe_file` | reads | transcribes a wav, m4a, mp3, aiff or caf file given by **absolute** path with the chosen speech model (Whisper, or Parakeet with a Whisper model for languages it does not know), cleaned up unless `cleanup` is false; nothing is stored | `{text, raw, language}` |
 | `search_history` | reads | case-insensitive search in text, raw transcript and app name, newest first, `limit` 1–50 (10); only if the history is on and `--no-history` is not set | `{entries: [{id, at, app, mode, text, words}]}` |
 | `get_last_raw_text` | reads | the last dictation before clean-up (with dictionary spellings) next to the cleaned text; never pastes; offered like `search_history` | `{entry: null}` or `{entry: {id, at, app, raw, text}}` |
 | `add_dictionary_term` | writes, idempotent | adds a term (1–100 characters), optionally with a `heard_as` spelling; the same pair again returns the same id | `{id}` |

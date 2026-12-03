@@ -58,6 +58,7 @@ Models live in `~/Library/Application Support/dev.Sayglyph.Sayglyph/models/`. On
 |---|---|---|
 | `whisper-large-v3-turbo-q5` | `ggml-large-v3-turbo-q5_0.bin` | `sayglyph models list --json` |
 | `whisper-small-q5` | `ggml-small-q5_1.bin` (default of the released Windows and Linux builds, which run on the processor) | |
+| `parakeet-tdt-0.6b-v3-int8` | the folder `parakeet-tdt-0.6b-v3-int8` with four files (`encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`); each is checked, `sha256` is that of their manifest, `parts` lists them | |
 | `silero-vad-v5` | `ggml-silero-v5.1.2.bin` | |
 | `qwen3-4b` | `Qwen3-4B-Q4_K_M.gguf` | |
 | `qwen2.5-1.5b` | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | |

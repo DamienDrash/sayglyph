@@ -1,7 +1,7 @@
 //! Sayglyph core: local dictation for macOS, Windows and Linux.
 //!
 //! Audio is recorded only while the trigger key is held, recognised with
-//! whisper.cpp, cleaned up by a local language model and inserted into the
+//! whisper.cpp (or Parakeet, see [`speech`]), cleaned up by a local language model and inserted into the
 //! focused app. Nothing leaves the computer; the only network access is the
 //! explicit, hash-verified model download in [`models`] and the signed update
 //! check of the desktop app ([`update`]).
@@ -28,8 +28,11 @@ pub mod secrets;
 pub mod settings;
 pub mod shortcut;
 pub mod sounds;
+pub mod speech;
 pub mod store;
 pub mod stt;
+#[cfg(feature = "parakeet")]
+mod stt_parakeet;
 pub mod text;
 pub mod update;
 

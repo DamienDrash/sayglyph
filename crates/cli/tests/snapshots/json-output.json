@@ -48,11 +48,18 @@
       "installed": "bool",
       "model": {
         "description": "string",
+        "engine": "string",
         "file": "string",
         "id": "string",
         "kind": "string",
+        "languages": [
+          "…"
+        ],
         "license": "string",
         "name": "string",
+        "parts": [
+          "…"
+        ],
         "recommended": "bool",
         "repo": "string",
         "revision": "string",

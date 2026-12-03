@@ -511,7 +511,21 @@
     },
     "serverSaved": "La correction utilise désormais votre serveur local.",
     "footer": "Les sources sont des dépôts Hugging Face à une révision fixe. Un téléchargement dont le SHA-256 ne correspond pas est rejeté.",
-    "notInstalled": "Non installé"
+    "notInstalled": "Non installé",
+    "languages": "Langues",
+    "languagesCount": {
+      "one": "{count} langue",
+      "many": "{count} langues",
+      "other": "{count} langues"
+    },
+    "unavailable": "Cette version de Sayglyph ne peut pas utiliser ce modèle.",
+    "parakeet": {
+      "instead": "{language} ne fait pas partie de ses langues : {model} reconnaît à sa place.",
+      "insteadNone": "{language} ne fait pas partie de ses langues. Téléchargez un modèle Whisper pour dicter en {language}.",
+      "auto": "Langue automatique : la parole dans une autre langue est reconnue à nouveau avec {model}.",
+      "autoNone": "Langue automatique : les autres langues nécessitent un modèle Whisper, et aucun n'est installé.",
+      "dictionary": "N'utilise pas le dictionnaire pendant l'écoute ; ses orthographes sont appliquées au texte ensuite."
+    }
   },
   "overlayPos": {
     "top": "Encoche",
@@ -689,7 +703,8 @@
       "licence": "Licence",
       "engine": "Moteurs",
       "thirdParty": "Licences tierces",
-      "weights": "poids"
+      "weights": "poids",
+      "parakeetCredit": "Parakeet TDT 0.6B v3 de NVIDIA, sous licence CC BY 4.0 (creativecommons.org/licenses/by/4.0) ; export ONNX int8 par le projet sherpa-onnx. Sayglyph utilise les poids sans modification."
     }
   },
   "help": {

@@ -291,4 +291,4 @@ Not able to sponsor? [Report a bug](https://github.com/DamienDrash/sayglyph/issu
 © 2026 Damien Frigewski and the Sayglyph contributors.
 
 - Code: [MIT](LICENSE-MIT) **or** [Apache-2.0](LICENSE-APACHE), at your option – free to use, modify and redistribute, including in organisations and commercially.
-- Models are downloaded from their publishers and keep their own licences (Whisper: MIT, Silero VAD: MIT, Qwen: Apache-2.0) – see [NOTICE](NOTICE).
+- Models are downloaded from their publishers and keep their own licences (Whisper: MIT, Parakeet: CC-BY-4.0 by NVIDIA, Silero VAD: MIT, Qwen: Apache-2.0) – see [NOTICE](NOTICE).

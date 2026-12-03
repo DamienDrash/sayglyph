@@ -1,8 +1,11 @@
 //! Speech to text with whisper.cpp (Metal on Apple Silicon), optionally with
-//! Silero voice activity detection so silence is skipped.
+//! Silero voice activity detection so silence is skipped, or with NVIDIA
+//! Parakeet through sherpa-onnx (feature `parakeet`, see `stt_parakeet`).
+//! Which model recognises a dictation is decided in [`crate::speech`].
 
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, Result, anyhow};
@@ -19,14 +22,34 @@ pub const GPU_BUILD: bool = cfg!(any(
     feature = "cuda"
 ));
 
+/// Whether this build has the Parakeet engine (feature `parakeet`).
+pub const PARAKEET_BUILD: bool = cfg!(feature = "parakeet");
+
 /// Whisper's encoder window: 1500 frames of 20 ms (30 s).
 const FULL_AUDIO_CTX: usize = 1500;
 
+enum Backend {
+    Whisper {
+        ctx: WhisperContext,
+        vad_model: Option<PathBuf>,
+    },
+    #[cfg(feature = "parakeet")]
+    Parakeet(crate::stt_parakeet::Parakeet),
+}
+
 pub struct Transcriber {
-    ctx: WhisperContext,
-    vad_model: Option<PathBuf>,
+    backend: Backend,
+    /// The model that recognises.
     pub model_id: String,
     threads: usize,
+    /// The speech-model setting this was loaded for, with the plan.
+    loaded_for: Option<(String, crate::speech::Plan)>,
+    /// With Parakeet and "auto": the Whisper model for other languages,
+    /// loaded the first time it is needed.
+    standby: Option<(
+        &'static crate::models::ModelInfo,
+        OnceLock<Option<Box<Transcriber>>>,
+    )>,
 }
 
 /// Threads for whisper.cpp's CPU work.
@@ -65,6 +88,9 @@ pub struct Transcript {
     pub text: String,
     /// Detected or forced language code.
     pub language: Option<String>,
+    /// The Whisper model on standby recognised it: Parakeet's text was in
+    /// a language Parakeet does not know ("auto").
+    pub fell_back: bool,
 }
 
 impl Transcriber {
@@ -89,32 +115,96 @@ impl Transcriber {
         let ctx = WhisperContext::new_with_params(path, params)
             .with_context(|| format!("load speech model {model_id}"))?;
         Ok(Self {
-            ctx,
-            vad_model,
+            backend: Backend::Whisper { ctx, vad_model },
             model_id: model_id.to_string(),
             threads: default_threads(),
+            loaded_for: None,
+            standby: None,
         })
     }
 
-    /// Overrides the CPU thread count (measurements).
+    /// Loads a Parakeet model from its folder. It runs on the processor, with
+    /// the thread count of CPU-only builds.
+    #[cfg(feature = "parakeet")]
+    pub fn load_parakeet(model_id: &str, dir: &Path) -> Result<Self> {
+        let threads = threads_for(
+            std::thread::available_parallelism().map_or(4, |n| n.get()),
+            false,
+        );
+        let p = crate::stt_parakeet::Parakeet::load(dir, threads)
+            .with_context(|| format!("load speech model {model_id}"))?;
+        Ok(Self {
+            backend: Backend::Parakeet(p),
+            model_id: model_id.to_string(),
+            threads,
+            loaded_for: None,
+            standby: None,
+        })
+    }
+
+    /// Without the feature there is no Parakeet engine.
+    #[cfg(not(feature = "parakeet"))]
+    pub fn load_parakeet(model_id: &str, _dir: &Path) -> Result<Self> {
+        anyhow::bail!("this build of Sayglyph has no Parakeet engine ({model_id})")
+    }
+
+    /// Overrides the CPU thread count of whisper.cpp (measurements).
     pub fn set_threads(&mut self, threads: usize) {
         self.threads = threads.max(1);
     }
 
-    /// Loads the configured model and, if installed, the VAD model.
-    pub fn load_configured(model_id: &str) -> Result<Self> {
-        let info = crate::models::find(model_id)?;
+    /// Loads what recognises for the speech-model setting `selected` and
+    /// the dictation language ([`crate::speech::plan`]); `allowed` is the
+    /// organisation's model rule, for the Whisper model standing in.
+    pub fn load_configured(
+        selected: &str,
+        language: &str,
+        allowed: impl Fn(&crate::models::ModelInfo) -> bool,
+    ) -> Result<Self> {
+        let plan = crate::speech::plan(selected, language, crate::models::installed, allowed)?;
+        if let Some(why) = plan.instead {
+            log::info!(
+                "{selected}: {} recognises instead ({why:?})",
+                plan.primary.id
+            );
+        }
+        let mut t = Self::load_model(plan.primary)?;
+        t.standby = plan.fallback.map(|m| (m, OnceLock::new()));
+        t.loaded_for = Some((selected.to_string(), plan));
+        Ok(t)
+    }
+
+    /// Whether this was loaded for `selected` and would load the same
+    /// models for `plan` (the engine reloads otherwise).
+    pub fn serves(&self, selected: &str, plan: &crate::speech::Plan) -> bool {
+        self.loaded_for
+            .as_ref()
+            .is_some_and(|(s, p)| s == selected && p == plan)
+    }
+
+    /// Why another model recognises than the chosen one, if it does.
+    pub fn instead(&self) -> Option<crate::speech::Fallback> {
+        self.loaded_for.as_ref().and_then(|(_, p)| p.instead)
+    }
+
+    /// Loads one installed speech model and, for Whisper, the VAD model.
+    fn load_model(info: &crate::models::ModelInfo) -> Result<Self> {
         anyhow::ensure!(
             info.kind == crate::models::Kind::Speech,
-            "{model_id} is not a speech model"
+            "{} is not a speech model",
+            info.id
         );
         anyhow::ensure!(
             crate::models::installed(info),
-            "speech model {model_id} is not installed"
+            "speech model {} is not installed",
+            info.id
         );
         // The SHA-256 is checked before anything is loaded (cached while
         // the files are unchanged); a VAD model that fails is left out.
         let path = crate::models::verified_path(info)?;
+        if info.engine == crate::models::Engine::Parakeet {
+            return Self::load_parakeet(info.id, &path);
+        }
         let vad = crate::models::find(crate::models::VAD)
             .ok()
             .filter(|m| crate::models::installed(m))
@@ -123,7 +213,20 @@ impl Transcriber {
                     .map_err(|e| log::warn!("{e:#}"))
                     .ok()
             });
-        Self::load(model_id, &path, vad)
+        Self::load(info.id, &path, vad)
+    }
+
+    /// The Whisper model on standby, loaded now if it is not yet.
+    pub fn standby(&self) -> Option<&Transcriber> {
+        let (info, cell) = self.standby.as_ref()?;
+        cell.get_or_init(|| match Self::load_model(info) {
+            Ok(t) => Some(Box::new(t)),
+            Err(e) => {
+                log::warn!("standby speech model: {e:#}");
+                None
+            }
+        })
+        .as_deref()
     }
 
     /// Transcribes 16 kHz mono samples.
@@ -158,7 +261,76 @@ impl Transcriber {
         {
             return Ok(Transcript::default());
         }
-        let mut state = self.ctx.create_state().context("create whisper state")?;
+        match &self.backend {
+            Backend::Whisper { ctx, vad_model } => {
+                self.whisper(ctx, vad_model.as_deref(), samples, opts, partial)
+            }
+            #[cfg(feature = "parakeet")]
+            Backend::Parakeet(p) => self.parakeet(p, samples, opts, partial),
+        }
+    }
+
+    /// Parakeet: no prompt (the dictionary is applied to the text
+    /// afterwards), no forced language. Long audio is recognised in pieces
+    /// cut at pauses ([`crate::speech::pieces`]); a live-text pass is one
+    /// piece and cannot be aborted, but takes a fraction of a second.
+    #[cfg(feature = "parakeet")]
+    fn parakeet(
+        &self,
+        p: &crate::stt_parakeet::Parakeet,
+        samples: &[f32],
+        opts: &Options,
+        partial: Option<&AtomicBool>,
+    ) -> Result<Transcript> {
+        use crate::speech::{Verdict, judge, pieces};
+        if partial.is_some_and(|a| a.load(Ordering::Relaxed)) {
+            return Ok(Transcript::default());
+        }
+        let slices: Vec<&[f32]> = if partial.is_some() {
+            vec![samples]
+        } else {
+            pieces(samples).into_iter().map(|r| &samples[r]).collect()
+        };
+        let raw = p.recognise(&slices)?.join(" ");
+        let mut text = crate::text::tidy(&raw);
+        if crate::text::is_hallucination(&text) {
+            text.clear();
+        }
+        let language = match &opts.language {
+            Some(l) => Some(l.clone()),
+            // Nothing from a second or more of speech: most likely a
+            // language Parakeet does not know (Turkish came out empty).
+            None if text.is_empty() && samples.len() < crate::audio::TARGET_RATE as usize => None,
+            None => match judge(&text) {
+                Verdict::Keep(l) if !text.is_empty() => l.map(str::to_string),
+                Verdict::Keep(_) | Verdict::Other => {
+                    if partial.is_none()
+                        && let Some(w) = self.standby()
+                    {
+                        let mut t = w.transcribe(samples, opts)?;
+                        t.fell_back = true;
+                        return Ok(t);
+                    }
+                    None
+                }
+            },
+        };
+        Ok(Transcript {
+            text,
+            language,
+            fell_back: false,
+        })
+    }
+
+    fn whisper(
+        &self,
+        ctx: &WhisperContext,
+        vad_model: Option<&Path>,
+        samples: &[f32],
+        opts: &Options,
+        partial: Option<&AtomicBool>,
+    ) -> Result<Transcript> {
+        let mut state = ctx.create_state().context("create whisper state")?;
         let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
         let lang = opts.language.as_deref().unwrap_or("auto");
         params.set_language(Some(lang));
@@ -191,7 +363,7 @@ impl Transcriber {
                 params.set_abort_callback(Some(abort_requested));
                 params.set_abort_callback_user_data(abort as *const AtomicBool as *mut c_void);
             }
-        } else if let Some(vad) = self.vad_model.as_deref().and_then(Path::to_str) {
+        } else if let Some(vad) = vad_model.and_then(Path::to_str) {
             params.set_vad_model_path(Some(vad));
             params.enable_vad(true);
             let mut vp = WhisperVadParams::new();
@@ -219,7 +391,11 @@ impl Transcriber {
         if crate::text::is_hallucination(&text) {
             text.clear();
         }
-        Ok(Transcript { text, language })
+        Ok(Transcript {
+            text,
+            language,
+            fell_back: false,
+        })
     }
 }
 

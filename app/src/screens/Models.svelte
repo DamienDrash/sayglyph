@@ -4,7 +4,7 @@
   import Locked from "../components/Locked.svelte";
   import Modal from "../components/Modal.svelte";
   import PageHeader from "../components/PageHeader.svelte";
-  import { api } from "../lib/api";
+  import { api, type Language } from "../lib/api";
   import { app, attempt, useRail } from "../lib/app.svelte";
   import { fmtBytes, shortRev } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
@@ -27,6 +27,19 @@
   let savingServer = $state(false);
 
   app.refreshModels();
+
+  let languages = $state<Language[]>([]);
+  api.listLanguages().then((l) => (languages = l)).catch(() => {});
+  const langName = (code: string) => languages.find((l) => l.code === code)?.name ?? code;
+
+  /** What a speech model with a language list (Parakeet) does with the dictation language. */
+  function coverage(m: ModelView): string | null {
+    if (!m.languages.length || !inUse(m) || !m.available) return null;
+    const language = langName(s.language);
+    if (!m.language_ok) return m.stand_in ? t("models.parakeet.instead", { language, model: m.stand_in }) : t("models.parakeet.insteadNone", { language });
+    if (s.language === "auto") return m.stand_in ? t("models.parakeet.auto", { model: m.stand_in }) : t("models.parakeet.autoNone");
+    return null;
+  }
 
   const byKind = (k: ModelKind) => app.models.filter((m) => m.kind === k);
   const totalInstalled = $derived(app.models.filter((m) => m.installed).reduce((a, m) => a + m.size, 0));
@@ -133,7 +146,17 @@
             <dd>{m.license}</dd>
             <dt>{t("models.source")}</dt>
             <dd title="{m.repo}@{m.revision} · sha256 {m.sha256}">{m.repo}@{shortRev(m.revision)}</dd>
+            {#if m.languages.length}
+              <dt>{t("models.languages")}</dt>
+              <dd title={m.languages.join(", ")}>{t("models.languagesCount", { count: m.languages.length })}</dd>
+            {/if}
           </dl>
+          {#if m.languages.length}
+            {@const note = coverage(m)}
+            {#if note}<p class="small note" class:warn={!m.language_ok} role={m.language_ok ? undefined : "status"}>{note}</p>{/if}
+            <p class="small muted note">{t("models.parakeet.dictionary")}</p>
+          {/if}
+          {#if !m.available}<p class="small note warn">{t("models.unavailable")}</p>{/if}
           {#if busy}
             <div class="dl" aria-live="polite">
               <div class="meter" role="progressbar" aria-label={t("models.downloading", { name: m.name })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct(m.id)}>
@@ -150,7 +173,7 @@
             <div class="actions mact">
               {#if m.installed}
                 {#if m.kind !== "vad" && !active}
-                  <button type="button" class="primary" onclick={() => use(m)} disabled={(m.kind === "speech" && speechLocked) || (m.kind === "language" && llmLocked)}>
+                  <button type="button" class="primary" onclick={() => use(m)} disabled={!m.available || (m.kind === "speech" && speechLocked) || (m.kind === "language" && llmLocked)}>
                     <Check size={16} aria-hidden="true" />{t("models.use")}
                   </button>
                 {/if}
@@ -282,6 +305,13 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-2);
+  }
+  .note {
+    margin: 0 0 10px;
+    color: var(--text-2);
+  }
+  .note.warn {
+    color: var(--accent-ink);
   }
   .mact,
   .dl,

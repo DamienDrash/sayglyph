@@ -125,6 +125,13 @@ struct ModelView {
     allowed: bool,
     downloading: bool,
     active: bool,
+    /// This build can run it (Parakeet needs the `parakeet` feature).
+    available: bool,
+    /// A speech model that recognises the dictation language ("auto": true).
+    language_ok: bool,
+    /// For a speech model with a language list (Parakeet): the Whisper
+    /// model that recognises the other languages, if one is installed.
+    stand_in: Option<&'static str>,
 }
 
 #[tauri::command]
@@ -136,9 +143,19 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
         LlmProvider::Builtin { model } => Some(model.clone()),
         LlmProvider::LocalEndpoint { .. } => None,
     };
+    let allowed = |m: &models::ModelInfo| policy.model_allowed(m.id);
+    let stand_in =
+        sayglyph_core::speech::standby_whisper(models::installed, allowed).map(|w| w.name);
     let v: Vec<ModelView> = models::MODELS
         .iter()
         .map(|m| ModelView {
+            available: m.available(),
+            language_ok: s.language == "auto" || m.supports_language(&s.language),
+            stand_in: if m.languages.is_empty() {
+                None
+            } else {
+                stand_in
+            },
             info: *m,
             installed: models::installed(m),
             allowed: policy.model_allowed(m.id),

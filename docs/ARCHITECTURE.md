@@ -24,7 +24,8 @@ shortcut down ──► hotkey.rs (CGEventTap; holds back only the shortcut's ow
               live.rs: about once a second a quick Whisper pass over the last 10 s
                        on its own thread → last words in the overlay (display only)
 Fn up   ──► engine: Processing
-              stt.rs: Silero VAD + Whisper (Metal), vocabulary from the dictionary as prompt
+              stt.rs: Silero VAD + Whisper (Metal), vocabulary from the dictionary as prompt,
+                      or Parakeet on the processor (speech.rs: language rule, Whisper standby)
               pipeline.rs: hallucination filter → fillers → dictionary → snippets
                            → local model (style per app category, few-shot prompt)
                            → faithfulness and language guards (fallback: rules only)

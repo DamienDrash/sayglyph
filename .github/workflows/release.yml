@@ -120,10 +120,13 @@ jobs:
           if [[ $RUNNER_OS == Windows ]]; then export OPENSSL_SRC_PERL='C:\Strawberry\perl\bin\perl.exe'; fi
           # Linux: the sidecars (command line, model host) are built reproducibly, so anyone can
           # rebuild the binaries in the .deb, .rpm and AppImage bit for bit (docs/VERIFYING.md).
-          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh; fi
+          # The Parakeet engine links sherpa-onnx's static libraries, pinned by SHA-256 in
+          # scripts/sherpa-onnx.sh (reproducible-build.sh fetches its own copy the same way).
+          scripts/sherpa-onnx.sh
+          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh --features sayglyph/parakeet; fi
           cd app
           npm ci --no-audit --no-fund
-          CI=true npx tauri build --ci -- --locked
+          CI=true npx tauri build --ci --features parakeet -- --locked
 
       - name: AppImage readable and executable for every user
         if: runner.os == 'Linux'

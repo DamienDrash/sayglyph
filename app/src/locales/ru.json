@@ -532,7 +532,22 @@
     },
     "serverSaved": "Обработка теперь использует ваш локальный сервер.",
     "footer": "Источники — репозитории Hugging Face с фиксированной ревизией. Загрузка с несовпадающим SHA-256 отбрасывается.",
-    "notInstalled": "Не установлена"
+    "notInstalled": "Не установлена",
+    "languages": "Языки",
+    "languagesCount": {
+      "one": "{count} язык",
+      "few": "{count} языка",
+      "many": "{count} языков",
+      "other": "{count} языка"
+    },
+    "unavailable": "Эта сборка Sayglyph не может использовать эту модель.",
+    "parakeet": {
+      "instead": "{language} не входит в её языки: вместо неё распознаёт {model}.",
+      "insteadNone": "{language} не входит в её языки. Загрузите модель Whisper, чтобы диктовать на этом языке ({language}).",
+      "auto": "Автоматический язык: речь на другом языке распознаётся заново с помощью {model}.",
+      "autoNone": "Автоматический язык: для других языков нужна модель Whisper, а она не установлена.",
+      "dictionary": "Во время записи не использует словарь; его написания применяются к тексту после распознавания."
+    }
   },
   "overlayPos": {
     "top": "Вырез",
@@ -713,7 +728,8 @@
       "licence": "Лицензия",
       "engine": "Движки",
       "thirdParty": "Сторонние лицензии",
-      "weights": "веса"
+      "weights": "веса",
+      "parakeetCredit": "Parakeet TDT 0.6B v3 от NVIDIA, лицензия CC BY 4.0 (creativecommons.org/licenses/by/4.0); экспорт ONNX int8 — проект sherpa-onnx. Sayglyph использует веса без изменений."
     }
   },
   "help": {

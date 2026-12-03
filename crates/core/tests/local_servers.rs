@@ -175,6 +175,108 @@ fn a_download_is_verified_moved_into_place_and_removable() {
     models::remove(&m).unwrap();
 }
 
+/// A model of several files in the folder `dir` (as Parakeet).
+fn folder_model(dir: &'static str, files: &[(&'static str, &[u8])]) -> ModelInfo {
+    let parts: Vec<models::Part> = files
+        .iter()
+        .map(|(file, content)| models::Part {
+            file,
+            size: content.len() as u64,
+            sha256: Box::leak(hex(&Sha256::digest(content)).into_boxed_str()),
+        })
+        .collect();
+    let parts: &'static [models::Part] = Box::leak(parts.into_boxed_slice());
+    ModelInfo {
+        id: dir,
+        file: dir,
+        size: parts.iter().map(|p| p.size).sum(),
+        sha256: Box::leak(models::manifest_sha256(parts).into_boxed_str()),
+        parts,
+        ..models::MODELS[0]
+    }
+}
+
+#[test]
+fn a_model_of_several_files_is_verified_as_a_whole() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let enc = b"encoder weights".repeat(500);
+    let tok = b"tokens".to_vec();
+    let m = folder_model("multi", &[("enc.onnx", &enc), ("tokens.txt", &tok)]);
+    let (base, _) = serve(HashMap::from([
+        ("/enc.onnx".into(), ok(enc.clone())),
+        ("/tokens.txt".into(), ok(tok.clone())),
+    ]));
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &base);
+
+    let mut progress = Vec::new();
+    let dir = models::download(&m, &AtomicBool::new(false), |d, t| progress.push((d, t))).unwrap();
+    assert_eq!(dir, home.path().join("models/multi"));
+    assert_eq!(std::fs::read(dir.join("enc.onnx")).unwrap(), enc);
+    assert_eq!(std::fs::read(dir.join("tokens.txt")).unwrap(), tok);
+    // Progress runs over both files up to the total.
+    assert_eq!(progress.last(), Some(&(m.size, m.size)));
+    assert!(progress.windows(2).all(|w| w[0].0 <= w[1].0));
+    assert!(!home.path().join("models/multi.part").exists());
+    assert!(models::installed(&m));
+    assert_eq!(models::verified_path(&m).unwrap(), dir);
+    assert!(models::verify(&m).unwrap());
+    let cache = std::fs::read_to_string(home.path().join("model-verification.json")).unwrap();
+    assert!(cache.contains("multi/enc.onnx") && cache.contains("multi/tokens.txt"));
+
+    // One part changed with the same size: the model as a whole fails.
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(dir.join("tokens.txt"), b"TOKENS").unwrap();
+    assert!(models::installed(&m), "same sizes");
+    assert!(!models::verify(&m).unwrap());
+    let err = models::verified_path(&m).unwrap_err().to_string();
+    assert!(err.contains("failed verification"), "{err}");
+    // One part missing: not installed.
+    std::fs::remove_file(dir.join("tokens.txt")).unwrap();
+    assert!(!models::installed(&m));
+    assert!(
+        models::verified_path(&m)
+            .unwrap_err()
+            .to_string()
+            .contains("not installed")
+    );
+
+    // A new download replaces the incomplete folder as a whole.
+    models::download(&m, &AtomicBool::new(false), |_, _| {}).unwrap();
+    assert!(models::installed(&m));
+    assert_eq!(models::verified_path(&m).unwrap(), dir);
+
+    models::remove(&m).unwrap();
+    assert!(!dir.exists());
+    models::remove(&m).unwrap();
+}
+
+#[test]
+fn a_model_of_several_files_with_one_bad_file_is_discarded() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let m = folder_model("halfbad", &[("a.bin", b"first"), ("b.bin", b"second")]);
+    let (base, _) = serve(HashMap::from([
+        ("/a.bin".into(), ok(b"first".to_vec())),
+        ("/b.bin".into(), ok(b"SECOND".to_vec())),
+    ]));
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &base);
+    let err = models::download(&m, &AtomicBool::new(false), |_, _| {}).unwrap_err();
+    assert!(
+        err.to_string().contains("b.bin failed verification"),
+        "{err:#}"
+    );
+    assert!(
+        !home.path().join("models/halfbad").exists(),
+        "nothing moved into place"
+    );
+    assert!(
+        !home.path().join("models/halfbad.part").exists(),
+        "nothing left behind"
+    );
+    assert!(!models::installed(&m));
+}
+
 #[test]
 fn a_download_that_does_not_match_is_discarded() {
     let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());

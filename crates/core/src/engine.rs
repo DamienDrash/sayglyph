@@ -411,10 +411,20 @@ impl Worker {
             return;
         }
         let s = self.settings();
-        let needs = self
-            .transcriber
-            .as_ref()
-            .is_none_or(|t| t.model_id != s.speech_model);
+        let policy = Arc::clone(&self.shared.policy);
+        let allowed = |m: &crate::models::ModelInfo| policy.model_allowed(m.id);
+        // Parakeet with a language it does not know, or a Whisper model
+        // installed since: the plan changes, and the models are loaded anew.
+        let plan = crate::speech::plan(
+            &s.speech_model,
+            &s.language,
+            crate::models::installed,
+            allowed,
+        );
+        let needs = match (&self.transcriber, &plan) {
+            (Some(t), Ok(p)) => !t.serves(&s.speech_model, p),
+            _ => true,
+        };
         if needs {
             self.phase(Phase::Loading {
                 what: "speech model".into(),
@@ -422,7 +432,7 @@ impl Worker {
             self.live.shutdown();
             self.live.reset_device();
             self.transcriber = None;
-            match Transcriber::load_configured(&s.speech_model) {
+            match Transcriber::load_configured(&s.speech_model, &s.language, allowed) {
                 Ok(t) => self.transcriber = Some(Arc::new(t)),
                 Err(e) => {
                     self.phase(Phase::Unavailable {
@@ -1201,7 +1211,10 @@ pub fn transcribe_file(
         Some(st) => (st.dictionary()?, st.snippets()?),
         None => (Vec::new(), Vec::new()),
     };
-    let t = Transcriber::load_configured(&settings.speech_model)?;
+    let policy = crate::policy::Policy::load()?;
+    let t = Transcriber::load_configured(&settings.speech_model, &settings.language, |m| {
+        policy.model_allowed(m.id)
+    })?;
     let transcript = t.transcribe(
         &samples,
         &stt::Options {

@@ -490,7 +490,20 @@
     },
     "serverSaved": "Изчистването вече използва локалния ви сървър.",
     "footer": "Източниците са хранилища в Hugging Face с фиксирана ревизия. Изтегляне, чийто SHA-256 не съвпада, се отхвърля.",
-    "notInstalled": "Не е инсталиран"
+    "notInstalled": "Не е инсталиран",
+    "languages": "Езици",
+    "languagesCount": {
+      "one": "{count} език",
+      "other": "{count} езика"
+    },
+    "unavailable": "Тази версия на Sayglyph не може да използва този модел.",
+    "parakeet": {
+      "instead": "{language} не е сред езиците му: вместо него разпознава {model}.",
+      "insteadNone": "{language} не е сред езиците му. Изтеглете модел Whisper, за да диктувате на {language}.",
+      "auto": "Автоматичен език: речта на друг език се разпознава отново с {model}.",
+      "autoNone": "Автоматичен език: другите езици изискват модел Whisper, а няма инсталиран.",
+      "dictionary": "Не използва речника, докато слуша; изписванията му се прилагат към текста след това."
+    }
   },
   "overlayPos": {
     "top": "Изрез",
@@ -665,7 +678,8 @@
       "licence": "Лиценз",
       "engine": "Двигатели",
       "thirdParty": "Лицензи на трети страни",
-      "weights": "тегла"
+      "weights": "тегла",
+      "parakeetCredit": "Parakeet TDT 0.6B v3 от NVIDIA, лиценз CC BY 4.0 (creativecommons.org/licenses/by/4.0); експорт ONNX int8 от проекта sherpa-onnx. Sayglyph използва теглата непроменени."
     }
   },
   "help": {

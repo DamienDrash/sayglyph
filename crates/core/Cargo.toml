@@ -29,6 +29,9 @@ plist = "1.10"
 hound = "3.5"
 whatlang = "0.18"
 semver = "1"
+# Parakeet speech engine (feature `parakeet`). Its native libraries come from
+# scripts/sherpa-onnx.sh, pinned by SHA-256 (see .cargo/config.toml).
+sherpa-onnx = { version = "=2.0.3", optional = true, default-features = false, features = ["static"] }
 
 [features]
 # GPU back ends for speech recognition on Windows and Linux (macOS always
@@ -37,6 +40,9 @@ semver = "1"
 # cuda: the CUDA toolkit at build time, an NVIDIA GPU at run time.
 vulkan = ["whisper-rs/vulkan"]
 cuda = ["whisper-rs/cuda"]
+# NVIDIA Parakeet TDT through sherpa-onnx (ONNX Runtime) as a second, fast
+# speech engine. Needs the libraries of scripts/sherpa-onnx.sh; on in releases.
+parakeet = ["dep:sherpa-onnx"]
 # Test hooks in an optimised build, for the live end-to-end test of the
 # bundled app only (scripts/build-app.sh --test-hooks): SAYGLYPH_TEST_AUDIO
 # and SAYGLYPH_LLM_BIN. Never in a release: a release build ignores them.

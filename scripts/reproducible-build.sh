@@ -77,7 +77,11 @@ case "$(uname -s)" in
   Darwin) RUSTFLAGS="$RUSTFLAGS -C link-arg=-Wl,-oso_prefix,$sysroot/" ;;
 esac
 export RUSTFLAGS
-cargo build --release --locked -p sayglyph-model-host -p sayglyph >&2
+# The command line includes the Parakeet engine as released: sherpa-onnx's static libraries,
+# fetched into this checkout and checked against the SHA-256 pinned in the script. They are fixed
+# bytes, linked like any object file.
+scripts/sherpa-onnx.sh >&2
+cargo build --release --locked -p sayglyph-model-host -p sayglyph --features sayglyph/parakeet >&2
 
 out=("$CARGO_TARGET_DIR/release/sayglyph" "$CARGO_TARGET_DIR/release/sayglyph-llm")
 if command -v sha256sum >/dev/null; then sha256sum "${out[@]}"; else shasum -a 256 "${out[@]}"; fi

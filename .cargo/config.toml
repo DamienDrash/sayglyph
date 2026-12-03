@@ -1,0 +1,6 @@
+[env]
+# The Parakeet speech engine (cargo feature `parakeet`) links sherpa-onnx's static libraries.
+# scripts/sherpa-onnx.sh fetches them, checks their SHA-256 and unpacks them here. With this
+# variable set, the build script of sherpa-onnx-sys never downloads anything itself: without the
+# folder, a Parakeet build fails instead. Builds without the feature do not use it.
+SHERPA_ONNX_LIB_DIR = { value = "target/sherpa-onnx/lib", relative = true }
