@@ -52,7 +52,7 @@ The flow shows macOS. Windows and Linux have their own key listener, context and
 ## Desktop app
 
 - **Windows:** the main window (hidden on close; activation policy switches between menu bar only and regular app) and the recording indicator (`overlay`: fixed size, transparent, borderless, above the menu bar at the status-bar level, on all Spaces and over full-screen apps, not focusable, ignores the mouse). `app/src-tauri/src/notch.rs` places it at the notch of the screen under the pointer (`NSScreen.safeAreaInsets`, `auxiliaryTopLeftArea`/`auxiliaryTopRightArea`) and announces results to VoiceOver.
-- **IPC:** commands and events are listed in [APP-API.md](APP-API.md). `app/src-tauri/build.rs` generates one permission per command; the `main` capability allows exactly the listed commands, the `overlay` capability only event listening.
+- **IPC:** commands and events are listed in [APP-API.md](APP-API.md). Commands that touch the disk, the store, the keychain, audio devices or other processes run off the main thread (`#[tauri::command(async)]`); debug builds log when the main thread is blocked for more than 100 ms (`app/src-tauri/src/watchdog.rs`). `app/src-tauri/build.rs` generates one permission per command; the `main` capability allows exactly the listed commands, the `overlay` capability only event listening.
 - **UI:** Svelte 5 with runes, no UI framework; design tokens shared with 404ME (see [DESIGN.md](DESIGN.md)); every string in `app/src/locales/{en,de}.json`; a mock backend (`npm run preview:mock`) for screenshots and UI tests.
 
 ## Tests
@@ -63,5 +63,6 @@ The flow shows macOS. Windows and Linux have their own key listener, context and
 | Live end-to-end | synthetic Fn press → speech (macOS `say`) → recognition → clean-up → insertion into TextEdit → clipboard restored → hands-free → stats and history | `scripts/e2e-live.sh` |
 | UI | type check, locale completeness, build | `cd app && npm run check && npm run build` |
 | Contract | command line, `--json`, MCP tools, policy keys, settings, schema, upgrades from 0.2 ([STABILITY.md](STABILITY.md)) | `cargo test --workspace` (snapshots in `crates/*/tests/snapshots/`) |
+| Soak | thousands of dictations through the engine (replayed speech, live text, recognition, clean-up, insertion into a file); fails when memory, threads, descriptors or child processes grow | `scripts/soak.sh --minutes 120`; 10 min weekly in CI ([`soak.yml`](../.github/workflows/soak.yml)) |
 | Fuzz | policy parsers, settings, shortcuts, model-host protocol, text pipeline | `cargo +nightly fuzz run <target>` in `fuzz/`; weekly in CI |
 | Coverage | line coverage of the Rust tests on Linux | [`coverage.yml`](../.github/workflows/coverage.yml), shown in the run summary |
