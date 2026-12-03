@@ -8,8 +8,22 @@ use std::process::{Command, Stdio};
 
 use sayglyph_llm_protocol::{MAX_LINE, Response, parse_response};
 
+/// The host binary. With placeholder sidecars (`scripts/sidecars.sh --placeholder`),
+/// building the app crate copies an empty file over it: say so instead of failing
+/// with "Permission denied".
+fn bin() -> &'static str {
+    let path = env!("CARGO_BIN_EXE_sayglyph-llm");
+    let len = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+    assert!(
+        len > 0,
+        "{path} is an empty placeholder sidecar copied there by the app's build; \
+         run `cargo test -p sayglyph-model-host` before building the app crate"
+    );
+    path
+}
+
 fn host(input: &[u8]) -> Vec<Response> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_sayglyph-llm"))
+    let mut child = Command::new(bin())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -32,10 +46,7 @@ fn host(input: &[u8]) -> Vec<Response> {
 
 #[test]
 fn prints_its_version() {
-    let out = Command::new(env!("CARGO_BIN_EXE_sayglyph-llm"))
-        .arg("--version")
-        .output()
-        .unwrap();
+    let out = Command::new(bin()).arg("--version").output().unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8(out.stdout).unwrap(),
