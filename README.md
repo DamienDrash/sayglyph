@@ -64,7 +64,7 @@
 > [!TIP]
 > **Sayglyph is free and stays free – no subscription, no account, no tracking.** The leading cloud dictation apps cost $120–144 a year ([comparison](docs/COMPARISON.md)) and send your voice to their servers. If Sayglyph replaces one for you, consider [sponsoring the project](https://github.com/sponsors/DamienDrash).
 
-> Status: **beta on macOS** · version 0.2.1. Everything below works end to end on macOS, was tested by hand with a real microphone and is covered by a live test that drives the bundled app into TextEdit; the download is signed and notarized. **Windows and Linux are new and in alpha**: the same app builds and its tests run on both systems in CI, but it has not yet been tried by hand on real Windows and Linux desktops – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)).
+> Status: **stable** · version 1.0.0. Everything below works end to end on macOS, was tested by hand with a real microphone and by automated hand tests that drive the bundled app; the download is signed and notarized, and updates are signed. Windows and Linux run the same app, and its tests run on both systems in CI, but it has seen less use on real Windows and Linux desktops than on macOS – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)). From 1.0 on, the [stability promise](docs/STABILITY.md) applies.
 
 ---
 

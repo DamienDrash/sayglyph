@@ -1,6 +1,6 @@
 # Installing the Sayglyph MCP server (instructions for AI agents)
 
-Sayglyph is free, local dictation for macOS, Windows and Linux. `sayglyph mcp` is a local MCP server over stdio. It opens no network connection and has no tool that starts the microphone or types into other apps. It can clean up text the way Sayglyph does, transcribe audio files given by absolute path, read dictation stats and maintain the dictionary and snippets. Stage: beta on macOS, alpha on Windows and Linux.
+Sayglyph is free, local dictation for macOS, Windows and Linux. `sayglyph mcp` is a local MCP server over stdio. It opens no network connection and has no tool that starts the microphone or types into other apps. It can clean up text the way Sayglyph does, transcribe audio files given by absolute path, read dictation stats and maintain the dictionary and snippets. Stage: stable (1.0) on macOS, Windows and Linux.
 
 ## 1. Find or install the command line program
 

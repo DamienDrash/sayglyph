@@ -4268,7 +4268,7 @@ dependencies = [
 
 [[package]]
 name = "sayglyph"
-version = "0.2.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4284,7 +4284,7 @@ dependencies = [
 
 [[package]]
 name = "sayglyph-app"
-version = "0.2.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "ctrlc",
@@ -4310,7 +4310,7 @@ dependencies = [
 
 [[package]]
 name = "sayglyph-core"
-version = "0.2.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arboard",
@@ -4351,7 +4351,7 @@ dependencies = [
 
 [[package]]
 name = "sayglyph-llm-protocol"
-version = "0.2.1"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4359,7 +4359,7 @@ dependencies = [
 
 [[package]]
 name = "sayglyph-model-host"
-version = "0.2.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "llama-cpp-2",
