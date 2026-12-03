@@ -23,6 +23,7 @@ pub mod paths;
 pub mod pipeline;
 pub mod platform;
 pub mod policy;
+pub mod procstat;
 pub mod prompt;
 pub mod secrets;
 pub mod settings;
@@ -39,7 +40,8 @@ pub mod update;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Whether variables meant for tests (`SAYGLYPH_TEST_AUDIO`,
-/// `SAYGLYPH_LLM_BIN`, `SAYGLYPH_MODEL_URL_BASE`) are honoured: in debug
+/// `SAYGLYPH_TEST_INSERT_SINK`, `SAYGLYPH_LLM_BIN`, `SAYGLYPH_MODEL_URL_BASE`)
+/// are honoured: in debug
 /// builds (`cargo test`) and in builds with the `test-hooks` feature (the
 /// live test of the bundled app). A release build ignores them, so nobody can
 /// feed it a recording instead of the microphone, make it start another

@@ -926,6 +926,7 @@
     "not_ready": "Sayglyph n’est pas encore prêt : {detail}",
     "still_loading": "Le modèle vocal est encore en cours de chargement – réessayez dans un instant.",
     "microphone": "Impossible d’ouvrir le micro : {detail}",
+    "microphone_lost": "Le micro s’est arrêté pendant l’enregistrement (débranché ?). Ce qui a été dit jusque-là a été traité ; la prochaine dictée rouvre le micro. ({detail})",
     "nothing_heard": "Rien n’a été entendu.",
     "dictation_failed": "La dictée a échoué : {detail}",
     "copied_instead": "Le texte n’a pas pu être inséré, il a donc été copié dans le presse-papiers. Collez-le avec ⌘V.",

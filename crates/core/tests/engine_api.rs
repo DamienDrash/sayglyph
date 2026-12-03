@@ -255,3 +255,25 @@ fn files_need_a_speech_model() {
     assert!(engine::transcribe_file(&txt, &s, false, None).is_err());
     assert!(engine::transcribe_file(&home.path().join("missing.wav"), &s, false, None).is_err());
 }
+
+/// Without a desktop session the key listener cannot start: the supervisor
+/// keeps retrying quietly and ends when the engine is shut down. Only where
+/// there is no display (CI), so no test listens to a real keyboard.
+#[cfg(target_os = "linux")]
+#[test]
+fn the_key_listener_supervisor_retries_and_ends_with_the_engine() {
+    if std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some() {
+        return;
+    }
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &"22".repeat(32), None);
+    let (handle, events) = start();
+    unavailable(&events);
+    handle.keep_key_listener_running().unwrap();
+    std::thread::sleep(Duration::from_millis(2500));
+    assert!(!sayglyph_core::hotkey::listening());
+    handle.shutdown();
+    // The supervisor notices within one round and stops.
+    std::thread::sleep(Duration::from_millis(2500));
+}

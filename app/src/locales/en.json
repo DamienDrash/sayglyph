@@ -900,6 +900,7 @@
     "not_ready": "Sayglyph is not ready yet: {detail}",
     "still_loading": "Still loading the speech model – try again in a moment.",
     "microphone": "The microphone could not be opened: {detail}",
+    "microphone_lost": "The microphone stopped while recording (disconnected?). What was said so far was processed; the next dictation opens the microphone afresh. ({detail})",
     "nothing_heard": "Nothing was heard.",
     "dictation_failed": "The dictation failed: {detail}",
     "copied_instead": "The text could not be inserted, so it was copied to the clipboard. Paste it with ⌘V.",

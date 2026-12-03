@@ -875,6 +875,7 @@
     "not_ready": "Sayglyph belum siap: {detail}",
     "still_loading": "Model ucapan masih dimuat – coba lagi sebentar lagi.",
     "microphone": "Mikrofon tidak dapat dibuka: {detail}",
+    "microphone_lost": "Mikrofon berhenti saat merekam (terputus?). Apa yang sudah diucapkan telah diproses; dikte berikutnya membuka mikrofon lagi. ({detail})",
     "nothing_heard": "Tidak ada yang terdengar.",
     "dictation_failed": "Dikte gagal: {detail}",
     "copied_instead": "Teks tidak dapat dimasukkan, jadi disalin ke papan klip. Tempel dengan ⌘V.",

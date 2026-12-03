@@ -10,6 +10,7 @@ mod notch;
 mod permissions;
 mod tray_text;
 mod updater;
+mod watchdog;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
@@ -97,13 +98,17 @@ pub fn run() {
                 downloads: Mutex::new(HashMap::new()),
             });
             build_tray(app.handle())?;
-            start_key_listener_with_retry(engine.clone());
+            // Retries until Input Monitoring (macOS) or the portal (Wayland)
+            // allows it, and restarts the listener if it ever stops.
+            engine.keep_key_listener_running()?;
             let s = engine.settings();
             if !s.onboarding_done {
                 show_main(app.handle());
             }
             sync_autostart(app.handle(), s.launch_at_login);
             updater::start(app.handle());
+            // Debug and test-hooks builds: warn when the main thread blocks.
+            watchdog::start(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -717,32 +722,6 @@ fn send(app: &AppHandle, c: Command) {
     if let Some(s) = app.try_state::<AppState>() {
         s.engine.send(c);
     }
-}
-
-/// The key listener needs Input Monitoring on macOS (on Wayland, the
-/// desktop's GlobalShortcuts portal); retry until it is available.
-fn start_key_listener_with_retry(engine: engine::Handle) {
-    std::thread::Builder::new()
-        .name("sayglyph-key-retry".into())
-        .spawn(move || {
-            let mut warned = false;
-            loop {
-                match engine.start_key_listener() {
-                    Ok(()) => {
-                        log::info!("trigger key listener running");
-                        return;
-                    }
-                    Err(e) => {
-                        if !warned {
-                            log::warn!("{e:#}");
-                            warned = true;
-                        }
-                        std::thread::sleep(Duration::from_secs(2));
-                    }
-                }
-            }
-        })
-        .expect("spawn key retry thread");
 }
 
 pub fn sync_autostart(app: &AppHandle, enabled: bool) {

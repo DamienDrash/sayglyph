@@ -2,8 +2,10 @@
 //! The input stream is only open while recording, so macOS shows the
 //! microphone indicator exactly while Sayglyph listens.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, anyhow};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -44,13 +46,80 @@ impl Level {
     }
 }
 
+/// No new audio for this long while recording means the input device is
+/// gone (unplugged, switched off, taken by another app) even when the
+/// system reported no error.
+pub const STALL_AFTER: Duration = Duration::from_secs(3);
+/// A device may take longer to deliver its first audio (a Bluetooth headset
+/// switching to its microphone profile).
+pub const FIRST_AUDIO_WITHIN: Duration = Duration::from_secs(6);
+
+/// Watches the recorded sample count for a device that stopped delivering.
+#[derive(Debug, Clone, Copy)]
+pub struct Stall {
+    len: usize,
+    since: Instant,
+}
+
+impl Stall {
+    pub fn new(now: Instant) -> Self {
+        Self { len: 0, since: now }
+    }
+
+    /// Notes `len` samples recorded at `now`; true once nothing new arrived
+    /// for [`STALL_AFTER`].
+    pub fn stalled(&mut self, len: usize, now: Instant) -> bool {
+        if len != self.len {
+            self.len = len;
+            self.since = now;
+            return false;
+        }
+        let limit = if self.len == 0 {
+            FIRST_AUDIO_WITHIN
+        } else {
+            STALL_AFTER
+        };
+        now.saturating_duration_since(self.since) >= limit
+    }
+}
+
+/// Whether a stream error means the device is gone and the recording must
+/// end. Glitches (xruns), an automatic reroute to the new default device and
+/// a refused real-time priority keep it going; a device that stops
+/// delivering without a fatal error is caught by [`Stall`].
+pub fn ends_recording(kind: cpal::ErrorKind) -> bool {
+    use cpal::ErrorKind as K;
+    matches!(
+        kind,
+        K::DeviceNotAvailable
+            | K::StreamInvalidated
+            | K::HostUnavailable
+            | K::PermissionDenied
+            | K::ResourceExhausted
+            | K::Other
+    )
+}
+
+/// Plays a recording into the buffer in real time instead of a microphone
+/// (test hooks only: end-to-end and soak tests).
+struct Replay {
+    stop: Arc<AtomicBool>,
+    join: JoinHandle<()>,
+    /// Samples the thread has not played when it is stopped.
+    rest: Arc<Mutex<Vec<f32>>>,
+}
+
 #[derive(Default)]
 pub struct Recorder {
     stream: Option<Stream>,
+    replay: Option<Replay>,
     buffer: Arc<Mutex<Vec<f32>>>,
     channels: u16,
     rate: u32,
     pub level: Level,
+    /// Set by the stream's error callback (device disconnected …).
+    failure: Arc<Mutex<Option<String>>>,
+    stall: Option<Stall>,
 }
 
 fn push(buf: &Mutex<Vec<f32>>, level: &Level, samples: impl Iterator<Item = f32>) {
@@ -68,7 +137,7 @@ fn push(buf: &Mutex<Vec<f32>>, level: &Level, samples: impl Iterator<Item = f32>
 impl Recorder {
     /// Opens the named device (or the default) and starts capturing.
     pub fn start(&mut self, device: Option<&str>) -> Result<()> {
-        if self.stream.is_some() {
+        if self.is_recording() {
             return Ok(());
         }
         let host = cpal::default_host();
@@ -88,7 +157,17 @@ impl Recorder {
         self.rate = supported.sample_rate();
         let config = supported.config();
         self.buffer.lock().unwrap().clear();
-        let err = |e| log::error!("audio stream error: {e}");
+        *self.failure.lock().unwrap() = None;
+        self.stall = Some(Stall::new(Instant::now()));
+        let failure = Arc::clone(&self.failure);
+        let err = move |e: cpal::Error| {
+            if ends_recording(e.kind()) {
+                log::error!("audio stream error: {e}");
+                failure.lock().unwrap().get_or_insert_with(|| e.to_string());
+            } else {
+                log::debug!("audio stream: {e}");
+            }
+        };
         let (buf, level) = (Arc::clone(&self.buffer), self.level.clone());
 
         let stream = match supported.sample_format() {
@@ -121,9 +200,82 @@ impl Recorder {
         Ok(())
     }
 
+    /// Starts "recording" `samples` (16 kHz mono): a thread appends them in
+    /// real time, as a microphone would deliver them, so live text and the
+    /// level meter work as in a dictation. [`Recorder::stop`] returns the
+    /// whole recording even when stopped early. For the test hooks
+    /// (`SAYGLYPH_TEST_AUDIO`): end-to-end and soak tests.
+    pub fn start_replay(&mut self, samples: Vec<f32>) -> Result<()> {
+        if self.is_recording() {
+            return Ok(());
+        }
+        self.channels = 1;
+        self.rate = TARGET_RATE;
+        self.buffer.lock().unwrap().clear();
+        *self.failure.lock().unwrap() = None;
+        self.stall = None;
+        let stop = Arc::new(AtomicBool::new(false));
+        let rest = Arc::new(Mutex::new(Vec::new()));
+        let (buf, level, stop2, rest2) = (
+            Arc::clone(&self.buffer),
+            self.level.clone(),
+            Arc::clone(&stop),
+            Arc::clone(&rest),
+        );
+        let join = std::thread::Builder::new()
+            .name("sayglyph-replay".into())
+            .spawn(move || {
+                const CHUNK: usize = TARGET_RATE as usize / 50; // 20 ms
+                let start = Instant::now();
+                let mut pos = 0;
+                while pos < samples.len() {
+                    if stop2.load(Ordering::Relaxed) {
+                        *rest2.lock().unwrap() = samples[pos..].to_vec();
+                        return;
+                    }
+                    let end = (pos + CHUNK).min(samples.len());
+                    push(&buf, &level, samples[pos..end].iter().copied());
+                    pos = end;
+                    let due = Duration::from_secs_f64(pos as f64 / TARGET_RATE as f64);
+                    std::thread::sleep(due.saturating_sub(start.elapsed()));
+                }
+            })
+            .context("start the replay thread")?;
+        self.replay = Some(Replay { stop, join, rest });
+        Ok(())
+    }
+
+    /// Ends a replay; with `keep_rest` the part not played yet is appended.
+    fn end_replay(&mut self, keep_rest: bool) {
+        if let Some(r) = self.replay.take() {
+            r.stop.store(true, Ordering::Relaxed);
+            let _ = r.join.join();
+            if keep_rest {
+                let rest = std::mem::take(&mut *r.rest.lock().unwrap());
+                self.buffer.lock().unwrap().extend(rest);
+            }
+        }
+    }
+
+    /// Why the input device stopped during this recording, if it did: the
+    /// system reported a stream error, or no audio arrived for
+    /// [`STALL_AFTER`]. Called regularly by the engine while recording.
+    pub fn failure(&mut self) -> Option<String> {
+        if let Some(e) = self.failure.lock().unwrap().clone() {
+            return Some(e);
+        }
+        let len = self.buffer.lock().unwrap().len();
+        let stall = self.stall.as_mut()?;
+        stall
+            .stalled(len, Instant::now())
+            .then(|| "the input device delivers no audio".to_string())
+    }
+
     /// Stops and returns 16 kHz mono samples.
     pub fn stop(&mut self) -> Vec<f32> {
         self.stream = None;
+        self.stall = None;
+        self.end_replay(true);
         self.level.set(0.0);
         let raw = std::mem::take(&mut *self.buffer.lock().unwrap());
         let mono = downmix(&raw, self.channels.max(1));
@@ -147,12 +299,14 @@ impl Recorder {
     /// Stops and discards everything recorded.
     pub fn cancel(&mut self) {
         self.stream = None;
+        self.stall = None;
+        self.end_replay(false);
         self.level.set(0.0);
         self.buffer.lock().unwrap().clear();
     }
 
     pub fn is_recording(&self) -> bool {
-        self.stream.is_some()
+        self.stream.is_some() || self.replay.is_some()
     }
 
     /// Seconds recorded so far.
@@ -390,6 +544,100 @@ mod tests {
         assert!(format!("{err:#}").contains("missing.wav"), "{err:#}");
         std::fs::write(&missing, b"not a wav file").unwrap();
         assert!(read_wav(&missing).is_err());
+    }
+
+    #[test]
+    fn a_device_that_stops_delivering_counts_as_stalled() {
+        let t0 = Instant::now();
+        let mut s = Stall::new(t0);
+        // Waiting for the first audio takes longer.
+        assert!(!s.stalled(0, t0 + STALL_AFTER));
+        assert!(s.stalled(0, t0 + FIRST_AUDIO_WITHIN));
+        assert!(!s.stalled(480, t0 + FIRST_AUDIO_WITHIN));
+        let t1 = t0 + FIRST_AUDIO_WITHIN;
+        assert!(!s.stalled(480, t1 + STALL_AFTER / 2));
+        assert!(!s.stalled(960, t1 + STALL_AFTER));
+        assert!(!s.stalled(960, t1 + STALL_AFTER + STALL_AFTER / 2));
+        assert!(s.stalled(960, t1 + STALL_AFTER * 2));
+        // A clock that goes backwards never stalls.
+        assert!(!s.stalled(960, t0));
+    }
+
+    #[test]
+    fn only_fatal_stream_errors_end_a_recording() {
+        use cpal::ErrorKind as K;
+        for k in [
+            K::DeviceNotAvailable,
+            K::StreamInvalidated,
+            K::HostUnavailable,
+            K::PermissionDenied,
+        ] {
+            assert!(ends_recording(k), "{k:?}");
+        }
+        for k in [
+            K::Xrun,
+            K::DeviceChanged,
+            K::RealtimeDenied,
+            K::DeviceBusy,
+            K::BackendError,
+        ] {
+            assert!(!ends_recording(k), "{k:?}");
+        }
+    }
+
+    #[test]
+    fn a_stream_error_ends_the_recording_with_its_reason() {
+        let mut r = Recorder::default();
+        assert_eq!(r.failure(), None);
+        r.stall = Some(Stall::new(Instant::now()));
+        assert_eq!(r.failure(), None);
+        *r.failure.lock().unwrap() = Some("device not available".into());
+        assert_eq!(r.failure().as_deref(), Some("device not available"));
+        // A stalled stream without an error is reported, too.
+        *r.failure.lock().unwrap() = None;
+        r.stall = Some(Stall {
+            len: 5,
+            since: Instant::now() - STALL_AFTER * 2,
+        });
+        r.buffer.lock().unwrap().extend([0.0; 5]);
+        assert!(r.failure().unwrap().contains("no audio"));
+        // Stopping ends the watch.
+        r.stop();
+        assert_eq!(r.failure(), None);
+    }
+
+    #[test]
+    fn a_replay_plays_in_real_time_and_stop_returns_all_of_it() {
+        let samples: Vec<f32> = (0..TARGET_RATE as usize * 2)
+            .map(|i| (i as f32 * 0.01).sin() * 0.2)
+            .collect();
+        let mut r = Recorder::default();
+        r.start_replay(samples.clone()).unwrap();
+        assert!(r.is_recording());
+        // A second start while running changes nothing.
+        r.start_replay(Vec::new()).unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        let so_far = r.seconds();
+        assert!(so_far > 0.1 && so_far < 1.5, "{so_far}");
+        assert!(r.level.get() > 0.0);
+        assert!(!r.snapshot(10).is_empty());
+        assert_eq!(r.failure(), None);
+        let out = r.stop();
+        assert!(!r.is_recording());
+        assert_eq!(out, samples);
+
+        // Cancel drops everything, including what was not played yet.
+        r.start_replay(samples.clone()).unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        r.cancel();
+        assert!(!r.is_recording());
+        assert!(r.stop().is_empty());
+
+        // A short recording plays to its end on its own.
+        r.start_replay(vec![0.1; 800]).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(r.seconds(), 0.05);
+        assert_eq!(r.stop(), vec![0.1; 800]);
     }
 
     /// Listing devices needs no permission and must not fail without a sound card

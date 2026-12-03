@@ -181,6 +181,113 @@ impl Tracker {
     }
 }
 
+impl Tracker {
+    /// The listener may have missed events (macOS turned the tap off after
+    /// a timeout or during secure input, the system slept, the listener was
+    /// restarted): ends a held shortcut whose keys are no longer down, so a
+    /// lost release cannot leave a push-to-talk recording running or make
+    /// the next press look like auto-repeat. `flags` are the current
+    /// modifier flags, `key_down` tells whether a key code is down now.
+    pub fn resync(&mut self, flags: u64, key_down: impl Fn(u16) -> bool) -> Option<KeyEvent> {
+        if !self.held {
+            return None;
+        }
+        let still = match self.shortcut.key {
+            Some(k) => key_down(k),
+            None => self
+                .shortcut
+                .modifiers
+                .iter()
+                .all(|m| key_down(m.keycode()) || flags & m.kind().flag() != 0),
+        };
+        if still {
+            return None;
+        }
+        self.held = false;
+        Some(KeyEvent::TriggerUp)
+    }
+}
+
+/// What the key listener supervisor does next (see
+/// [`crate::engine::Handle::keep_key_listener_running`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Supervise {
+    /// The listener runs: nothing to do.
+    Wait,
+    /// Not running yet (no permission so far): try to start it.
+    Start,
+    /// It ran and stopped (portal session closed, X connection lost, tap
+    /// gone): release a shortcut that may still count as held, then start
+    /// it again.
+    Restart,
+}
+
+/// Decides from whether the listener ran at the last check and runs now.
+pub fn supervise(was_running: bool, running: bool) -> Supervise {
+    match (was_running, running) {
+        (_, true) => Supervise::Wait,
+        (false, false) => Supervise::Start,
+        (true, false) => Supervise::Restart,
+    }
+}
+
+/// Forgets a held shortcut after the listener stopped; returns the release
+/// the engine missed, if any.
+pub fn release_held() -> Option<KeyEvent> {
+    with_tracker(|t| std::mem::take(&mut t.held).then_some(KeyEvent::TriggerUp))
+}
+
+/// What the macOS listener does with its event tap at a periodic check.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) enum TapCheck {
+    Keep,
+    /// The system turned the tap off without telling the callback (seen
+    /// after sleep and with secure input): turn it on again.
+    Enable,
+    /// The tap is gone (its port is invalid) or Accessibility was granted
+    /// to a listen-only tap: build a new one.
+    Rebuild,
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn tap_check(valid: bool, enabled: bool, active: bool, trusted: bool) -> TapCheck {
+    if !valid || (!active && trusted) {
+        TapCheck::Rebuild
+    } else if !enabled {
+        TapCheck::Enable
+    } else {
+        TapCheck::Keep
+    }
+}
+
+/// Windows: how often the low-level keyboard hook's thread wakes up to
+/// check whether the hook should be installed again.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) const REHOOK_TICK: std::time::Duration = std::time::Duration::from_secs(15);
+/// Windows removes a low-level hook without notice when it does not answer
+/// in time (a busy or paging system): it is installed afresh this often.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) const REHOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Windows: whether to install the keyboard hook again, given the wall-clock
+/// time since the last tick (much longer than [`REHOOK_TICK`] means the
+/// computer slept or hibernated) and since the hook was installed. Never
+/// while the shortcut is held: the swap could lose its release.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn rehook_due(
+    since_tick: std::time::Duration,
+    since_install: std::time::Duration,
+    held: bool,
+) -> bool {
+    !held && (since_tick >= REHOOK_TICK * 3 || since_install >= REHOOK_EVERY)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn shortcut_held() -> bool {
+    with_tracker(|t| t.held)
+}
+
 /// Native key events of Windows and Linux, already translated to Mac key
 /// codes (`keymap`): keeps the held modifiers and pressed keys and turns
 /// them into the flags and auto-repeat information the [`Tracker`] expects.
@@ -320,8 +427,28 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
 
     unsafe extern "C" {
         fn CGEventTapEnable(tap: *mut std::ffi::c_void, enable: bool);
+        fn CGEventTapIsEnabled(tap: *mut std::ffi::c_void) -> bool;
+        fn CFMachPortIsValid(port: *mut std::ffi::c_void) -> u8;
+        fn CGEventSourceFlagsState(state: i32) -> u64;
+        fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
     }
     static PORT: AtomicPtr<std::ffi::c_void> = AtomicPtr::new(std::ptr::null_mut());
+    /// `kCGEventSourceStateHIDSystemState`: the keys as the hardware has them.
+    const HID_STATE: i32 = 1;
+    /// How often the tap is checked (turned off, gone, Accessibility granted).
+    const CHECK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+
+    /// After the tap was off: release a shortcut that is no longer held.
+    fn resync(tx: &Sender<KeyEvent>) {
+        // SAFETY: plain queries of the current keyboard state.
+        let flags = unsafe { CGEventSourceFlagsState(HID_STATE) };
+        let ev =
+            with_tracker(|t| t.resync(flags, |k| unsafe { CGEventSourceKeyState(HID_STATE, k) }));
+        if let Some(ev) = ev {
+            log::info!("key listener: released a shortcut whose release was missed");
+            let _ = tx.send(ev);
+        }
+    }
 
     let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
     std::thread::Builder::new()
@@ -342,6 +469,8 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
                                 if !port.is_null() {
                                     unsafe { CGEventTapEnable(port, true) };
                                 }
+                                // Key releases may have been lost meanwhile.
+                                resync(&tx);
                                 (None, Verdict::Pass)
                             }
                             CGEventType::FlagsChanged => with_tracker(|t| t.flags_changed(flags)),
@@ -383,7 +512,8 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
                     },
                 };
                 ACTIVE_TAP.store(active, Ordering::Release);
-                PORT.store(tap.mach_port().as_concrete_TypeRef() as *mut _, Ordering::Release);
+                let port = tap.mach_port().as_concrete_TypeRef() as *mut std::ffi::c_void;
+                PORT.store(port, Ordering::Release);
                 let source = tap.mach_port().create_runloop_source(0).expect("run loop source");
                 let run_loop = CFRunLoop::get_current();
                 run_loop.add_source(&source, unsafe { kCFRunLoopCommonModes });
@@ -392,21 +522,33 @@ pub fn spawn_listener(tx: Sender<KeyEvent>) -> Result<()> {
                 if let Some(r) = ready.take() {
                     let _ = r.send(Ok(()));
                 }
-                if active {
-                    CFRunLoop::run_current();
-                    break;
-                }
-                while !crate::context::accessibility_trusted() {
-                    let r = CFRunLoop::run_in_mode(
-                        unsafe { kCFRunLoopDefaultMode },
-                        std::time::Duration::from_secs(2),
-                        false,
-                    );
+                // Runs until the tap has to be built again. Every few seconds
+                // the tap is checked: macOS may turn it off without telling
+                // the callback (after sleep, with secure input) or drop it.
+                loop {
+                    let r = CFRunLoop::run_in_mode(unsafe { kCFRunLoopDefaultMode }, CHECK_EVERY, false);
                     if matches!(r, CFRunLoopRunResult::Finished) {
-                        std::thread::sleep(std::time::Duration::from_secs(2));
+                        std::thread::sleep(CHECK_EVERY);
+                    }
+                    // SAFETY: `port` belongs to `tap`, which lives until the end of this loop.
+                    let (valid, enabled) = unsafe { (CFMachPortIsValid(port) != 0, CGEventTapIsEnabled(port)) };
+                    let trusted = !active && crate::context::accessibility_trusted();
+                    match tap_check(valid, enabled, active, trusted) {
+                        TapCheck::Keep => {}
+                        TapCheck::Enable => {
+                            log::info!("key listener: the system turned the event tap off; on again");
+                            unsafe { CGEventTapEnable(port, true) };
+                            resync(&tx);
+                        }
+                        TapCheck::Rebuild => break,
                     }
                 }
-                log::info!("Accessibility granted: the key listener now keeps the shortcut's key");
+                if !active && crate::context::accessibility_trusted() {
+                    log::info!("Accessibility granted: the key listener now keeps the shortcut's key");
+                } else {
+                    log::warn!("key listener: the event tap is gone; building a new one");
+                    resync(&tx);
+                }
                 PORT.store(std::ptr::null_mut(), Ordering::Release);
                 run_loop.remove_source(&source, unsafe { kCFRunLoopCommonModes });
                 drop(tap);
@@ -497,6 +639,77 @@ mod tests {
     fn flags(ms: &[Modifier]) -> u64 {
         ms.iter()
             .fold(0, |a, m| a | m.device_bit() | m.kind().flag())
+    }
+
+    #[test]
+    fn resync_releases_a_shortcut_whose_release_was_missed() {
+        // Modifier-only: fn was released while the tap was off.
+        let mut t = Tracker::new("fn".parse().unwrap());
+        assert_eq!(t.resync(0, |_| false), None, "nothing held");
+        t.flags_changed(flags(&[Modifier::Fn]));
+        assert_eq!(
+            t.resync(flags(&[Modifier::Fn]), |_| false),
+            None,
+            "still held"
+        );
+        assert_eq!(
+            t.resync(0, |k| k == Modifier::Fn.keycode()),
+            None,
+            "key still down"
+        );
+        assert_eq!(t.resync(0, |_| false), Some(KeyEvent::TriggerUp));
+        assert_eq!(t.resync(0, |_| false), None, "released once");
+        // The next press starts a dictation again.
+        assert_eq!(
+            t.flags_changed(flags(&[Modifier::Fn])).0,
+            Some(KeyEvent::TriggerDown { command: false })
+        );
+
+        // With a key: without the resync, the next press would count as
+        // auto-repeat and be swallowed.
+        let mut t = Tracker::new("ctrl+shift+space".parse().unwrap());
+        let mods = flags(&[Modifier::LeftControl, Modifier::LeftShift]);
+        assert!(matches!(
+            t.key_down(KEY_SPACE, mods, false).0,
+            Some(KeyEvent::TriggerDown { .. })
+        ));
+        assert_eq!(t.resync(mods, |k| k == KEY_SPACE), None);
+        assert_eq!(t.resync(mods, |_| false), Some(KeyEvent::TriggerUp));
+        assert!(matches!(
+            t.key_down(KEY_SPACE, mods, false).0,
+            Some(KeyEvent::TriggerDown { .. })
+        ));
+    }
+
+    #[test]
+    fn supervisor_restarts_a_listener_that_stopped() {
+        assert_eq!(supervise(false, false), Supervise::Start);
+        assert_eq!(supervise(false, true), Supervise::Wait);
+        assert_eq!(supervise(true, true), Supervise::Wait);
+        assert_eq!(supervise(true, false), Supervise::Restart);
+    }
+
+    #[test]
+    fn windows_hook_is_renewed_after_sleep_and_periodically() {
+        use std::time::Duration as D;
+        assert!(!rehook_due(REHOOK_TICK, D::from_secs(30), false));
+        // The tick came much later than planned: the computer slept.
+        assert!(rehook_due(D::from_secs(600), D::from_secs(30), false));
+        assert!(rehook_due(REHOOK_TICK, REHOOK_EVERY, false));
+        // Not while the shortcut is held.
+        assert!(!rehook_due(D::from_secs(600), REHOOK_EVERY, true));
+    }
+
+    #[test]
+    fn tap_checks() {
+        assert_eq!(tap_check(true, true, true, false), TapCheck::Keep);
+        assert_eq!(tap_check(true, false, true, false), TapCheck::Enable);
+        assert_eq!(tap_check(false, false, true, false), TapCheck::Rebuild);
+        assert_eq!(tap_check(false, true, true, true), TapCheck::Rebuild);
+        // Listen-only until Accessibility is granted, then rebuilt active.
+        assert_eq!(tap_check(true, true, false, false), TapCheck::Keep);
+        assert_eq!(tap_check(true, true, false, true), TapCheck::Rebuild);
+        assert_eq!(tap_check(true, false, false, false), TapCheck::Enable);
     }
 
     #[test]

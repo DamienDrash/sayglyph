@@ -926,6 +926,7 @@
     "not_ready": "O Sayglyph ainda não está pronto: {detail}",
     "still_loading": "O modelo de fala ainda está carregando – tente de novo em instantes.",
     "microphone": "Não foi possível abrir o microfone: {detail}",
+    "microphone_lost": "O microfone parou durante a gravação (desligado?). O que foi dito até agora foi processado; o próximo ditado volta a abrir o microfone. ({detail})",
     "nothing_heard": "Nada foi ouvido.",
     "dictation_failed": "O ditado falhou: {detail}",
     "copied_instead": "Não foi possível inserir o texto, então ele foi copiado para a área de transferência. Cole com ⌘V.",
