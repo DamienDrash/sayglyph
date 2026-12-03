@@ -16,6 +16,8 @@
   let query = $state(app.historyQuery);
   let entries = $state<HistoryEntry[]>([]);
   let total = $state(0);
+  // Entries the search finds (all without a search): what "Show more" pages through.
+  let matches = $state(0);
   let loading = $state(true);
   let selected = $state<HistoryEntry | null>(null);
   let detailOpen = $state(false);
@@ -36,6 +38,7 @@
     if (!r) return;
     entries = reset ? r.entries : [...entries, ...r.entries];
     total = r.total;
+    matches = r.matches;
   }
 
   // Reload on search (debounced) and after each finished dictation.
@@ -76,6 +79,7 @@
       detailOpen = false;
       entries = entries.filter((e) => e.id !== id);
       total = Math.max(0, total - 1);
+      matches = Math.max(0, matches - 1);
     }
   }
 
@@ -195,8 +199,8 @@
         </tbody>
       </table>
     </div>
-    {#if entries.length < total}
-      <div class="more"><button type="button" onclick={() => load(false)} disabled={loading}>{t("history.loadMore", { count: total - entries.length })}</button></div>
+    {#if entries.length < matches}
+      <div class="more"><button type="button" onclick={() => load(false)} disabled={loading}>{t("history.loadMore", { count: matches - entries.length })}</button></div>
     {/if}
   {/if}
 {/if}

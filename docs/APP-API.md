@@ -22,7 +22,7 @@ a plain string. Types are in `app/src/lib/types.ts`.
 | `list_input_devices` | – | `string[]` (first = system default) |
 | `list_languages` | – | `{code, name}[]` |
 | `list_running_apps` | – | `RunningApp[]` (regular apps with bundle id, name, category) |
-| `get_history` | `search?: string, limit: number, offset: number` | `{entries: HistoryEntry[], total: number}` |
+| `get_history` | `search?: string, limit: number, offset: number` | `{entries: HistoryEntry[], total: number, matches: number}` (`total`: all entries; `matches`: those the search finds, for paging) |
 | `delete_history` | `id` | `null` |
 | `clear_history` | – | `number` (deleted) |
 | `export_history` | `path` | `number` (entries written as JSON) |

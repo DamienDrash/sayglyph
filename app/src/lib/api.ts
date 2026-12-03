@@ -56,7 +56,7 @@ export const api = {
   listRunningApps: () => invoke<RunningApp[]>("list_running_apps"),
 
   getHistory: (search: string | null, limit: number, offset: number) =>
-    invoke<{ entries: HistoryEntry[]; total: number }>("get_history", { search: search || null, limit, offset }),
+    invoke<{ entries: HistoryEntry[]; total: number; matches: number }>("get_history", { search: search || null, limit, offset }),
   deleteHistory: (id: number) => invoke<null>("delete_history", { id }),
   clearHistory: () => invoke<number>("clear_history"),
   exportHistory: (path: string) => invoke<number>("export_history", { path }),

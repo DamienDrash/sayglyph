@@ -41,6 +41,46 @@ pub fn vocabulary(dict: &[DictionaryEntry]) -> Vec<String> {
     v
 }
 
+/// Budget of the dictionary in the clean-up prompt, in characters. The
+/// model host has a context of 4096 tokens; a dictionary of several hundred
+/// terms would otherwise overflow it and every dictation would fall back to
+/// the rules ("prompt too long").
+pub const LLM_VOCABULARY_BUDGET: usize = 2_000;
+
+/// The dictionary terms for the clean-up prompt. All of them while they fit
+/// into `budget` characters (joined with ", "); otherwise first the terms
+/// that occur in `text` or sound like one or two of its words, then the
+/// rest in order, as long as they fit.
+pub fn prompt_vocabulary(vocabulary: &[String], text: &str, budget: usize) -> Vec<String> {
+    let joined: usize = vocabulary.iter().map(|t| t.chars().count() + 2).sum();
+    if joined <= budget + 2 {
+        return vocabulary.to_vec();
+    }
+    let lower = text.to_lowercase();
+    let words: Vec<&str> = text
+        .split(|c: char| !(c.is_alphanumeric() || matches!(c, '-' | '_' | '\'' | '.')))
+        .map(|w| w.trim_matches('.'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let mut windows: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+    windows.extend(words.windows(2).map(|w| w.join(" ")));
+    let relevant = |t: &str| {
+        let n = t.chars().count();
+        lower.contains(&t.to_lowercase())
+            || windows.iter().any(|w| {
+                let m = w.chars().count();
+                // Cheap filter first: very different lengths never match.
+                m * 2 >= n && n * 2 >= m && crate::learn::similarity(w, t) >= 0.65
+            })
+    };
+    let (first, rest): (Vec<&String>, Vec<&String>) = vocabulary.iter().partition(|t| relevant(t));
+    crate::hints::within_budget(
+        &first.into_iter().chain(rest).cloned().collect::<Vec<_>>(),
+        &[],
+        budget,
+    )
+}
+
 fn replacements(dict: &[DictionaryEntry]) -> Vec<Replacement> {
     dict.iter()
         .filter_map(|d| {
@@ -145,7 +185,11 @@ pub fn clean(input: &Input, llm: &mut Complete) -> Output {
     let mut cleaned = match input.level {
         CleanupLevel::Light => rules_only(&corrected),
         CleanupLevel::Full => {
-            let vocab = vocabulary(input.dictionary);
+            let vocab = prompt_vocabulary(
+                &vocabulary(input.dictionary),
+                &corrected,
+                LLM_VOCABULARY_BUDGET,
+            );
             let language = input.language.or_else(|| text::detect_language(&corrected));
             let messages = prompt::cleanup_messages(&CleanupRequest {
                 text: &corrected,
@@ -216,6 +260,52 @@ mod tests {
             created_at: Utc::now(),
             uses: 0,
         }]
+    }
+
+    #[test]
+    fn a_large_dictionary_is_cut_to_the_budget_relevant_terms_first() {
+        let small: Vec<String> = vec!["Sayglyph".into(), "Kubernetes".into()];
+        assert_eq!(prompt_vocabulary(&small, "irgendwas", 100), small);
+        let mut big: Vec<String> = (0..10_000).map(|i| format!("Begriff{i:05}")).collect();
+        big.push("Sayglyph".into());
+        big.push("Zebrafisch".into());
+        big.sort();
+        let v = prompt_vocabulary(
+            &big,
+            "Bring die Präsentation von Saygliff und Zebrafisch mit",
+            300,
+        );
+        assert!(v.iter().map(|t| t.chars().count() + 2).sum::<usize>() <= 302);
+        assert_eq!(v[..2], ["Sayglyph".to_string(), "Zebrafisch".to_string()]);
+        assert!(v.len() > 10, "the rest fills the budget");
+    }
+
+    #[test]
+    fn full_clean_up_survives_a_dictionary_of_ten_thousand_terms() {
+        let mut d: Vec<DictionaryEntry> = (0..10_000)
+            .map(|i| DictionaryEntry {
+                id: i,
+                term: format!("Begriff{i:05}"),
+                heard_as: None,
+                created_at: Utc::now(),
+            })
+            .collect();
+        d.extend(dict());
+        let mut llm = |m: &[(String, String)]| {
+            let prompt: usize = m.iter().map(|(_, c)| c.chars().count()).sum();
+            assert!(prompt < 8_000, "prompt of {prompt} characters");
+            assert!(
+                m[0].1.contains("Sayglyph"),
+                "the term the speaker said is kept"
+            );
+            Ok("Sayglyph ist fertig.".to_string())
+        };
+        let out = clean(
+            &input("äh seigliff ist fertig", CleanupLevel::Full, &d, &[]),
+            &mut llm,
+        );
+        assert!(out.used_llm, "{:?}", out.fallback);
+        assert_eq!(out.text, "Sayglyph ist fertig.");
     }
 
     #[test]

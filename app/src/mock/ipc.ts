@@ -212,7 +212,8 @@ const handlers: Record<string, (a: Args) => unknown> = {
       ? fx.history.filter((e) => !q || e.final_text.toLowerCase().includes(q) || (e.app_name ?? "").toLowerCase().includes(q))
       : [];
     const offset = (a.offset as number) ?? 0;
-    return { entries: all.slice(offset, offset + ((a.limit as number) ?? 50)), total: all.length };
+    const total = fx.settings.history ? fx.history.length : 0;
+    return { entries: all.slice(offset, offset + ((a.limit as number) ?? 50)), total, matches: all.length };
   },
   delete_history: (a) => {
     const i = fx.history.findIndex((e) => e.id === a.id);

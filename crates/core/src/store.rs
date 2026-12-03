@@ -391,22 +391,24 @@ impl Store {
         limit: u32,
         offset: u32,
     ) -> Result<Vec<HistoryEntry>> {
-        let pattern = search.filter(|s| !s.trim().is_empty()).map(|s| {
-            format!(
-                "%{}%",
-                s.replace('\\', "\\\\")
-                    .replace('%', "\\%")
-                    .replace('_', "\\_")
-            )
-        });
         let mut stmt = self.conn.prepare(&format!(
             "SELECT {HISTORY_COLUMNS}
              FROM history
-             WHERE ?1 IS NULL OR final_text LIKE ?1 ESCAPE '\\' OR raw_text LIKE ?1 ESCAPE '\\' OR app_name LIKE ?1 ESCAPE '\\'
+             WHERE {HISTORY_SEARCH}
              ORDER BY created_at DESC, id DESC LIMIT ?2 OFFSET ?3"
         ))?;
-        let rows = stmt.query_map(params![pattern, limit, offset], history_row)?;
+        let rows = stmt.query_map(params![search_pattern(search), limit, offset], history_row)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// How many entries [`Store::history`] finds for `search` in all
+    /// (every entry without a search), for paging through the results.
+    pub fn history_matches(&self, search: Option<&str>) -> Result<u64> {
+        Ok(self.conn.query_row(
+            &format!("SELECT count(*) FROM history WHERE {HISTORY_SEARCH}"),
+            params![search_pattern(search)],
+            |r| r.get::<_, i64>(0),
+        )? as u64)
     }
 
     pub fn history_count(&self) -> Result<u64> {
@@ -670,6 +672,22 @@ impl Store {
 
 const HISTORY_COLUMNS: &str = "id, created_at, mode, app_bundle, app_name, category, style, language, raw_text, final_text, audio_ms, stt_ms, llm_ms, words, inserted";
 
+/// The history search: `?1` is the pattern from [`search_pattern`] or NULL.
+const HISTORY_SEARCH: &str = "?1 IS NULL OR final_text LIKE ?1 ESCAPE '\\' OR raw_text LIKE ?1 ESCAPE '\\' OR app_name LIKE ?1 ESCAPE '\\'";
+
+/// A LIKE pattern for a history search, its wildcards escaped; None for no
+/// or an empty search.
+fn search_pattern(search: Option<&str>) -> Option<String> {
+    search.filter(|s| !s.trim().is_empty()).map(|s| {
+        format!(
+            "%{}%",
+            s.replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        )
+    })
+}
+
 fn history_row(r: &rusqlite::Row) -> rusqlite::Result<HistoryEntry> {
     let created: String = r.get(1)?;
     Ok(HistoryEntry {
@@ -766,6 +784,10 @@ mod tests {
             "LIKE wildcards are escaped"
         );
         assert_eq!(s.history(None, 10, 0).unwrap().len(), 2);
+        assert_eq!(s.history_matches(Some("mittwoch")).unwrap(), 1);
+        assert_eq!(s.history_matches(Some("%")).unwrap(), 1);
+        assert_eq!(s.history_matches(Some("  ")).unwrap(), 2);
+        assert_eq!(s.history_matches(None).unwrap(), 2);
         assert_eq!(s.purge_older_than(1).unwrap(), 0);
         assert_eq!(s.clear_history().unwrap(), 2);
     }
