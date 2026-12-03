@@ -1,6 +1,6 @@
 # ROADMAP · Sayglyph
 
-**Stand:** 2026-12-03 · **Fortschritt: 95,4 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
+**Stand:** 2026-12-03 · **Fortschritt: 96,8 %** (gewichtet, belegt; je Meilenstein Gewicht × erledigt/gesamt)
 
 Sayglyph: lokale Diktier-App für macOS, Windows und Linux in Rust (Funktionsumfang wie Wispr Flow, aber nichts verlässt den Rechner). Seit dem Port (M7) sind die Gewichte neu verteilt; der Fortschritt sinkt dadurch, ohne dass etwas verloren ging. „Fertig“ heißt: signiertes und notarisiertes `Sayglyph.app`, von Damien mit echtem Mikrofon getestet, Repo auf GitHub, erste Version getaggt.
 
@@ -76,7 +76,7 @@ Ergebnis der Funktionsbewertung vom 2026-12-02: Der Kern ist vollständig; diese
 - [x] **M8.2 Kontext aus dem fokussierten Feld** ⚙ — Namen und Begriffe aus dem Feld (z. B. der Mail, auf die man antwortet) als Hinweise für Erkennung und Glättung — Beleg: Merge e9d0654: `crates/core/src/hints.rs`, nur Einzelbegriffe, Schutz `pipeline::adds_context_term`, Richtlinie `ContextFromField`; 11 Tests
 - [x] **M8.3 Text schon während des Sprechens (Streaming), Parakeet als schnelle Erkennung** ⚙ — Beleg: #12 Live-Text (`crates/core/src/live.rs`, 13 Tests), #14 Parakeet TDT 0.6B v3 als zweite Erkennung (sherpa-onnx gepinnt, Mehrdatei-Modelle, Rückfall auf Whisper), Messungen `docs/research/2026-12-03-parakeet.md`
 
-## M9 · Stabil 1.0 · Gewicht 15 · erfüllt: 11,6
+## M9 · Stabil 1.0 · Gewicht 15 · erfüllt: 13,0
 Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche automatisierte Handtests; nur wenn alle bestehen, Version v1.0.0 (stable).
 - [x] **M9.1 Signierte automatische Updates (Tauri-Updater, eigene Signatur), per MDM-Richtlinie abschaltbar** ⚙ — Beleg: Merge 5780e98: `tauri-plugin-updater`, Schlüssel E0785705BFF7F8AF in geschützter Umgebung `release`, Richtlinie `UpdatesEnabled`, `docs/RELEASING.md`, `scripts/release-macos.sh`; erstes echtes Update erst ab v1.0.0
 - [x] **M9.2 Schnittstellen festgeschrieben (CLI, MCP-Werkzeuge, Richtlinienschlüssel, Einstellungsformat) und getesteter Umstieg 0.2 → 1.0 (Einstellungen, verschlüsselte Datenbank)** ⚙ — Beleg: Merge 37f8ab5: `docs/STABILITY.md`, Vertrags-Snapshots (CLI, MCP, Richtlinien, Einstellungen, DB-Schema), Upgrade-Tests mit Daten aus v0.2.0
@@ -88,7 +88,7 @@ Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche a
 - [x] **M9.8 Dauertest (Stunden, Ruhezustand, Monitor- und Mikrofonwechsel, Layoutwechsel) ohne Speicherzuwachs; Hauptthread-Aufrufe geprüft** ⚙ — Beleg: #18: 2 h, 1198 Diktate ohne Fehler, Footprint 585,3 → 586,9 MiB, Threads und Dateideskriptoren konstant (`docs/research/2026-12-03-soak.md`); Mikrofonverlust, Wiederaufnahme des Tastenhörers, 25 Befehle vom Hauptthread genommen; Ruhezustand, Monitore und Mikrofon abziehen als Handschritte in `docs/research/2026-12-03-handtests-1.0.md`
 - [~] **M9.9 Leistung auf Windows und Linux: Vulkan-Builds oder kleineres Standardmodell, Messziel ≤ 2 s vom Loslassen bis Text** ⚙ — Beleg: #12 CPU-Standards (Whisper Small Q5, Aufräumen nach Regeln, halbe Kerne): ~2 s auf 4 Kernen (M1-Ersatzmessung, `docs/research/2026-12-02-latency.md`); x86-Laptop noch nicht gemessen; Vulkan als Selbstbau-Anleitung (#13), Paket nach 1.0
 - [x] **M9.10 Umfangreiche automatisierte Handtests bestanden** ⚙ — Beleg: #20, `docs/research/2026-12-03-handtests-1.0-results.md`: 13 bestanden, 6 teilweise, 3 Fehler gefunden (Verlaufssuche, großes Wörterbuch, Zurücksetzen mit `SAYGLYPH_DB_KEY`) und behoben; 237 Tests grün. Rund 30 Schritte brauchen Hardware oder eine Person (Mikrofon abziehen, Ruhezustand, Sperre, Berechtigungen, Monitore, Windows/Linux) und sind dort als offene Handschritte gelistet; Damien „Mach weiter“ am 2026-12-03
-- [ ] **M9.11 Version v1.0.0 (stable) veröffentlicht** ⚙
+- [x] **M9.11 Version v1.0.0 (stable) veröffentlicht** ⚙ — Beleg: Release v1.0.0 vom 2026-12-03 (Freigabe Damien in der Umgebung `release`): notarisiertes DMG, Windows/Linux mit Build-Herkunft, `latest.json` mit allen vier Updater-Einträgen, SHA256SUMS geprüft; Homebrew-Tap und Scoop-Bucket auf 1.0.0, Container über den Release-Workflow
 
 ## Ideen nach v0.1 (aus der Marktrecherche, nicht gewichtet)
 - Handtests auf echten Windows- und Linux-Desktops (X11, Wayland GNOME/KDE): nice to have, Nutzer bestätigen sie mit der Zeit (Damien 2026-12-02)
