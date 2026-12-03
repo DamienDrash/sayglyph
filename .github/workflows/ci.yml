@@ -116,9 +116,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked --features ${{ env.PARAKEET }} -- -D warnings
       # Unit and integration tests; the live end-to-end test (#[ignore]) needs a
       # desktop session, microphone permission and models: scripts/e2e-live.sh.
-      - run: cargo test --workspace --locked
+      # The model host's own tests first: building the app crate makes tauri-build copy the
+      # placeholder sidecar over target/debug/sayglyph-llm, which those tests start.
+      - run: cargo test -p sayglyph-model-host --locked
+      - run: cargo test --workspace --exclude sayglyph-model-host --locked
       # Again with Parakeet: the language rule and its fallback take the other branch.
-      - run: cargo test --workspace --locked --features ${{ env.PARAKEET }}
+      - run: cargo test --workspace --exclude sayglyph-model-host --locked --features ${{ env.PARAKEET }}
 
   app:
     name: App bundle (unsigned)
