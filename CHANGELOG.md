@@ -4,6 +4,10 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+## Sayglyph v1.0.0 — 2026-12-03
+
+Stage: stable on macOS, Windows and Linux. From this version on, the [stability promise](docs/STABILITY.md) applies: the command line, `--json` output, MCP tools, policy keys, the settings file and database upgrades change only with a new major version.
+
 ### Added
 - Reproducible builds: `scripts/reproducible-build.sh` builds the command line program and the model host bit for bit; the Linux release builds them this way, a weekly CI job builds them twice and compares, and [Verifying](docs/VERIFYING.md#reproducing-a-binary) explains how to rebuild a release binary and what is not reproducible. The Rust toolchain is pinned in `rust-toolchain.toml`.
 - Tests for audio conversion, model downloads and verification (against a local server), the command line's plain-text output, the MCP server over stdio, the engine without models, the model host protocol and local clean-up endpoints; the coverage workflow fails below 80 % of lines.
