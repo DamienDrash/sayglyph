@@ -64,7 +64,7 @@ The 99 languages Whisper recognises. The language is detected per dictation by d
 ## Systems
 
 **Which systems are supported?**
-macOS 13 or later on Apple silicon (beta), Windows 10 and 11 on x64, and Linux with X11 or Wayland (both alpha). What differs between them: [PLATFORMS.md](PLATFORMS.md).
+macOS 13 or later on Apple silicon, Windows 10 and 11 on x64, and Linux with X11 or Wayland, all stable since 1.0 (Windows and Linux are newer and have seen less use on real desktops). What differs between them: [PLATFORMS.md](PLATFORMS.md).
 
 **Is there a mobile app?**
 No. Sayglyph also has no text that streams while you speak, no meeting notes and no screen context.

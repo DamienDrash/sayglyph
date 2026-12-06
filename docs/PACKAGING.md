@@ -119,4 +119,4 @@ A Flathub package is possible but not useful yet:
   if the domain `sayglyph.dev` is ours), a MetaInfo file with screenshots and release notes, and
   the Flathub submission pull request to `flathub/flathub` by the maintainer.
 
-Revisit once Windows and Linux have left beta and the Wayland insertion runs through a portal.
+Revisit once the Wayland insertion runs through a portal.
