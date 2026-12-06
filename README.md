@@ -3,6 +3,8 @@
   <img src="assets/banner.svg" width="100%" alt="Sayglyph – hold a key, speak, release: clean text in any app. Whisper and a local language model on your own computer. Local only, 99 languages, encrypted history, MDM policy, MCP server.">
 </p>
 
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
 <p align="center">
   <b>Free, open-source dictation that never leaves your computer.</b><br>
   Hold <kbd>fn</kbd> (right <kbd>Ctrl</kbd> on Windows and Linux), speak, let go: your words are transcribed, cleaned up in the tone of the app you are in,<br>
