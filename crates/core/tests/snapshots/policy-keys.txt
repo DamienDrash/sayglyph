@@ -11,5 +11,7 @@ HistoryEnabled
 Language
 LearnFromCorrections
 MaxHistoryRetentionDays
+ModelMirrorUrl
+ModelSource
 Organization
 UpdatesEnabled

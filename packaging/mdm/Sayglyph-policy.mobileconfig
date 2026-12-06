@@ -54,6 +54,10 @@
       <true/>
       <key>UpdatesEnabled</key>
       <false/>
+      <key>ModelSource</key>
+      <string>custom</string>
+      <key>ModelMirrorUrl</key>
+      <string>https://models.example.com/hf</string>
       <key>BlockedApps</key>
       <array>
         <string>com.apple.Terminal</string>

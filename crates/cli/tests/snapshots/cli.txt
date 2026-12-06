@@ -2,7 +2,7 @@ sayglyph --json
 sayglyph doctor --verify
 sayglyph models
 sayglyph models list
-sayglyph models download <id>
+sayglyph models download --source <id>
 sayglyph models verify
 sayglyph models remove <id>
 sayglyph transcribe --raw <file>

@@ -288,6 +288,8 @@ fn merge_unlocked(current: Settings, mut new: Settings, locked: &[&str]) -> Sett
             "context_from_field" => new.context_from_field = current.context_from_field,
             "llm" => new.llm = current.llm.clone(),
             "speech_model" => new.speech_model = current.speech_model.clone(),
+            "model_source" => new.model_source = current.model_source,
+            "model_mirror_url" => new.model_mirror_url = current.model_mirror_url.clone(),
             _ => {}
         }
     }

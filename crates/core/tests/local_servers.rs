@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use sayglyph_core::llm::Llm;
-use sayglyph_core::models::{self, ModelInfo};
+use sayglyph_core::models::{self, ModelInfo, Source};
 use sayglyph_core::settings::LlmProvider;
 use sha2::{Digest, Sha256};
 
@@ -119,9 +119,12 @@ fn a_download_is_verified_moved_into_place_and_removable() {
     assert!(!models::installed(&m));
     assert!(models::verified_path(&m).is_err(), "not installed yet");
     let mut progress = Vec::new();
-    let path = models::download(&m, &AtomicBool::new(false), |done, total| {
-        progress.push((done, total))
-    })
+    let path = models::download(
+        &m,
+        &Source::HuggingFace,
+        &AtomicBool::new(false),
+        |done, total| progress.push((done, total)),
+    )
     .unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), content);
     assert_eq!(progress.last(), Some(&(m.size, m.size)));
@@ -136,7 +139,7 @@ fn a_download_is_verified_moved_into_place_and_removable() {
 
     // Already installed: no second request.
     let requests = seen.lock().unwrap().len();
-    models::download(&m, &AtomicBool::new(false), |_, _| {}).unwrap();
+    models::download(&m, &Source::HuggingFace, &AtomicBool::new(false), |_, _| {}).unwrap();
     assert_eq!(seen.lock().unwrap().len(), requests);
 
     // Hashed while downloading, so the load check trusts the record; a full
@@ -210,7 +213,10 @@ fn a_model_of_several_files_is_verified_as_a_whole() {
     env(home.path(), &base);
 
     let mut progress = Vec::new();
-    let dir = models::download(&m, &AtomicBool::new(false), |d, t| progress.push((d, t))).unwrap();
+    let dir = models::download(&m, &Source::HuggingFace, &AtomicBool::new(false), |d, t| {
+        progress.push((d, t))
+    })
+    .unwrap();
     assert_eq!(dir, home.path().join("models/multi"));
     assert_eq!(std::fs::read(dir.join("enc.onnx")).unwrap(), enc);
     assert_eq!(std::fs::read(dir.join("tokens.txt")).unwrap(), tok);
@@ -242,7 +248,7 @@ fn a_model_of_several_files_is_verified_as_a_whole() {
     );
 
     // A new download replaces the incomplete folder as a whole.
-    models::download(&m, &AtomicBool::new(false), |_, _| {}).unwrap();
+    models::download(&m, &Source::HuggingFace, &AtomicBool::new(false), |_, _| {}).unwrap();
     assert!(models::installed(&m));
     assert_eq!(models::verified_path(&m).unwrap(), dir);
 
@@ -261,7 +267,8 @@ fn a_model_of_several_files_with_one_bad_file_is_discarded() {
     ]));
     let home = tempfile::tempdir().unwrap();
     env(home.path(), &base);
-    let err = models::download(&m, &AtomicBool::new(false), |_, _| {}).unwrap_err();
+    let err =
+        models::download(&m, &Source::HuggingFace, &AtomicBool::new(false), |_, _| {}).unwrap_err();
     assert!(
         err.to_string().contains("b.bin failed verification"),
         "{err:#}"
@@ -303,16 +310,16 @@ fn a_download_that_does_not_match_is_discarded() {
     env(home.path(), &base);
     let no = AtomicBool::new(false);
 
-    let err = models::download(&m, &no, |_, _| {}).unwrap_err();
+    let err = models::download(&m, &Source::HuggingFace, &no, |_, _| {}).unwrap_err();
     assert!(err.to_string().contains("failed verification"), "{err:#}");
     assert!(!models::installed(&m));
     assert!(!home.path().join("models/swapped.bin.part").exists());
 
-    assert!(models::download(&longer, &no, |_, _| {}).is_err());
+    assert!(models::download(&longer, &Source::HuggingFace, &no, |_, _| {}).is_err());
     assert!(!home.path().join("models/longer.bin").exists());
 
     for missing in [model("error.bin", b"x"), model("missing.bin", b"x")] {
-        let err = models::download(&missing, &no, |_, _| {}).unwrap_err();
+        let err = models::download(&missing, &Source::HuggingFace, &no, |_, _| {}).unwrap_err();
         assert!(
             format!("{err:#}").contains(missing.file),
             "names the file: {err:#}"
@@ -331,8 +338,10 @@ fn a_cancelled_download_leaves_nothing_behind() {
     env(home.path(), &base);
 
     let cancel = AtomicBool::new(false);
-    let err =
-        models::download(&m, &cancel, |_, _| cancel.store(true, Ordering::Relaxed)).unwrap_err();
+    let err = models::download(&m, &Source::HuggingFace, &cancel, |_, _| {
+        cancel.store(true, Ordering::Relaxed)
+    })
+    .unwrap_err();
     assert_eq!(err.to_string(), "cancelled");
     assert!(!models::installed(&m));
     assert!(!home.path().join("models/big.bin.part").exists());
@@ -353,9 +362,175 @@ fn an_unusable_policy_blocks_downloads() {
     // SAFETY: ENV is held.
     unsafe { std::env::set_var("SAYGLYPH_POLICY_FILE", &policy) };
 
-    assert!(models::download(&m, &AtomicBool::new(false), |_, _| {}).is_err());
+    assert!(
+        models::download(&m, &Source::HuggingFace, &AtomicBool::new(false), |_, _| {}).is_err()
+    );
     assert!(seen.lock().unwrap().is_empty(), "nothing fetched");
     assert!(!models::installed(&m));
+}
+
+/// An organisation's mirror gets the layout of Hugging Face
+/// (`<base>/<repo>/resolve/<revision>/<file>`), and its own address even
+/// when the test variable for the built-in sources is set.
+#[test]
+fn a_mirror_is_asked_with_the_layout_of_hugging_face() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let content = b"mirrored model".repeat(100);
+    let m = model("mirrored.bin", &content);
+    let route = format!("/hf/{}/resolve/{}/mirrored.bin", m.repo, m.revision);
+    let (mirror, seen) = serve(HashMap::from([(route.clone(), ok(content.clone()))]));
+    let (other, other_seen) = serve(HashMap::new());
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &other);
+
+    let source = Source::new(models::ModelSource::Custom, Some(&format!("{mirror}/hf/"))).unwrap();
+    let path = models::download(&m, &source, &AtomicBool::new(false), |_, _| {}).unwrap();
+    assert_eq!(std::fs::read(path).unwrap(), content);
+    let paths: Vec<String> = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(p, _)| p.clone())
+        .collect();
+    assert_eq!(paths, vec![route]);
+    assert!(other_seen.lock().unwrap().is_empty());
+    models::remove(&m).unwrap();
+
+    // A mirror without the file: the error names it and what to try.
+    let missing = model("absent.bin", b"x");
+    let err = models::download(&missing, &source, &AtomicBool::new(false), |_, _| {}).unwrap_err();
+    let msg = format!("{err:#}");
+    assert!(
+        msg.contains("absent.bin") && msg.contains("127.0.0.1"),
+        "{msg}"
+    );
+    assert!(msg.contains("Check the mirror address"), "{msg}");
+    assert!(!models::installed(&missing));
+}
+
+/// ModelScope: models with a copy download (from the test server), a model
+/// without one is refused before anything is fetched.
+#[test]
+fn modelscope_downloads_only_models_it_has() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let content = b"model on modelscope".to_vec();
+    let with = ModelInfo {
+        modelscope: Some(models::Mirror {
+            repo: "owner/repo",
+            revision: "0123456789012345678901234567890123456789",
+        }),
+        ..model("copied.bin", &content)
+    };
+    let without = ModelInfo {
+        modelscope: None,
+        ..model("nocopy.bin", &content)
+    };
+    let (base, seen) = serve(HashMap::from([
+        ("/copied.bin".into(), ok(content.clone())),
+        ("/nocopy.bin".into(), ok(content.clone())),
+    ]));
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &base);
+
+    let no = AtomicBool::new(false);
+    models::download(&with, &Source::ModelScope, &no, |_, _| {}).unwrap();
+    assert!(models::installed(&with));
+    let err = models::download(&without, &Source::ModelScope, &no, |_, _| {}).unwrap_err();
+    assert!(
+        err.to_string().contains("has no copy on modelscope.cn"),
+        "{err}"
+    );
+    assert!(!models::installed(&without));
+    let paths: Vec<String> = seen
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(p, _)| p.clone())
+        .collect();
+    assert_eq!(
+        paths,
+        vec!["/copied.bin".to_string()],
+        "nothing fetched for nocopy"
+    );
+}
+
+/// A source that cannot be reached: the error suggests the other one.
+#[test]
+fn an_unreachable_source_suggests_the_other_one() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    // A port that was free a moment ago: nothing listens there.
+    let closed = {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        format!("http://{}", l.local_addr().unwrap())
+    };
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &closed);
+    let m = ModelInfo {
+        modelscope: Some(models::Mirror {
+            repo: "owner/repo",
+            revision: "0123456789012345678901234567890123456789",
+        }),
+        ..model("far.bin", b"bytes")
+    };
+    let no = AtomicBool::new(false);
+    let hf = format!(
+        "{:#}",
+        models::download(&m, &Source::HuggingFace, &no, |_, _| {}).unwrap_err()
+    );
+    assert!(
+        hf.contains("huggingface.co") && hf.contains("--source modelscope"),
+        "{hf}"
+    );
+    let ms = format!(
+        "{:#}",
+        models::download(&m, &Source::ModelScope, &no, |_, _| {}).unwrap_err()
+    );
+    assert!(
+        ms.contains("modelscope.cn") && ms.contains("--source huggingface"),
+        "{ms}"
+    );
+    assert!(!models::installed(&m));
+    assert!(!home.path().join("models/far.bin.part").exists());
+}
+
+/// The policy decides the source: another one is refused before anything
+/// is fetched, and a source value that cannot be used blocks all of them.
+#[test]
+fn the_policy_decides_the_download_source() {
+    let _g = ENV.lock().unwrap_or_else(|e| e.into_inner());
+    let content = b"policy model".to_vec();
+    let m = ModelInfo {
+        modelscope: Some(models::Mirror {
+            repo: "owner/repo",
+            revision: "0123456789012345678901234567890123456789",
+        }),
+        ..model("policy.bin", &content)
+    };
+    let (base, seen) = serve(HashMap::from([("/policy.bin".into(), ok(content.clone()))]));
+    let home = tempfile::tempdir().unwrap();
+    env(home.path(), &base);
+    let policy = home.path().join("policy.json");
+    // SAFETY: ENV is held.
+    unsafe { std::env::set_var("SAYGLYPH_POLICY_FILE", &policy) };
+    let no = AtomicBool::new(false);
+
+    std::fs::write(&policy, r#"{"ModelSource":"modelscope"}"#).unwrap();
+    let err = models::download(&m, &Source::HuggingFace, &no, |_, _| {}).unwrap_err();
+    assert!(
+        err.to_string().contains("sets the download source"),
+        "{err}"
+    );
+    assert!(seen.lock().unwrap().is_empty(), "nothing fetched");
+
+    std::fs::write(&policy, r#"{"ModelMirrorUrl":"http://mirror.example.com"}"#).unwrap();
+    for s in [Source::HuggingFace, Source::ModelScope] {
+        assert!(models::download(&m, &s, &no, |_, _| {}).is_err());
+    }
+    assert!(seen.lock().unwrap().is_empty(), "nothing fetched");
+
+    std::fs::write(&policy, r#"{"ModelSource":"modelscope"}"#).unwrap();
+    models::download(&m, &Source::ModelScope, &no, |_, _| {}).unwrap();
+    assert!(models::installed(&m));
 }
 
 #[test]

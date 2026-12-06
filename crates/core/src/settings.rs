@@ -176,6 +176,10 @@ pub struct Settings {
     /// Desktop app: look for a signed update at most once a day. Checks on
     /// demand stay possible when this is off (unless the policy forbids them).
     pub update_check: bool,
+    /// Where models are downloaded from (see [`crate::models::Source`]).
+    pub model_source: crate::models::ModelSource,
+    /// The base URL (https) of a model mirror, for `model_source: "custom"`.
+    pub model_mirror_url: Option<String>,
     /// Keys of a newer version, kept as they are (see the module docs).
     #[serde(flatten)]
     pub unknown: BTreeMap<String, serde_json::Value>,
@@ -229,6 +233,8 @@ impl Default for Settings {
             ui_language: "system".into(),
             onboarding_done: false,
             update_check: true,
+            model_source: crate::models::ModelSource::default(),
+            model_mirror_url: None,
             unknown: BTreeMap::new(),
         }
     }
@@ -370,6 +376,10 @@ impl Settings {
         if let LlmProvider::LocalEndpoint { url, .. } = &self.llm {
             crate::llm::check_loopback(url)?;
         }
+        if let Some(url) = &self.model_mirror_url {
+            crate::models::check_mirror_url(url)?;
+        }
+        crate::models::Source::from_settings(self)?;
         self.trigger
             .check()
             .map_err(|c| anyhow::anyhow!("shortcut {}: {c}", self.trigger))?;
@@ -401,6 +411,42 @@ mod tests {
         s.validate().unwrap();
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
+    }
+
+    #[test]
+    fn the_download_source_is_checked() {
+        use crate::models::ModelSource;
+        let with = |source, url: Option<&str>| Settings {
+            model_source: source,
+            model_mirror_url: url.map(String::from),
+            ..Settings::default()
+        };
+        with(ModelSource::ModelScope, None).validate().unwrap();
+        with(ModelSource::Custom, Some("https://models.corp.example"))
+            .validate()
+            .unwrap();
+        // A remembered mirror address may stay while another source is used.
+        with(
+            ModelSource::HuggingFace,
+            Some("https://models.corp.example"),
+        )
+        .validate()
+        .unwrap();
+        assert!(with(ModelSource::Custom, None).validate().is_err());
+        assert!(
+            with(ModelSource::Custom, Some("http://models.corp.example"))
+                .validate()
+                .is_err()
+        );
+        assert!(
+            with(ModelSource::HuggingFace, Some("https://u:p@m.example"))
+                .validate()
+                .is_err()
+        );
+        // An unknown source in the file (a newer version) keeps the default.
+        let (s, dropped) = Settings::from_json(br#"{"model_source":"elsewhere"}"#).unwrap();
+        assert_eq!(s.model_source, ModelSource::HuggingFace);
+        assert_eq!(dropped, vec!["model_source".to_string()]);
     }
 
     #[test]

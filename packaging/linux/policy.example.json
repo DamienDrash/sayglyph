@@ -13,5 +13,7 @@
   "ContextFromField": false,
   "AuditLog": true,
   "UpdatesEnabled": false,
+  "ModelSource": "modelscope",
+  "ModelMirrorUrl": "https://models.example.com/hf",
   "BlockedApps": ["keepassxc", "gnome-terminal"]
 }
