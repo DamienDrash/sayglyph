@@ -4,6 +4,12 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Download source for models: Hugging Face (default), ModelScope (modelscope.cn, reachable from mainland China) or your organisation's own `https://` mirror laid out like Hugging Face. Choose it in Settings → Models or with `sayglyph models download --source modelscope|huggingface|https://…`; organisations fix it with the new policy keys `ModelSource` and `ModelMirrorUrl` (a value that cannot be used blocks all model downloads). Every file is still checked against the same pinned SHA-256, so a source only changes where the bytes come from. ModelScope has byte-identical copies of every model except Parakeet. A download that cannot reach its source names the host and suggests the other one; there is no automatic fallback. New settings `model_source` and `model_mirror_url`, the `modelscope` entry in `models list --json`, and the source in the audit event `model_downloaded`.
+
+### Security
+- Model downloads follow redirects only to `https://` addresses.
+
 ## Sayglyph v1.0.0 — 2026-12-03
 
 Stage: stable on macOS, Windows and Linux. From this version on, the [stability promise](docs/STABILITY.md) applies: the command line, `--json` output, MCP tools, policy keys, the settings file and database upgrades change only with a new major version.
