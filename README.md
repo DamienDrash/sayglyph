@@ -3,6 +3,8 @@
   <img src="assets/banner.svg" width="100%" alt="Sayglyph – hold a key, speak, release: clean text in any app. Whisper and a local language model on your own computer. Local only, 99 languages, encrypted history, MDM policy, MCP server.">
 </p>
 
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
 <p align="center">
   <b>Free, open-source dictation that never leaves your computer.</b><br>
   Hold <kbd>fn</kbd> (right <kbd>Ctrl</kbd> on Windows and Linux), speak, let go: your words are transcribed, cleaned up in the tone of the app you are in,<br>
@@ -38,6 +40,7 @@
   <a href="docs/enterprise/DEPLOYMENT.md"><img src="https://img.shields.io/badge/MDM-managed%20preferences-0b1020" alt="MDM: managed preferences"></a>
   <a href="https://github.com/jaywcjlove/awesome-mac#voice-to-text"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Mac"></a>
   <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph"><img src="https://img.shields.io/badge/MCP%20Registry-io.github.DamienDrash%2Fsayglyph-7c5cff" alt="Official MCP Registry"></a>
+  <a href="https://tensorblock.co/mcp/servers/github-damiendrash-sayglyph-304dbde4"><img src="https://mcp-index.tensorblock.co/v1/servers/github-damiendrash-sayglyph-304dbde4/badge.svg" alt="Indexed on TensorBlock MCP Index" height="20"></a>
   <a href="https://glama.ai/mcp/servers/DamienDrash/sayglyph"><img src="https://glama.ai/mcp/servers/DamienDrash/sayglyph/badges/score.svg" alt="Sayglyph MCP server on Glama" height="20"></a>
   <!-- Add each badge once the listing is live (docs/PACKAGING.md):
   <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/DamienDrash/Sayglyph"><img src="https://img.shields.io/winget/v/DamienDrash.Sayglyph?label=winget&color=0b1020" alt="winget"></a>
@@ -120,7 +123,7 @@ Select text, hold <kbd>fn</kbd>+<kbd>⌃</kbd> and say "make this more formal", 
 | AI clean-up | local model | cloud | local (English) or cloud | cloud | local or cloud | spelling and punctuation (English, M3 or later) |
 | Rewrite selected text | yes | yes | not documented | yes | yes | in Voice Control |
 | Central policy for IT | MDM, audit log | MDM, SSO, SOC 2 | MDM, SSO, SOC 2 | SSO, SOC 2 | none found | one restriction key |
-| Platforms | macOS; Windows, Linux (alpha) | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS (+ iOS) | Apple devices |
+| Platforms | macOS, Windows, Linux | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS (+ iOS) | Apple devices |
 
 Paid tiers, prices and features as the vendors published them on 2 December 2026. Sayglyph has no mobile apps, no text that streams while you speak, no meeting notes and no screen context. The full table with Willow, MacWhisper, Windows voice typing, Dragon, Talon, Handy, OpenWhispr and nerd-dictation, every claim with its source: **[docs/COMPARISON.md](docs/COMPARISON.md)**.
 
@@ -157,10 +160,10 @@ A menu bar app with guided set-up for the three macOS permissions (microphone, i
 
 | Platform | Status | Download (with the first public release on [Releases](https://github.com/DamienDrash/sayglyph/releases)) | Dictate | Command mode |
 |---|---|---|---|---|
-| **macOS** 13 or later, Apple silicon | beta | `.dmg`, signed and notarized; or build from source (below) | hold <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
-| **Windows** 10 and 11, x64 | alpha, new | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** X11 | alpha, new | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** Wayland | alpha, new | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
+| **macOS** 13 or later, Apple silicon | stable | `.dmg`, signed and notarized; or build from source (below) | hold <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
+| **Windows** 10 and 11, x64 | stable, new | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** X11 | stable, new | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** Wayland | stable, new | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
 
 > [!NOTE]
 > **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech and clean-up run on the processor on Windows and Linux; with a graphics card you can [build Sayglyph for Vulkan or CUDA](docs/PLATFORMS.md#gpu-builds) yourself, which is several times faster. Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
