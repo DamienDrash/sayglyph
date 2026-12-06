@@ -206,7 +206,7 @@ sayglyph doctor
 
 Every model is downloaded from its publisher on Hugging Face, pinned to a fixed revision and checked against a SHA-256 hash.
 
-From mainland China, Hugging Face is usually not reachable. Switch the download source to ModelScope in Settings → Models, or run `sayglyph models download --source modelscope <id>`. The files there are byte-identical and checked against the same SHA-256; the Parakeet model has no copy there. Details: [FAQ](docs/FAQ.md#can-i-use-sayglyph-in-mainland-china).
+From mainland China, Hugging Face is usually not reachable. Switch the download source to ModelScope in Settings → Models, or run `sayglyph models download --source modelscope <id>`. The files there are byte-identical and checked against the same SHA-256; the Parakeet model has no copy there. Details: [FAQ](docs/FAQ.md#models).
 
 ## Command line
 
