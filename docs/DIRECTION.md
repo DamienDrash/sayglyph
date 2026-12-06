@@ -19,7 +19,7 @@ What Sayglyph intends to do over the next twelve months (December 2026 to Decemb
 ## After 1.0 (within the year)
 
 - **Text while you speak** (streaming recognition), with a faster recognition model such as Parakeet.
-- **Windows and Linux out of alpha**: hand-tested on real desktops (X11, Wayland on GNOME and KDE) as users report back; Authenticode signing for Windows once it is funded.
+- **Windows and Linux as well tried as macOS**: hand-tested on real desktops (X11, Wayland on GNOME and KDE) as users report back; Authenticode signing for Windows once it is funded.
 - **More interface languages** beyond the current twelve.
 - **More package managers and listings** (Homebrew, Scoop, winget, MCP registries are in place; others as they come).
 - **Supply chain**: reproducible builds and signed tags.

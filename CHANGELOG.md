@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- README in Simplified Chinese ([README.zh-CN.md](README.zh-CN.md)), with a language switcher in both READMEs; English stays authoritative. [Translations](docs/TRANSLATIONS.md) says how a translation records the English version it was made from, and CI warns when the English README has changed since.
+
 ## Sayglyph v1.0.0 — 2026-12-03
 
 Stage: stable on macOS, Windows and Linux. From this version on, the [stability promise](docs/STABILITY.md) applies: the command line, `--json` output, MCP tools, policy keys, the settings file and database upgrades change only with a new major version.

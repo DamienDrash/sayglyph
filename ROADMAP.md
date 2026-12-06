@@ -90,6 +90,12 @@ Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche a
 - [x] **M9.10 Umfangreiche automatisierte Handtests bestanden** ⚙ — Beleg: #20, `docs/research/2026-12-03-handtests-1.0-results.md`: 13 bestanden, 6 teilweise, 3 Fehler gefunden (Verlaufssuche, großes Wörterbuch, Zurücksetzen mit `SAYGLYPH_DB_KEY`) und behoben; 237 Tests grün. Rund 30 Schritte brauchen Hardware oder eine Person (Mikrofon abziehen, Ruhezustand, Sperre, Berechtigungen, Monitore, Windows/Linux) und sind dort als offene Handschritte gelistet; Damien „Mach weiter“ am 2026-12-03
 - [x] **M9.11 Version v1.0.0 (stable) veröffentlicht** ⚙ — Beleg: Release v1.0.0 vom 2026-12-03 (Freigabe Damien in der Umgebung `release`): notarisiertes DMG, Windows/Linux mit Build-Herkunft, `latest.json` mit allen vier Updater-Einträgen, SHA256SUMS geprüft; Homebrew-Tap und Scoop-Bucket auf 1.0.0, Container über den Release-Workflow
 
+## Nach 1.0 (ungewichtet, Damien 2026-12-07)
+- [ ] **China: Modell-Download aus Festland-China** — Hugging Face dort nicht erreichbar; Quelle ModelScope oder eigener Spiegel, SHA-256 bleibt einziger Vertrauensanker; README/FAQ ehrlich
+- [x] **Chinesische Launch-Texte übernommen** — `docs/distribution/zh-CN/sayglyph.md` (Entwürfe, Veröffentlichung nur durch Damien)
+- [ ] **README.zh-CN.md mit Sprachumschalter** — Englisch bleibt maßgeblich
+- [ ] **AUR `sayglyph-bin`** — wartet, bis AUR die Registrierung wieder öffnet
+
 ## Ideen nach v0.1 (aus der Marktrecherche, nicht gewichtet)
 - Handtests auf echten Windows- und Linux-Desktops (X11, Wayland GNOME/KDE): nice to have, Nutzer bestätigen sie mit der Zeit (Damien 2026-12-02)
 - Gegenlesen der Übersetzungen durch Muttersprachler: nicht nötig, „passt so“ (Damien 2026-12-02)
