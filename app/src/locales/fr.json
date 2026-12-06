@@ -466,6 +466,19 @@
     "lead": "Tout s’exécute sur ce Mac. Les modèles sont téléchargés une seule fois depuis une source figée et vérifiés avec SHA-256",
     "onDisk": "{size} sur le disque",
     "refresh": "Actualiser",
+    "downloadSource": {
+      "title": "Source des téléchargements",
+      "text": "D'où les modèles sont téléchargés. Quelle que soit la source, chaque fichier doit correspondre au même SHA-256 figé, sinon il est rejeté.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Votre miroir",
+      "huggingfaceText": "huggingface.co, où les éditeurs publient les modèles. Généralement inaccessible depuis la Chine continentale.",
+      "modelscopeText": "modelscope.cn, accessible depuis la Chine continentale. Tous les modèles y sont, sauf Parakeet.",
+      "customText": "Le miroir de votre organisation, organisé comme Hugging Face. Adresses https:// uniquement.",
+      "url": "Adresse du miroir",
+      "saved": "Les modèles sont désormais téléchargés depuis {host}.",
+      "notOnSource": "Aucune copie sur {source}. Passez à Hugging Face pour le télécharger."
+    },
     "kind": {
       "speech": {
         "title": "Reconnaissance vocale",
@@ -510,7 +523,7 @@
       "model": "Nom du modèle"
     },
     "serverSaved": "La correction utilise désormais votre serveur local.",
-    "footer": "Les sources sont des dépôts Hugging Face à une révision fixe. Un téléchargement dont le SHA-256 ne correspond pas est rejeté.",
+    "footer": "Chaque modèle provient d'une révision fixe sur Hugging Face ou ModelScope, ou de votre miroir. Un téléchargement dont le SHA-256 ne correspond pas est rejeté.",
     "notInstalled": "Non installé",
     "languages": "Langues",
     "languagesCount": {
@@ -834,7 +847,8 @@
       "skipCleanup": "Ignorer le modèle de correction pour l’instant (correction par règles, téléchargement plus léger)",
       "downloadAll": "Télécharger les recommandés",
       "downloading": "Téléchargement …",
-      "note": "Depuis huggingface.co, vérifiés avec SHA-256."
+      "source": "Télécharger depuis",
+      "note": "Depuis {host}, vérifiés avec SHA-256."
     },
     "try": {
       "title": "Essayer",

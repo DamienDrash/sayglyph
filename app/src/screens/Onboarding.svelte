@@ -8,7 +8,9 @@
   import { fmtBytes, fmtMs } from "../lib/format";
   import { LOCALES, t } from "../lib/i18n.svelte";
   import { Check, Download, Mic } from "../lib/icons";
-  import { PERMISSION_ORDER, type Done, type ModelKind, type ModelView } from "../lib/types";
+  import { liquidSelect } from "../lib/liquid";
+  import { radioGroup } from "../lib/radios";
+  import { PERMISSION_ORDER, type Done, type ModelKind, type ModelSource, type ModelView } from "../lib/types";
 
   type Step = "welcome" | "permissions" | "models" | "try" | "done";
   // Only what this platform asks for; Linux with X11 asks for nothing, so
@@ -61,6 +63,28 @@
     sheet?.querySelector<HTMLElement>("h1")?.focus();
   }
 
+  // Hugging Face is usually not reachable from mainland China: the source
+  // can be switched here (the organisation's mirror only in Models).
+  const QUICK_SOURCES: ModelSource[] = ["huggingface", "modelscope"];
+  const source = $derived(app.settings?.model_source ?? "huggingface");
+  const sourceLocked = $derived(app.isLocked("model_source"));
+  const sourceHost = $derived.by(() => {
+    if (source === "modelscope") return "modelscope.cn";
+    if (source === "custom") {
+      try {
+        return new URL(app.settings?.model_mirror_url ?? "").host;
+      } catch {
+        return "";
+      }
+    }
+    return "huggingface.co";
+  });
+
+  async function chooseSource(src: ModelSource) {
+    app.patch({ model_source: src });
+    if (!(await app.flush())) app.refreshModels();
+  }
+
   async function download(m: ModelView) {
     app.progress = { ...app.progress, [m.id]: { done: 0, total: m.size } };
     const r = await attempt(() => api.downloadModel(m.id));
@@ -73,7 +97,7 @@
 
   async function downloadAll() {
     for (const m of recommended) {
-      if (m.installed || app.progress[m.id]) continue;
+      if (m.installed || app.progress[m.id] || !m.on_source) continue;
       if (m.kind === "language" && skipCleanup) continue;
       await download(m);
     }
@@ -200,12 +224,25 @@
                   <span class="badge done">{t("models.installed")}</span>
                 {:else if busy}
                   <span class="small num">{pct(m.id)} %</span>
-                {:else if !skipped}
+                {:else if !skipped && m.on_source}
                   <button type="button" onclick={() => download(m)}><Download size={14} aria-hidden="true" />{t("models.download")}</button>
                 {/if}
               </li>
             {/each}
           </ul>
+          {#if source !== "custom"}
+            <div class="obsource">
+              <span class="small" id="ob-source">{t("onboarding.models.source")}</span>
+              <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="ob-source">
+                {#each QUICK_SOURCES as src (src)}
+                  <button type="button" role="radio" aria-checked={source === src} disabled={sourceLocked || anyDownloading} onclick={() => chooseSource(src)}>
+                    {t(`models.downloadSource.${src}`)}
+                  </button>
+                {/each}
+              </div>
+            </div>
+            <p class="small muted obsource-text">{t(`models.downloadSource.${source}Text`)}</p>
+          {/if}
           <label class="check skip">
             <input type="checkbox" bind:checked={skipCleanup} />
             <span>{t("onboarding.models.skipCleanup")}</span>
@@ -218,7 +255,7 @@
                 {#if anyDownloading}<span class="spin" aria-hidden="true"></span>{t("onboarding.models.downloading")}{:else}<Download size={16} aria-hidden="true" />{t("onboarding.models.downloadAll")}{/if}
               </button>
             {/if}
-            <span class="small hint-g">{t("onboarding.models.note")}</span>
+            <span class="small hint-g">{t("onboarding.models.note", { host: sourceHost })}</span>
           </div>
         {:else if step === "try"}
           <h1 tabindex="-1">{t("onboarding.try.title")}</h1>
@@ -420,6 +457,16 @@
   }
   .ob-meter {
     margin-top: 6px;
+  }
+  .obsource {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .obsource-text {
+    margin: 6px 0 0;
   }
   .hint-g {
     color: var(--text-2);

@@ -466,6 +466,19 @@
     "lead": "Tudo roda neste Mac. Os modelos são baixados uma vez de uma fonte fixada e verificados com SHA-256",
     "onDisk": "{size} no disco",
     "refresh": "Atualizar",
+    "downloadSource": {
+      "title": "Origem dos downloads",
+      "text": "De onde os modelos são baixados. Seja qual for a origem, cada arquivo precisa conferir com o mesmo SHA-256 fixado; senão, é descartado.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Seu espelho",
+      "huggingfaceText": "huggingface.co, onde os editores publicam os modelos. Em geral, não é acessível na China continental.",
+      "modelscopeText": "modelscope.cn, acessível na China continental. Tem todos os modelos, exceto o Parakeet.",
+      "customText": "O espelho próprio da sua organização, com a estrutura do Hugging Face. Só endereços https://.",
+      "url": "Endereço do espelho",
+      "saved": "Os modelos agora são baixados de {host}.",
+      "notOnSource": "Não há cópia em {source}. Mude para o Hugging Face para baixá-lo."
+    },
     "kind": {
       "speech": {
         "title": "Reconhecimento de fala",
@@ -510,7 +523,7 @@
       "model": "Nome do modelo"
     },
     "serverSaved": "A revisão agora usa seu servidor local.",
-    "footer": "As fontes são repositórios do Hugging Face em uma revisão fixa. Um download cujo SHA-256 não confere é descartado.",
+    "footer": "Cada modelo vem de uma revisão fixa no Hugging Face ou no ModelScope, ou do seu espelho. Um download cujo SHA-256 não confere é descartado.",
     "notInstalled": "Não instalado",
     "languages": "Idiomas",
     "languagesCount": {
@@ -834,7 +847,8 @@
       "skipCleanup": "Pular o modelo de revisão por enquanto (revisão só por regras, download menor)",
       "downloadAll": "Baixar recomendados",
       "downloading": "Baixando …",
-      "note": "Do huggingface.co, verificados com SHA-256."
+      "source": "Baixar de",
+      "note": "Do {host}, verificados com SHA-256."
     },
     "try": {
       "title": "Experimente",

@@ -74,7 +74,14 @@ export interface Settings {
   onboarding_done: boolean;
   /** Look for a signed update at most once a day. */
   update_check: boolean;
+  /** Where models are downloaded from. */
+  model_source: ModelSource;
+  /** The https:// address of a model mirror (for "custom"). */
+  model_mirror_url: string | null;
 }
+
+/** Hugging Face, ModelScope (reachable from mainland China) or an organisation's mirror. */
+export type ModelSource = "huggingface" | "modelscope" | "custom";
 
 export interface SettingsView {
   settings: Settings;
@@ -187,6 +194,8 @@ export interface ModelView {
   languages: string[];
   /** The files of a model of several files (in the folder `file`); empty for one file. */
   parts: ModelPart[];
+  /** A byte-identical copy on ModelScope (same SHA-256), or null. */
+  modelscope: { repo: string; revision: string } | null;
   installed: boolean;
   /** false if the organisation policy does not allow it. */
   allowed: boolean;
@@ -199,6 +208,8 @@ export interface ModelView {
   language_ok: boolean;
   /** For a model with a language list: the Whisper model that recognises the other languages. */
   stand_in: string | null;
+  /** The chosen download source has a copy of it. */
+  on_source: boolean;
 }
 
 export interface RunningApp {

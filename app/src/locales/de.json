@@ -445,6 +445,19 @@
     "lead": "Alles läuft auf diesem Mac. Modelle werden einmal aus einer festen Quelle geladen und per SHA-256 geprüft",
     "onDisk": "{size} belegt",
     "refresh": "Aktualisieren",
+    "downloadSource": {
+      "title": "Downloadquelle",
+      "text": "Woher Modelle geladen werden. Egal aus welcher Quelle: Jede Datei muss zur selben festgelegten SHA-256 passen, sonst wird sie verworfen.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Eigener Spiegel",
+      "huggingfaceText": "huggingface.co, wo die Herausgeber die Modelle bereitstellen. Aus Festlandchina meist nicht erreichbar.",
+      "modelscopeText": "modelscope.cn, aus Festlandchina erreichbar. Dort gibt es alle Modelle außer Parakeet.",
+      "customText": "Der eigene Spiegel deiner Organisation, aufgebaut wie Hugging Face. Nur https://-Adressen.",
+      "url": "Adresse des Spiegels",
+      "saved": "Modelle kommen jetzt von {host}.",
+      "notOnSource": "Auf {source} nicht vorhanden. Wechsle zu Hugging Face, um es zu laden."
+    },
     "kind": {
       "speech": {
         "title": "Spracherkennung",
@@ -489,7 +502,7 @@
       "model": "Modellname"
     },
     "serverSaved": "Die Glättung nutzt jetzt deinen lokalen Server.",
-    "footer": "Quellen sind Hugging-Face-Repositorys mit fester Revision. Ein Download, dessen SHA-256 nicht passt, wird verworfen.",
+    "footer": "Jedes Modell stammt aus einer festen Revision auf Hugging Face oder ModelScope oder aus deinem Spiegel. Ein Download, dessen SHA-256 nicht passt, wird verworfen.",
     "notInstalled": "Nicht installiert",
     "languages": "Sprachen",
     "languagesCount": {
@@ -809,7 +822,8 @@
       "skipCleanup": "Glättungsmodell vorerst auslassen (Glättung nur per Regeln, kleinerer Download)",
       "downloadAll": "Empfohlene laden",
       "downloading": "Wird geladen …",
-      "note": "Von huggingface.co, per SHA-256 geprüft."
+      "source": "Laden von",
+      "note": "Von {host}, per SHA-256 geprüft."
     },
     "try": {
       "title": "Ausprobieren",

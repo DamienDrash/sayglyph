@@ -424,6 +424,19 @@
     "lead": "一切都在这台 Mac 上运行。模型只从固定来源下载一次，并通过 SHA-256 校验",
     "onDisk": "占用磁盘 {size}",
     "refresh": "刷新",
+    "downloadSource": {
+      "title": "下载来源",
+      "text": "模型从哪里下载。无论来源如何，每个文件都必须与同一个固定的 SHA-256 一致，否则会被丢弃。",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope 魔搭",
+      "custom": "自有镜像",
+      "huggingfaceText": "huggingface.co，模型发布方上传模型的地方。在中国大陆通常无法访问。",
+      "modelscopeText": "modelscope.cn，在中国大陆可以正常访问。除 Parakeet 外，所有模型都有副本。",
+      "customText": "你所在组织自己的镜像，目录结构与 Hugging Face 相同。只接受 https:// 地址。",
+      "url": "镜像地址",
+      "saved": "模型现在从 {host} 下载。",
+      "notOnSource": "{source} 上没有此模型。请切换到 Hugging Face 下载。"
+    },
     "kind": {
       "speech": {
         "title": "语音识别",
@@ -468,7 +481,7 @@
       "model": "模型名称"
     },
     "serverSaved": "润色现在使用你的本地服务器。",
-    "footer": "来源为固定版本的 Hugging Face 仓库。SHA-256 不匹配的下载会被丢弃。",
+    "footer": "每个模型都来自 Hugging Face 或 ModelScope 上的固定版本，或来自你的镜像。SHA-256 不匹配的下载会被丢弃。",
     "notInstalled": "未安装",
     "languages": "语言",
     "languagesCount": {
@@ -785,7 +798,8 @@
       "skipCleanup": "暂时跳过润色模型（仅规则润色，下载更小）",
       "downloadAll": "下载推荐模型",
       "downloading": "正在下载……",
-      "note": "来自 huggingface.co，经 SHA-256 校验。"
+      "source": "下载来源",
+      "note": "来自 {host}，经 SHA-256 校验。"
     },
     "try": {
       "title": "试一试",

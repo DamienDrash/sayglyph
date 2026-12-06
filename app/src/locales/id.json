@@ -424,6 +424,19 @@
     "lead": "Semuanya berjalan di Mac ini. Model diunduh sekali dari sumber yang dipatok dan diperiksa dengan SHA-256",
     "onDisk": "{size} di disk",
     "refresh": "Segarkan",
+    "downloadSource": {
+      "title": "Sumber unduhan",
+      "text": "Dari mana model diunduh. Apa pun sumbernya, setiap berkas harus cocok dengan SHA-256 tetap yang sama; jika tidak, berkas dibuang.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Mirror Anda",
+      "huggingfaceText": "huggingface.co, tempat penerbit menaruh modelnya. Biasanya tidak dapat diakses dari Tiongkok daratan.",
+      "modelscopeText": "modelscope.cn, dapat diakses dari Tiongkok daratan. Semua model tersedia di sana kecuali Parakeet.",
+      "customText": "Mirror milik organisasi Anda, dengan susunan seperti Hugging Face. Hanya alamat https://.",
+      "url": "Alamat mirror",
+      "saved": "Model kini diunduh dari {host}.",
+      "notOnSource": "Tidak ada salinan di {source}. Beralihlah ke Hugging Face untuk mengunduhnya."
+    },
     "kind": {
       "speech": {
         "title": "Pengenalan ucapan",
@@ -468,7 +481,7 @@
       "model": "Nama model"
     },
     "serverSaved": "Perapian kini menggunakan server lokal Anda.",
-    "footer": "Sumbernya adalah repositori Hugging Face pada revisi tetap. Unduhan yang SHA-256-nya tidak cocok akan dibuang.",
+    "footer": "Setiap model berasal dari revisi tetap di Hugging Face atau ModelScope, atau dari mirror Anda. Unduhan yang SHA-256-nya tidak cocok akan dibuang.",
     "notInstalled": "Tidak terinstal",
     "languages": "Bahasa",
     "languagesCount": {
@@ -785,7 +798,8 @@
       "skipCleanup": "Lewati model perapian untuk saat ini (perapian hanya dengan aturan, unduhan lebih kecil)",
       "downloadAll": "Unduh yang disarankan",
       "downloading": "Mengunduh …",
-      "note": "Dari huggingface.co, diperiksa dengan SHA-256."
+      "source": "Unduh dari",
+      "note": "Dari {host}, diperiksa dengan SHA-256."
     },
     "try": {
       "title": "Coba",

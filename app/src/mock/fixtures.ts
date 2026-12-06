@@ -66,6 +66,8 @@ export const settings: Settings = {
   ui_language: params.get("lang") ?? "system",
   onboarding_done: !firstRun,
   update_check: true,
+  model_source: params.get("source") === "modelscope" ? "modelscope" : "huggingface",
+  model_mirror_url: null,
 };
 
 export const view: SettingsView = {
@@ -132,7 +134,8 @@ export const info: AppInfo = {
 // ------------------------------------------------------------------ models
 
 const WHISPER_REV = "5359861c739e955e79d9a303bcbc70fb988958b1";
-type Defaulted = "allowed" | "downloading" | "active" | "installed" | "engine" | "languages" | "parts" | "available" | "language_ok" | "stand_in";
+const WHISPER_MS = { repo: "viggocx/whisper.cpp", revision: "4793de03c4717891b57b933711203498b13f5110" };
+type Defaulted = "allowed" | "downloading" | "active" | "installed" | "engine" | "languages" | "parts" | "available" | "language_ok" | "stand_in" | "modelscope" | "on_source";
 const model = (m: Omit<ModelView, Defaulted> & Partial<ModelView>): ModelView => ({
   allowed: true,
   downloading: false,
@@ -144,6 +147,8 @@ const model = (m: Omit<ModelView, Defaulted> & Partial<ModelView>): ModelView =>
   available: true,
   language_ok: true,
   stand_in: null,
+  modelscope: m.repo === "ggerganov/whisper.cpp" ? WHISPER_MS : null,
+  on_source: true,
   ...m,
 });
 
@@ -213,6 +218,7 @@ export const models: ModelView[] = [
     file: "parakeet-tdt-0.6b-v3-int8",
     repo: "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
     revision: "ed5d745623472f97cfc2e6c2916ee248798fc5a8",
+    on_source: params.get("source") !== "modelscope",
     size: 670_576_784,
     sha256: "bb1d06a895b197cd69f0790ddb458a43c48200639d9ff72d39cde203058df1c8",
     license: "CC-BY-4.0",
@@ -234,6 +240,7 @@ export const models: ModelView[] = [
     file: "qwen2.5-1.5b-instruct-q4_k_m.gguf",
     repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
     revision: "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    modelscope: { repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF", revision: "e8b19c78f775ccbcf6df15ceace6bb5276f09765" },
     size: 1_117_320_736,
     sha256: "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
     license: "Apache-2.0",
@@ -247,6 +254,7 @@ export const models: ModelView[] = [
     file: "Qwen3-4B-Q4_K_M.gguf",
     repo: "Qwen/Qwen3-4B-GGUF",
     revision: "bc640142c66e1fdd12af0bd68f40445458f3869b",
+    modelscope: { repo: "Qwen/Qwen3-4B-GGUF", revision: "8cca206c792af04f8d452368bd30b43ec18007f1" },
     size: 2_497_280_256,
     sha256: "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
     license: "Apache-2.0",
@@ -262,6 +270,7 @@ export const models: ModelView[] = [
     file: "ggml-silero-v5.1.2.bin",
     repo: "ggml-org/whisper-vad",
     revision: "9ffd54a1e1ee413ddf265af9913beaf518d1639b",
+    modelscope: { repo: "ggml-org/whisper-vad", revision: "5b021bba178e741a98e4cfed06476d13117adcfb" },
     size: 885_098,
     sha256: "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf",
     license: "MIT",

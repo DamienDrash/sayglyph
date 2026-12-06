@@ -9,9 +9,10 @@
   import { fmtBytes, shortRev } from "../lib/format";
   import { t } from "../lib/i18n.svelte";
   import { Check, Download, Lock, RefreshCw, Server, Trash2, X } from "../lib/icons";
-  import type { ModelKind, ModelView } from "../lib/types";
+  import type { ModelKind, ModelSource, ModelView } from "../lib/types";
 
   const KINDS: ModelKind[] = ["speech", "language", "vad"];
+  const SOURCES: ModelSource[] = ["huggingface", "modelscope", "custom"];
 
   const s = $derived(app.settings!);
   const llmLocked = $derived(app.isLocked("llm"));
@@ -25,6 +26,51 @@
   let serverModel = $state(app.settings?.llm.kind === "local_endpoint" ? app.settings.llm.model : "");
   let serverError = $state<string | null>(null);
   let savingServer = $state(false);
+
+  // Download source. "custom" is only saved together with a mirror address.
+  const sourceLocked = $derived(app.isLocked("model_source"));
+  // svelte-ignore state_referenced_locally
+  let sourceChoice = $state<ModelSource>(app.settings?.model_source ?? "huggingface");
+  // svelte-ignore state_referenced_locally
+  let mirrorUrl = $state(app.settings?.model_mirror_url ?? "");
+  let mirrorError = $state<string | null>(null);
+  let savingMirror = $state(false);
+  $effect(() => {
+    if (sourceLocked) sourceChoice = s.model_source;
+  });
+
+  async function chooseSource(src: ModelSource) {
+    sourceChoice = src;
+    mirrorError = null;
+    if (src === "custom" && !s.model_mirror_url) return;
+    app.patch({ model_source: src });
+    const e = await app.flush();
+    if (!e) app.refreshModels();
+  }
+
+  async function saveMirror(e: SubmitEvent) {
+    e.preventDefault();
+    savingMirror = true;
+    app.patch({ model_source: "custom", model_mirror_url: mirrorUrl.trim() });
+    mirrorError = await app.flush();
+    savingMirror = false;
+    if (!mirrorError) {
+      app.refreshModels();
+      let host = mirrorUrl.trim();
+      try {
+        host = new URL(host).host;
+      } catch {
+        // shown as typed
+      }
+      app.toast(t("models.downloadSource.saved", { host }));
+    }
+  }
+
+  /** Where this model's files come from with the chosen source. */
+  function origin(m: ModelView): string {
+    if (s.model_source === "modelscope" && m.modelscope) return `${m.modelscope.repo}@${shortRev(m.modelscope.revision)}`;
+    return `${m.repo}@${shortRev(m.revision)}`;
+  }
 
   app.refreshModels();
 
@@ -120,6 +166,34 @@
   {/snippet}
 </PageHeader>
 
+<section class="kind source" aria-labelledby="mk-source">
+  <div class="card-head">
+    <h2 id="mk-source">{t("models.downloadSource.title")}</h2>
+    {#if sourceLocked}<Locked />{/if}
+  </div>
+  <p class="small muted">{t("models.downloadSource.text")}</p>
+  <div class="segmented" use:liquidSelect use:radioGroup role="radiogroup" aria-labelledby="mk-source">
+    {#each SOURCES as src (src)}
+      <button type="button" role="radio" aria-checked={sourceChoice === src} disabled={sourceLocked} onclick={() => chooseSource(src)}>
+        {t(`models.downloadSource.${src}`)}
+      </button>
+    {/each}
+  </div>
+  <p class="small muted" id="mk-source-text">{t(`models.downloadSource.${sourceChoice}Text`)}</p>
+  {#if sourceChoice === "custom"}
+    <form class="server mirror" onsubmit={saveMirror}>
+      <div class="mrow">
+        <div>
+          <label for="mirror-url">{t("models.downloadSource.url")}</label>
+          <input id="mirror-url" type="url" bind:value={mirrorUrl} placeholder="https://models.example.com/hf" disabled={sourceLocked} aria-invalid={mirrorError ? "true" : undefined} aria-describedby={mirrorError ? "mirror-err" : "mk-source-text"} />
+        </div>
+        <button type="submit" class="primary" disabled={sourceLocked || savingMirror || !mirrorUrl.trim()}>{t("common.save")}</button>
+      </div>
+      {#if mirrorError}<p class="error small" id="mirror-err" role="alert">{mirrorError}</p>{/if}
+    </form>
+  {/if}
+</section>
+
 {#each KINDS as k (k)}
   <section class="kind" aria-labelledby="mk-{k}">
     <div class="khead">
@@ -145,7 +219,7 @@
             <dt>{t("models.licence")}</dt>
             <dd>{m.license}</dd>
             <dt>{t("models.source")}</dt>
-            <dd title="{m.repo}@{m.revision} · sha256 {m.sha256}">{m.repo}@{shortRev(m.revision)}</dd>
+            <dd title="{origin(m)} · sha256 {m.sha256}">{origin(m)}</dd>
             {#if m.languages.length}
               <dt>{t("models.languages")}</dt>
               <dd title={m.languages.join(", ")}>{t("models.languagesCount", { count: m.languages.length })}</dd>
@@ -180,6 +254,8 @@
                 <button type="button" class="ghost" onclick={() => askRemove(m)} disabled={active && m.kind !== "vad"} title={active && m.kind !== "vad" ? t("models.inUseCannotRemove") : undefined}>
                   <Trash2 size={16} aria-hidden="true" />{t("models.remove")}
                 </button>
+              {:else if !m.on_source}
+                <p class="small note warn">{t("models.downloadSource.notOnSource", { source: t(`models.downloadSource.${s.model_source}`) })}</p>
               {:else}
                 <button type="button" onclick={() => download(m)}><Download size={16} aria-hidden="true" />{t("models.download")} <span class="mono small muted">{fmtBytes(m.size)}</span></button>
               {/if}
@@ -337,6 +413,30 @@
   }
   .server {
     margin-top: 14px;
+  }
+  .source .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .source .card-head h2 {
+    margin: 0;
+  }
+  .source .segmented {
+    margin: 10px 0 0;
+  }
+  #mk-source-text {
+    margin: 8px 0 0;
+  }
+  .mrow {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    align-items: end;
+    max-width: 640px;
+  }
+  .mirror .error {
+    margin: 12px 0 0;
   }
   .srow {
     display: grid;
