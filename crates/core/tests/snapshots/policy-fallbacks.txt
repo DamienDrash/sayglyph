@@ -13,3 +13,5 @@ AuditLog: Bool -> Bool(true)
 Organization: Text -> Ignore
 BlockedApps: List -> BlockAllApps
 UpdatesEnabled: Bool -> Bool(false)
+ModelSource: ModelSource -> BlockDownloads
+ModelMirrorUrl: HttpsUrl -> BlockDownloads

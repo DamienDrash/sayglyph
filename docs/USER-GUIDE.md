@@ -28,7 +28,7 @@ Open Sayglyph. A short set-up walks you through three permissions and the models
 | **Input Monitoring** | to notice the shortcut (Fn by default) in every app. Sayglyph only looks for the shortcut, Esc and Space; it never records what you type | Privacy & Security → Input Monitoring |
 | **Accessibility** | to insert text into the app you are in, read selected text for command mode, and detect password fields | Privacy & Security → Accessibility |
 
-Then the set-up downloads two models (about 3.1 GB together) from their publishers on Hugging Face. Each download is pinned to a fixed revision and checked against a SHA-256 hash before it is used. After that, Sayglyph works without a network connection.
+Then the set-up downloads two models (about 3.1 GB together) from their publishers on Hugging Face. Each download is pinned to a fixed revision and checked against a SHA-256 hash before it is used. If Hugging Face cannot be reached from your network (as in mainland China), choose ModelScope under Models → Download source. After that, Sayglyph works without a network connection.
 
 Sayglyph lives in the menu bar. The window can be closed; dictation keeps working.
 

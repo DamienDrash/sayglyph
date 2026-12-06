@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: 2a263eff922834fa1de465736ec7f4b58a2d4652 -->
+<!-- translation-of: README.md blob: b996f3058b683ca23f26b38c6d5fb674029cb61a -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -212,6 +212,8 @@ sayglyph doctor
 ```
 
 每个模型都从其发布者在 Hugging Face 上的页面下载，固定到某个版本，并用 SHA-256 哈希校验。
+
+在中国大陆通常无法访问 Hugging Face。请在“设置 → 模型”中把“下载来源”切换为“ModelScope 魔搭”，或运行 `sayglyph models download --source modelscope <id>`。那里的文件逐字节相同，并用同一个 SHA-256 校验；Parakeet 模型在那里没有副本。详见[常见问题（英文）](docs/FAQ.md#models)。
 
 <a id="command-line"></a>
 ## 命令行

@@ -445,6 +445,19 @@
     "lead": "Everything runs on this Mac. Models are downloaded once from a pinned source and checked with SHA-256",
     "onDisk": "{size} on disk",
     "refresh": "Refresh",
+    "downloadSource": {
+      "title": "Download source",
+      "text": "Where models are downloaded from. Whatever the source, every file must match the same pinned SHA-256, or it is discarded.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Your mirror",
+      "huggingfaceText": "huggingface.co, where the publishers put the models. Usually not reachable from mainland China.",
+      "modelscopeText": "modelscope.cn, reachable from mainland China. It has every model except Parakeet.",
+      "customText": "Your organisation's own mirror, laid out like Hugging Face. Only https:// addresses.",
+      "url": "Mirror address",
+      "saved": "Models now download from {host}.",
+      "notOnSource": "No copy on {source}. Switch to Hugging Face to download it."
+    },
     "kind": {
       "speech": {
         "title": "Speech recognition",
@@ -489,7 +502,7 @@
       "model": "Model name"
     },
     "serverSaved": "Clean-up now uses your local server.",
-    "footer": "Sources are Hugging Face repositories at a fixed revision. A download whose SHA-256 does not match is discarded.",
+    "footer": "Every model comes from a fixed revision on Hugging Face or ModelScope, or from your mirror. A download whose SHA-256 does not match is discarded.",
     "notInstalled": "Not installed",
     "languages": "Languages",
     "languagesCount": {
@@ -809,7 +822,8 @@
       "skipCleanup": "Skip the clean-up model for now (rules-only clean-up, smaller download)",
       "downloadAll": "Download recommended",
       "downloading": "Downloading …",
-      "note": "From huggingface.co, checked with SHA-256."
+      "source": "Download from",
+      "note": "From {host}, checked with SHA-256."
     },
     "try": {
       "title": "Try it",

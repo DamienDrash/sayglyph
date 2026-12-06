@@ -56,6 +56,10 @@
           "…"
         ],
         "license": "string",
+        "modelscope": {
+          "repo": "string",
+          "revision": "string"
+        },
         "name": "string",
         "parts": [
           "…"
@@ -85,6 +89,8 @@
     "Language": "null",
     "LearnFromCorrections": "null",
     "MaxHistoryRetentionDays": "null",
+    "ModelMirrorUrl": "null",
+    "ModelSource": "null",
     "Organization": "null",
     "UpdatesEnabled": "null"
   },
@@ -115,6 +121,8 @@
       },
       "max_recording_secs": "int",
       "min_press_ms": "int",
+      "model_mirror_url": "null",
+      "model_source": "string",
       "onboarding_done": "bool",
       "overlay": "string",
       "restore_clipboard": "bool",

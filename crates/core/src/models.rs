@@ -20,7 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Result, anyhow, bail};
 use hmac::{KeyInit, Mac};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -83,6 +83,20 @@ pub struct ModelInfo {
     /// The files of a model that consists of several, in the folder
     /// [`ModelInfo::file`]; empty for a single file.
     pub parts: &'static [Part],
+    /// A byte-identical copy on ModelScope (modelscope.cn), for networks
+    /// that cannot reach Hugging Face; `None` when there is none. Its files
+    /// have the same names, sizes and SHA-256 as above: a copy only changes
+    /// where the bytes come from, never which bytes are accepted. See
+    /// docs/research/2026-12-07-china-model-mirror.md.
+    pub modelscope: Option<Mirror>,
+}
+
+/// A repository on another host with the same files as the catalogue entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Mirror {
+    pub repo: &'static str,
+    /// A pinned commit of that repository.
+    pub revision: &'static str,
 }
 
 /// Builds that recognise speech on a GPU (see [`crate::stt::GPU_BUILD`]).
@@ -110,6 +124,15 @@ pub const PARAKEET_LANGUAGES: &[&str] = &[
 
 const WHISPER_REV: &str = "5359861c739e955e79d9a303bcbc70fb988958b1";
 
+/// ModelScope has no repository of the whisper.cpp project itself; this is a
+/// complete copy of ggerganov/whisper.cpp made by a ModelScope user. The
+/// pinned SHA-256 keeps it safe; if it goes away, the Whisper models are
+/// only on Hugging Face and an organisation's own mirror.
+const WHISPER_MODELSCOPE: Mirror = Mirror {
+    repo: "viggocx/whisper.cpp",
+    revision: "4793de03c4717891b57b933711203498b13f5110",
+};
+
 pub const MODELS: &[ModelInfo] = &[
     ModelInfo {
         id: "whisper-large-v3-turbo-q5",
@@ -126,6 +149,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: GPU,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "whisper-large-v3-turbo",
@@ -142,6 +166,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: false,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "whisper-small-q5",
@@ -158,6 +183,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: !GPU,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "whisper-base-q5",
@@ -174,6 +200,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: false,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "whisper-small",
@@ -190,6 +217,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: false,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "whisper-base",
@@ -206,6 +234,7 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: false,
         languages: &[],
         parts: &[],
+        modelscope: Some(WHISPER_MODELSCOPE),
     },
     ModelInfo {
         id: "parakeet-tdt-0.6b-v3-int8",
@@ -243,6 +272,7 @@ pub const MODELS: &[ModelInfo] = &[
                 sha256: "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d",
             },
         ],
+        modelscope: None,
     },
     ModelInfo {
         id: "qwen2.5-1.5b",
@@ -259,6 +289,10 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: false,
         languages: &[],
         parts: &[],
+        modelscope: Some(Mirror {
+            repo: "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+            revision: "e8b19c78f775ccbcf6df15ceace6bb5276f09765",
+        }),
     },
     ModelInfo {
         id: "qwen3-4b",
@@ -275,6 +309,10 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: true,
         languages: &[],
         parts: &[],
+        modelscope: Some(Mirror {
+            repo: "Qwen/Qwen3-4B-GGUF",
+            revision: "8cca206c792af04f8d452368bd30b43ec18007f1",
+        }),
     },
     ModelInfo {
         id: "silero-vad-v5",
@@ -291,6 +329,10 @@ pub const MODELS: &[ModelInfo] = &[
         recommended: true,
         languages: &[],
         parts: &[],
+        modelscope: Some(Mirror {
+            repo: "ggml-org/whisper-vad",
+            revision: "5b021bba178e741a98e4cfed06476d13117adcfb",
+        }),
     },
 ];
 
@@ -315,6 +357,179 @@ pub fn installed(m: &ModelInfo) -> bool {
     })
 }
 
+/// The download source a person or an organisation chose (settings key
+/// `model_source`, policy key `ModelSource`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum ModelSource {
+    /// huggingface.co, where the publishers put the models.
+    #[default]
+    #[serde(rename = "huggingface")]
+    HuggingFace,
+    /// modelscope.cn: reachable from mainland China, where Hugging Face
+    /// usually is not. Only models with a [`ModelInfo::modelscope`] copy.
+    #[serde(rename = "modelscope")]
+    ModelScope,
+    /// An organisation's own mirror ([`check_mirror_url`]) with the layout
+    /// of Hugging Face: `<base>/<repo>/resolve/<revision>/<file>`.
+    #[serde(rename = "custom")]
+    Custom,
+}
+
+impl ModelSource {
+    pub const ALL: [ModelSource; 3] = [Self::HuggingFace, Self::ModelScope, Self::Custom];
+
+    /// The name in the settings file, the policy and on the command line.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::HuggingFace => "huggingface",
+            Self::ModelScope => "modelscope",
+            Self::Custom => "custom",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|v| v.as_str() == s)
+    }
+}
+
+/// Where [`download`] fetches the files, resolved and checked.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Source {
+    #[default]
+    HuggingFace,
+    ModelScope,
+    /// The base URL of a mirror, checked by [`check_mirror_url`], without a
+    /// trailing `/`.
+    Mirror(String),
+}
+
+/// The longest mirror URL accepted.
+const MAX_MIRROR_URL: usize = 2048;
+
+/// Checks the base URL of an organisation's model mirror and returns it
+/// without a trailing `/`. It must be `https://` with a host, and must not
+/// carry credentials (`user@`), a query or a fragment, or white space. Test
+/// builds ([`crate::TEST_HOOKS`]) also accept `http://` on this computer
+/// (127.0.0.1, localhost, [::1]) for the local download tests; a release
+/// build accepts HTTPS only.
+///
+/// The reasons never quote the URL: they may go to the audit log.
+pub fn check_mirror_url(url: &str) -> Result<String> {
+    let url = url.trim();
+    if url.is_empty() {
+        bail!("the mirror address is empty");
+    }
+    if url.len() > MAX_MIRROR_URL {
+        bail!("the mirror address is longer than {MAX_MIRROR_URL} characters");
+    }
+    if url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        bail!("the mirror address contains spaces or control characters");
+    }
+    if url.contains(['?', '#', '\\']) {
+        bail!("the mirror address must not contain a query (?), a fragment (#) or a backslash");
+    }
+    let (rest, plain_http) = if let Some(r) = url.strip_prefix("https://") {
+        (r, false)
+    } else if let Some(r) = url.strip_prefix("http://") {
+        (r, true)
+    } else {
+        bail!("the mirror address must start with https://");
+    };
+    let authority = rest.split('/').next().unwrap_or_default();
+    if authority.contains('@') {
+        bail!("the mirror address must not contain credentials");
+    }
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        v6.split(']').next().unwrap_or_default()
+    } else {
+        authority.split(':').next().unwrap_or_default()
+    };
+    if host.is_empty() {
+        bail!("the mirror address has no host");
+    }
+    if plain_http && !(crate::TEST_HOOKS && matches!(host, "127.0.0.1" | "localhost" | "::1")) {
+        bail!("the mirror address must start with https:// (plain http is not accepted)");
+    }
+    Ok(url.trim_end_matches('/').to_string())
+}
+
+impl Source {
+    /// The source for a choice and, for [`ModelSource::Custom`], its URL.
+    pub fn new(kind: ModelSource, mirror_url: Option<&str>) -> Result<Self> {
+        Ok(match kind {
+            ModelSource::HuggingFace => Self::HuggingFace,
+            ModelSource::ModelScope => Self::ModelScope,
+            ModelSource::Custom => match mirror_url {
+                Some(u) => Self::Mirror(check_mirror_url(u)?),
+                None => bail!("the custom download source needs a mirror address (https://…)"),
+            },
+        })
+    }
+
+    /// The source the (effective) settings choose.
+    pub fn from_settings(s: &crate::settings::Settings) -> Result<Self> {
+        Self::new(s.model_source, s.model_mirror_url.as_deref())
+    }
+
+    pub fn kind(&self) -> ModelSource {
+        match self {
+            Self::HuggingFace => ModelSource::HuggingFace,
+            Self::ModelScope => ModelSource::ModelScope,
+            Self::Mirror(_) => ModelSource::Custom,
+        }
+    }
+
+    /// The host that is contacted first (downloads may be redirected to the
+    /// host's own content network, over HTTPS).
+    pub fn host(&self) -> &str {
+        match self {
+            Self::HuggingFace => "huggingface.co",
+            Self::ModelScope => "modelscope.cn",
+            Self::Mirror(base) => {
+                let rest = base.split_once("://").map_or(base.as_str(), |(_, r)| r);
+                rest.split('/').next().unwrap_or(rest)
+            }
+        }
+    }
+
+    /// Whether `m` can be downloaded from here. A mirror is expected to
+    /// hold the whole catalogue.
+    pub fn has(&self, m: &ModelInfo) -> bool {
+        !matches!(self, Self::ModelScope) || m.modelscope.is_some()
+    }
+
+    /// The URL of one file of `m`; `None` when this source has no copy.
+    pub fn file_url(&self, m: &ModelInfo, file: &str) -> Option<String> {
+        Some(match self {
+            Self::HuggingFace => format!(
+                "https://huggingface.co/{}/resolve/{}/{file}",
+                m.repo, m.revision
+            ),
+            Self::ModelScope => {
+                let ms = m.modelscope?;
+                format!(
+                    "https://modelscope.cn/models/{}/resolve/{}/{file}",
+                    ms.repo, ms.revision
+                )
+            }
+            Self::Mirror(base) => format!("{base}/{}/resolve/{}/{file}", m.repo, m.revision),
+        })
+    }
+
+    /// What to try when this source cannot be reached, for error messages.
+    fn advice(&self, locked: bool) -> String {
+        if locked {
+            return "The download source is set by your organisation; ask your administrator."
+                .into();
+        }
+        match self {
+            Self::HuggingFace => "If huggingface.co cannot be reached from your network (it usually cannot from mainland China), switch the download source to ModelScope: Settings → Models, or `sayglyph models download --source modelscope <id>`.".into(),
+            Self::ModelScope => "If modelscope.cn cannot be reached from your network, switch the download source to Hugging Face: Settings → Models, or `sayglyph models download --source huggingface <id>`.".into(),
+            Self::Mirror(_) => "Check the mirror address, or switch the download source to Hugging Face or ModelScope: Settings → Models, or `sayglyph models download --source <huggingface|modelscope> <id>`.".into(),
+        }
+    }
+}
+
 impl ModelInfo {
     /// Where the file comes from; for a model of several files, the
     /// pinned revision of its repository.
@@ -330,10 +545,7 @@ impl ModelInfo {
     }
 
     fn part_url(&self, file: &str) -> String {
-        format!(
-            "https://huggingface.co/{}/resolve/{}/{}",
-            self.repo, self.revision, file
-        )
+        Source::HuggingFace.file_url(self, file).unwrap_or_default()
     }
 
     /// The files to download and check: the model's file, or its parts.
@@ -379,27 +591,34 @@ fn cache_name(m: &ModelInfo, f: &Part) -> String {
     }
 }
 
-/// Where [`download`] fetches a file: [`ModelInfo::url`]. Test builds
+/// Where [`download`] fetches a file from `source`. Test builds
 /// ([`crate::TEST_HOOKS`]) take `SAYGLYPH_MODEL_URL_BASE` + `/` + file name
-/// instead, so the download and its checks run against a local server; a
-/// release build ignores the variable. Size and SHA-256 are checked either way.
-fn download_url(m: &ModelInfo, f: &Part) -> String {
+/// instead for Hugging Face and ModelScope, so the download and its checks
+/// run against a local server; a release build ignores the variable. A
+/// mirror always gets its own URL. Size and SHA-256 are checked either way.
+fn download_url(m: &ModelInfo, source: &Source, f: &Part) -> Option<String> {
     match crate::test_var("SAYGLYPH_MODEL_URL_BASE") {
-        Some(base) => format!(
+        Some(base) if !matches!(source, Source::Mirror(_)) && source.has(m) => Some(format!(
             "{}/{}",
             base.to_string_lossy().trim_end_matches('/'),
             f.file
-        ),
-        None => m.part_url(f.file),
+        )),
+        _ => source.file_url(m, f.file),
     }
 }
 
-/// Downloads over HTTPS into a `.part` file (a `.part` folder for a model of
-/// several files), hashing while writing. It is renamed into place only when
-/// the size and SHA-256 of every file match. `cancel` aborts. `progress`
-/// gets the bytes so far and [`ModelInfo::size`].
+/// Downloads over HTTPS from `source` into a `.part` file (a `.part` folder
+/// for a model of several files), hashing while writing. It is renamed into
+/// place only when the size and SHA-256 of every file match: the source
+/// decides only where the bytes come from, never which bytes are accepted.
+/// `cancel` aborts. `progress` gets the bytes so far and [`ModelInfo::size`].
+///
+/// Refused before anything is fetched: an organisation policy that cannot
+/// be used, one that switches downloads off or sets another source, and a
+/// model that `source` has no copy of.
 pub fn download(
     m: &ModelInfo,
+    source: &Source,
     cancel: &AtomicBool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<PathBuf> {
@@ -409,7 +628,16 @@ pub fn download(
     }
     // Fail closed, whoever calls: an organisation policy that is installed
     // but cannot be used blocks every download.
-    crate::policy::Policy::load()?;
+    let policy = crate::policy::Policy::load()?;
+    policy.check_download(source)?;
+    if !source.has(m) {
+        bail!(
+            "{} has no copy on {}; download it from Hugging Face or your organisation's mirror",
+            m.id,
+            source.host()
+        );
+    }
+    let locked = policy.forced_source().is_some();
     paths::ensure_home()?;
     let dir = paths::models_dir()?;
     fs::create_dir_all(&dir)?;
@@ -427,7 +655,9 @@ pub fn download(
             } else {
                 tmp.clone()
             };
-            fetch(m, &f, &out, cancel, |done| progress(before + done, m.size))?;
+            fetch(m, source, locked, &f, &out, cancel, |done| {
+                progress(before + done, m.size)
+            })?;
             before += f.size;
         }
         Ok(())
@@ -453,18 +683,31 @@ pub fn download(
     }
 }
 
-/// Fetches one file into `out`; fails unless size and SHA-256 match.
+/// Fetches one file into `out`; fails unless size and SHA-256 match. A
+/// request to an `https://` URL follows redirects to `https://` only.
 fn fetch(
     m: &ModelInfo,
+    source: &Source,
+    locked: bool,
     f: &Part,
     out: &Path,
     cancel: &AtomicBool,
     mut progress: impl FnMut(u64),
 ) -> Result<()> {
-    let url = download_url(m, f);
-    let mut resp = ureq::get(&url)
-        .call()
-        .with_context(|| format!("download {}", f.file))?;
+    let url = download_url(m, source, f)
+        .ok_or_else(|| anyhow!("{} has no copy on {}", m.id, source.host()))?;
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .https_only(url.starts_with("https://"))
+        .build()
+        .into();
+    let mut resp = agent.get(&url).call().map_err(|e| {
+        anyhow!(
+            "download {} from {}: {e}. {}",
+            f.file,
+            source.host(),
+            source.advice(locked)
+        )
+    })?;
     let mut reader = resp.body_mut().with_config().limit(f.size + 1).reader();
     let mut file = File::create(out)?;
     let mut hasher = Sha256::new();
@@ -842,6 +1085,101 @@ mod tests {
     }
 
     #[test]
+    fn every_source_has_its_url() {
+        let turbo = find("whisper-large-v3-turbo-q5").unwrap();
+        let file = turbo.file;
+        assert_eq!(
+            Source::HuggingFace.file_url(turbo, file).unwrap(),
+            "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
+        );
+        assert_eq!(
+            Source::ModelScope.file_url(turbo, file).unwrap(),
+            "https://modelscope.cn/models/viggocx/whisper.cpp/resolve/4793de03c4717891b57b933711203498b13f5110/ggml-large-v3-turbo-q5_0.bin"
+        );
+        let mirror =
+            Source::new(ModelSource::Custom, Some("https://models.corp.example/hf/")).unwrap();
+        assert_eq!(
+            mirror.file_url(turbo, file).unwrap(),
+            "https://models.corp.example/hf/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin"
+        );
+        assert_eq!(mirror.host(), "models.corp.example");
+        assert_eq!(Source::ModelScope.host(), "modelscope.cn");
+        let qwen = find(DEFAULT_LLM).unwrap();
+        assert_eq!(
+            Source::ModelScope.file_url(qwen, qwen.file).unwrap(),
+            "https://modelscope.cn/models/Qwen/Qwen3-4B-GGUF/resolve/8cca206c792af04f8d452368bd30b43ec18007f1/Qwen3-4B-Q4_K_M.gguf"
+        );
+        // Parakeet: no byte-identical copy on ModelScope.
+        let p = find(PARAKEET).unwrap();
+        assert!(!Source::ModelScope.has(p));
+        assert_eq!(Source::ModelScope.file_url(p, "tokens.txt"), None);
+        assert!(Source::HuggingFace.has(p) && mirror.has(p));
+        assert_eq!(
+            mirror.file_url(p, "tokens.txt").unwrap(),
+            "https://models.corp.example/hf/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/tokens.txt"
+        );
+        // Every other model of the catalogue has a copy.
+        for m in MODELS.iter().filter(|m| m.id != PARAKEET) {
+            assert!(Source::ModelScope.has(m), "{}", m.id);
+        }
+    }
+
+    #[test]
+    fn mirror_urls_must_be_https_without_credentials() {
+        for ok in [
+            "https://models.corp.example",
+            "https://models.corp.example:8443/hf/",
+            "https://[2001:db8::1]/mirror",
+            " https://hf-mirror.com ",
+        ] {
+            check_mirror_url(ok).unwrap_or_else(|e| panic!("{ok}: {e}"));
+        }
+        assert_eq!(
+            check_mirror_url("https://m.example/hf///").unwrap(),
+            "https://m.example/hf"
+        );
+        for bad in [
+            "",
+            "http://models.corp.example",
+            "ftp://models.corp.example",
+            "models.corp.example",
+            "https://",
+            "https:///path",
+            "https://user:pw@models.corp.example",
+            "https://models.corp.example/?token=x",
+            "https://models.corp.example/#x",
+            "https://models corp.example",
+            "https://models.corp.example\\x",
+            "file:///etc/passwd",
+        ] {
+            let err = check_mirror_url(bad).expect_err(bad);
+            // The reason never quotes the address.
+            if bad.len() > 12 {
+                assert!(!err.to_string().contains(bad), "{err}");
+            }
+        }
+        assert!(check_mirror_url(&format!("https://m.example/{}", "a".repeat(3000))).is_err());
+        // Plain http only on this computer and only in test builds.
+        assert_eq!(
+            check_mirror_url("http://127.0.0.1:8080").is_ok(),
+            crate::TEST_HOOKS
+        );
+        assert!(Source::new(ModelSource::Custom, None).is_err());
+    }
+
+    #[test]
+    fn source_names_round_trip() {
+        for s in ModelSource::ALL {
+            assert_eq!(ModelSource::parse(s.as_str()), Some(s));
+            let json = serde_json::to_string(&s).unwrap();
+            assert_eq!(json, format!("\"{}\"", s.as_str()));
+            assert_eq!(serde_json::from_str::<ModelSource>(&json).unwrap(), s);
+        }
+        assert_eq!(ModelSource::parse("HuggingFace"), None);
+        assert_eq!(ModelSource::default(), ModelSource::HuggingFace);
+    }
+
+    #[test]
     fn catalogue_is_consistent() {
         let mut ids = std::collections::HashSet::new();
         for m in MODELS {
@@ -849,6 +1187,10 @@ mod tests {
             assert_eq!(m.sha256.len(), 64);
             assert_eq!(m.revision.len(), 40, "revision must be a pinned commit");
             assert!(m.url().starts_with("https://huggingface.co/"));
+            if let Some(ms) = m.modelscope {
+                assert_eq!(ms.revision.len(), 40, "ModelScope revision of {}", m.id);
+                assert!(ms.repo.split('/').count() == 2, "{}", ms.repo);
+            }
             if m.parts.is_empty() {
                 assert!(m.languages.is_empty() || m.kind == Kind::Speech);
             } else {

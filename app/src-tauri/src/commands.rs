@@ -138,6 +138,9 @@ struct ModelView {
     /// For a speech model with a language list (Parakeet): the Whisper
     /// model that recognises the other languages, if one is installed.
     stand_in: Option<&'static str>,
+    /// The chosen download source has a copy (ModelScope has none of
+    /// Parakeet).
+    on_source: bool,
 }
 
 #[tauri::command]
@@ -150,6 +153,7 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
         LlmProvider::LocalEndpoint { .. } => None,
     };
     let allowed = |m: &models::ModelInfo| policy.model_allowed(m.id);
+    let source = models::Source::from_settings(&s).unwrap_or_default();
     let stand_in =
         sayglyph_core::speech::standby_whisper(models::installed, allowed).map(|w| w.name);
     let v: Vec<ModelView> = models::MODELS
@@ -166,6 +170,7 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
             installed: models::installed(m),
             allowed: policy.model_allowed(m.id),
             downloading: downloads.contains_key(m.id),
+            on_source: source.has(m),
             active: match m.kind {
                 models::Kind::Speech => s.speech_model == m.id,
                 models::Kind::Language => llm_model.as_deref() == Some(m.id),
@@ -186,8 +191,20 @@ pub fn download_model(app: AppHandle, state: State<AppState>, id: String) -> R<(
     if policy.allow_model_download == Some(false) {
         return Err("Model downloads are disabled by your organisation.".into());
     }
+    if !policy.downloads_allowed() {
+        return Err("Model downloads are blocked: your organisation's policy sets the download source with a value that cannot be used.".into());
+    }
     if !policy.model_allowed(m.id) {
         return Err("This model is not allowed by your organisation.".into());
+    }
+    // The effective settings: a source the policy sets is already in them.
+    let source = models::Source::from_settings(&state.engine.settings()).map_err(err)?;
+    if !source.has(m) {
+        return Err(format!(
+            "{} has no copy on {}. Switch the download source to Hugging Face to download it.",
+            m.name,
+            source.host()
+        ));
     }
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -202,7 +219,7 @@ pub fn download_model(app: AppHandle, state: State<AppState>, id: String) -> R<(
         .name(format!("download-{}", m.id))
         .spawn(move || {
             let mut last_emit = std::time::Instant::now();
-            let result = models::download(m, &cancel, |done, total| {
+            let result = models::download(m, &source, &cancel, |done, total| {
                 if last_emit.elapsed().as_millis() > 150 || done == total {
                     last_emit = std::time::Instant::now();
                     let _ = app.emit("model-progress", json!({"id": m.id, "done": done, "total": total}));
@@ -213,7 +230,10 @@ pub fn download_model(app: AppHandle, state: State<AppState>, id: String) -> R<(
             }
             match &result {
                 Ok(_) => {
-                    audit::log("model_downloaded", json!({"model": m.id, "sha256": m.sha256}));
+                    audit::log(
+                        "model_downloaded",
+                        json!({"model": m.id, "sha256": m.sha256, "source": source.kind()}),
+                    );
                     engine.send(Command::ReloadModels);
                 }
                 Err(e) => log::warn!("download {}: {e:#}", m.id),

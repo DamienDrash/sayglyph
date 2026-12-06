@@ -7,9 +7,11 @@
 v1.0.0: stable on macOS, Windows and Linux (Windows and Linux new in 1.0, less tried on real
 desktops). Before each use: compare with the current README, shorten, adapt in the owner's own words.
 
-Open point: the models come from Hugging Face, which is widely reported as unreachable from mainland
-China ([Rest of World, 2026](https://restofworld.org/2026/china-open-source-ai-hugging-face-modelscope-moark/)).
-The drafts say so. Once a download source reachable from China ships, update the lines that mention it.
+Models: Hugging Face is widely reported as unreachable from mainland China
+([Rest of World, 2026](https://restofworld.org/2026/china-open-source-ai-hugging-face-modelscope-moark/)).
+From the release after 1.0.0 (1.1), the download source can be switched to ModelScope (all models
+except Parakeet, same SHA-256). The drafts say "1.1 起"; use them only once that release is out.
+Updates and installers still come from GitHub, which can be slow from China.
 
 Fixed wording: 免费、开源 (MIT 或 Apache-2.0)、无账户、无遥测; 语音识别和文本整理都在本机运行;
 macOS (Apple Silicon)、Windows 和 Linux 均为稳定版 (1.0), Windows 和 Linux 是 1.0 新增的平台.
@@ -46,7 +48,7 @@ Title: `【软件自荐】Sayglyph：完全在本机运行的开源语音输入`
 
 - macOS（Apple Silicon）稳定版，签名并公证；Windows 和 Linux 为 1.0 新增的稳定版
 - 界面支持简体中文；Whisper 识别 99 种语言
-- 注意：模型从 Hugging Face 下载，在中国大陆可能无法直接访问
+- 模型默认从 Hugging Face 下载；在中国大陆可在设置中切换为 ModelScope 魔搭（1.1 起），文件与 SHA-256 完全相同
 
 （作者投稿）
 ```
@@ -72,7 +74,7 @@ Title: `【开源自荐】Sayglyph：本地运行的开源语音输入，按住 
 
 Sayglyph 是一个免费开源（MIT 或 Apache-2.0）的语音输入应用。在任意应用里按住 fn 说话，松开后由 whisper.cpp 在本机识别，再由本地模型（Qwen3 4B）去掉语气词、加标点，文字直接输入到光标处。没有服务器、没有账户、没有遥测，音频不保存。
 
-现状：macOS（Apple Silicon）、Windows 和 Linux 均为稳定版（1.0），Windows 和 Linux 是新增平台，Windows 安装包未签名。需要 8 GB 内存（推荐 16 GB），模型约 3.5 GB。模型从 Hugging Face 下载，在中国大陆可能需要自行解决访问问题。
+现状：macOS（Apple Silicon）、Windows 和 Linux 均为稳定版（1.0），Windows 和 Linux 是新增平台，Windows 安装包未签名。需要 8 GB 内存（推荐 16 GB），模型约 3.5 GB。模型默认从 Hugging Face 下载，在中国大陆可切换为 ModelScope 魔搭（1.1 起）；安装包和更新仍来自 GitHub。
 
 安装：brew install --cask damiendrash/tap/sayglyph
 ```
@@ -86,7 +88,7 @@ Sayglyph 是一个免费开源（MIT 或 Apache-2.0）的语音输入应用。�
 
 几个可能有用的功能：按应用切换说话风格；选中一段文字后说“改得正式一点”就地改写；词典纠正专有名词；加密的历史记录。
 
-需要说明的限制：首次需要下载约 3.5 GB 模型（来自 Hugging Face，国内可能无法直接访问）；推荐 16 GB 内存；Windows 和 Linux 是 1.0 新增的平台，实际使用还比 macOS 少。
+需要说明的限制：首次需要下载约 3.5 GB 模型（默认来自 Hugging Face；国内可在设置中切换为 ModelScope 魔搭，1.1 起）；推荐 16 GB 内存；Windows 和 Linux 是 1.0 新增的平台，实际使用还比 macOS 少。
 
 下载：https://github.com/DamienDrash/sayglyph/releases
 ```
@@ -99,7 +101,7 @@ Written by the maker as the maker, not as a user, no press-release tone.
 2. 一次听写的过程：按住、说话、松开，两三秒后文字出现（README：M 系列 Mac 上通常两到三秒）
 3. 它怎么整理文字：语气词、口头更正、按应用的风格（截图来自真实应用）
 4. 隐私边界：没有服务器、不保存音频、MCP 服务器不能用麦克风
-5. 不足：中文整理效果未单独测试、模型下载在国内的访问问题、Windows/Linux 是新增平台，真实桌面上的使用还不多
+5. 不足：中文整理效果未单独测试、Parakeet 模型在魔搭上没有副本、安装包和更新仍来自 GitHub、Windows/Linux 是新增平台，真实桌面上的使用还不多
 6. 下载与反馈
 
 ## Awesome-MCP-ZH (optional, only if the list welcomes it)

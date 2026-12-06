@@ -113,6 +113,13 @@ enum ModelsCmd {
     Download {
         /// Model id from `models list`, e.g. qwen3-4b.
         id: String,
+        /// Where to download from: huggingface, modelscope (reachable from
+        /// mainland China) or the https:// address of a mirror with the
+        /// layout of Hugging Face. Default: the source in the settings
+        /// (Hugging Face unless changed). The file is checked against the
+        /// same pinned SHA-256 whatever the source.
+        #[arg(long, value_name = "SOURCE")]
+        source: Option<String>,
     },
     /// Check the SHA-256 of every installed model.
     Verify,
@@ -450,6 +457,13 @@ fn main() -> Result<()> {
                 if p.block_all_apps {
                     println!("# dictation refused in every app: BlockedApps cannot be read");
                 }
+                if p.downloads_blocked {
+                    println!(
+                        "# model downloads blocked: ModelSource or ModelMirrorUrl cannot be used"
+                    );
+                } else if let Some(source) = p.forced_source() {
+                    println!("# models are downloaded from {} only", source.host());
+                }
                 if !p.invalid.is_empty() {
                     println!(
                         "# values that cannot be used ({}), each replaced by its fallback:",
@@ -629,6 +643,21 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
     }
 }
 
+/// `--source`: a source name or the https:// address of a mirror.
+fn parse_source(s: &str) -> Result<models::Source> {
+    let s = s.trim();
+    if s.contains("://") {
+        return models::Source::new(models::ModelSource::Custom, Some(s));
+    }
+    match models::ModelSource::parse(&s.to_ascii_lowercase()) {
+        Some(models::ModelSource::Custom) => {
+            bail!("give the mirror's address instead: --source https://…")
+        }
+        Some(kind) => models::Source::new(kind, None),
+        None => bail!("unknown source {s} (use huggingface, modelscope or an https:// address)"),
+    }
+}
+
 fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
     let eff = effective();
     let policy = Policy::load().unwrap_or_default();
@@ -654,18 +683,24 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
             }
             Ok(())
         }
-        ModelsCmd::Download { id } => {
+        ModelsCmd::Download { id, source } => {
             usable_effective()?;
             let m = models::find(&id)?;
-            if policy.allow_model_download == Some(false) {
-                bail!("model downloads are disabled by your organisation");
+            if !policy.downloads_allowed() {
+                // The reason (switched off, or a source value that cannot
+                // be used) comes from the policy check.
+                policy.check_download(&models::Source::default())?;
             }
             if !policy.model_allowed(m.id) {
                 bail!("{id} is not allowed by your organisation");
             }
+            let source = match source.as_deref() {
+                None => models::Source::from_settings(&eff.settings)?,
+                Some(s) => parse_source(s)?,
+            };
             let cancel = AtomicBool::new(false);
             let mut last = u64::MAX;
-            let path = models::download(m, &cancel, |done, total| {
+            let path = models::download(m, &source, &cancel, |done, total| {
                 let pct = done * 100 / total.max(1);
                 if pct != last {
                     last = pct;
@@ -676,9 +711,8 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
             eprintln!();
             audit::log(
                 "model_downloaded",
-                json!({"model": m.id, "sha256": m.sha256}),
+                json!({"model": m.id, "sha256": m.sha256, "source": source.kind()}),
             );
-            let _ = eff;
             if json_out {
                 return print_json(&json!({"id": m.id, "path": path, "sha256": m.sha256}));
             }

@@ -153,6 +153,8 @@ const handlers: Record<string, (a: Args) => unknown> = {
       if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(host)) throw "Only a server on this Mac (localhost, 127.0.0.1 or ::1) is allowed.";
     }
     if (s.min_press_ms < 50 || s.min_press_ms > 2000) throw "Minimum press must be between 50 and 2000 ms.";
+    if (s.model_mirror_url !== null && !/^https:\/\/[^/@?#\s]+/.test(s.model_mirror_url)) throw "the mirror address must start with https://";
+    if (s.model_source === "custom" && !s.model_mirror_url) throw "the custom download source needs a mirror address (https://…)";
     const locked = fx.view.locked as (keyof Settings)[];
     const next = { ...s } as Record<string, unknown>;
     for (const k of locked) next[k] = fx.settings[k];
@@ -160,6 +162,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
     for (const m of fx.models) {
       if (m.kind === "speech") m.active = m.id === fx.settings.speech_model;
       if (m.kind === "language") m.active = fx.settings.llm.kind === "builtin" && m.id === fx.settings.llm.model;
+      m.on_source = fx.settings.model_source !== "modelscope" || m.modelscope !== null;
     }
     for (const app of fx.apps) {
       const c = fx.settings.app_categories[app.bundle_id];

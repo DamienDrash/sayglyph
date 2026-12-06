@@ -303,8 +303,42 @@ fn models_without_network() {
     // The test server address is a closed port: the download fails, nothing is left.
     let err = h.fails(&["models", "download", "silero-vad-v5"]);
     assert!(err.contains("ggml-silero-v5.1.2.bin"), "{err}");
+    // It says what to try from a network that cannot reach Hugging Face.
+    assert!(err.contains("--source modelscope"), "{err}");
     assert!(!h.path().join("models/ggml-silero-v5.1.2.bin").exists());
     assert!(!h.path().join("models/ggml-silero-v5.1.2.bin.part").exists());
+    let err = h.fails(&[
+        "models",
+        "download",
+        "--source",
+        "modelscope",
+        "silero-vad-v5",
+    ]);
+    assert!(
+        err.contains("modelscope.cn") && err.contains("--source huggingface"),
+        "{err}"
+    );
+    // Refused before any request: no copy, plain http, an unknown name.
+    let err = h.fails(&[
+        "models",
+        "download",
+        "--source",
+        "modelscope",
+        "parakeet-tdt-0.6b-v3-int8",
+    ]);
+    assert!(err.contains("has no copy on modelscope.cn"), "{err}");
+    let err = h.fails(&[
+        "models",
+        "download",
+        "--source",
+        "http://mirror.example.com",
+        "silero-vad-v5",
+    ]);
+    assert!(err.contains("https://"), "{err}");
+    let err = h.fails(&["models", "download", "--source", "baidu", "silero-vad-v5"]);
+    assert!(err.contains("unknown source"), "{err}");
+    let err = h.fails(&["models", "download", "--source", "custom", "silero-vad-v5"]);
+    assert!(err.contains("address"), "{err}");
 
     let doctor = h.run(&["doctor", "--verify"]);
     let text = String::from_utf8_lossy(&doctor.stdout);
@@ -349,6 +383,35 @@ fn an_organisation_policy_is_shown_and_enforced() {
     assert!(p.contains("cannot be switched off"), "{p}");
     let err = h.fails(&["models", "download", "silero-vad-v5"]);
     assert!(err.contains("not allowed by your organisation"), "{err}");
+
+    let h = Home::with_policy(r#"{"ModelSource": "modelscope"}"#);
+    let p = h.ok(&["policy"]);
+    assert!(p.contains("downloaded from modelscope.cn only"), "{p}");
+    let err = h.fails(&[
+        "models",
+        "download",
+        "--source",
+        "huggingface",
+        "silero-vad-v5",
+    ]);
+    assert!(
+        err.contains("sets the download source to modelscope.cn"),
+        "{err}"
+    );
+    // The policy's source is the default; the error does not offer another.
+    let err = h.fails(&["models", "download", "silero-vad-v5"]);
+    assert!(
+        err.contains("modelscope.cn") && err.contains("ask your administrator"),
+        "{err}"
+    );
+
+    let h = Home::with_policy(r#"{"ModelMirrorUrl": "http://mirror.example.com"}"#);
+    let p = h.ok(&["policy"]);
+    assert!(p.contains("model downloads blocked"), "{p}");
+    // The value is never repeated (it may go to logs).
+    assert!(!p.contains("mirror.example.com"), "{p}");
+    let err = h.fails(&["models", "download", "silero-vad-v5"]);
+    assert!(err.contains("cannot be used"), "{err}");
 
     let none = Home::new();
     assert_eq!(none.ok(&["policy"]), "No organisation policy installed.\n");

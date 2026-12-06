@@ -117,6 +117,24 @@
         <list id="BlockedApps" key="Software\Policies\Sayglyph\BlockedApps" valuePrefix="" />
       </elements>
     </policy>
+    <policy name="ModelSource" class="Both" displayName="$(string.ModelSource)" explainText="$(string.ModelSource_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.ModelSource)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <enum id="ModelSource" valueName="ModelSource" required="true">
+          <item displayName="$(string.ModelSource_HuggingFace)"><value><string>huggingface</string></value></item>
+          <item displayName="$(string.ModelSource_ModelScope)"><value><string>modelscope</string></value></item>
+          <item displayName="$(string.ModelSource_Custom)"><value><string>custom</string></value></item>
+        </enum>
+      </elements>
+    </policy>
+    <policy name="ModelMirrorUrl" class="Both" displayName="$(string.ModelMirrorUrl)" explainText="$(string.ModelMirrorUrl_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.ModelMirrorUrl)">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <elements>
+        <text id="ModelMirrorUrl" valueName="ModelMirrorUrl" maxLength="2048" required="true" />
+      </elements>
+    </policy>
     <policy name="Organization" class="Both" displayName="$(string.Organization)" explainText="$(string.Organization_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.Organization)">
       <parentCategory ref="Sayglyph" />
       <supportedOn ref="SUPPORTED_Sayglyph" />

@@ -9,16 +9,17 @@ Sayglyph is built for organisations that cannot send voice or text to a cloud se
 3. [Rolling out the app](#rolling-out-the-app)
 4. [Pre-approving permissions (PPPC)](#pre-approving-permissions-pppc)
 5. [Providing models without internet access](#providing-models-without-internet-access)
-6. [Policy keys](#policy-keys)
-7. [Audit log](#audit-log)
-8. [Data on the Mac](#data-on-the-mac)
-9. [Checklist for your security review](#checklist-for-your-security-review)
+6. [Download source and model mirror](#download-source-and-model-mirror)
+7. [Policy keys](#policy-keys)
+8. [Audit log](#audit-log)
+9. [Data on the Mac](#data-on-the-mac)
+10. [Checklist for your security review](#checklist-for-your-security-review)
 
 ## What leaves the Mac
 
 | Connection | When | Can be blocked |
 |---|---|---|
-| `huggingface.co` and its CDN (HTTPS) | only when a user downloads a model | `AllowModelDownload = false` |
+| the model download source (HTTPS): `huggingface.co` and its CDN by default; `modelscope.cn` and its CDN (`cdn-lfs-cn-1.modelscope.cn`) with source ModelScope; your mirror's host with your own mirror | only when a user downloads a model | `AllowModelDownload = false`; the source with `ModelSource` and `ModelMirrorUrl` |
 | a loopback address (`127.0.0.1`, `::1`) | only if a user selects a local OpenAI-compatible server | `AllowLocalEndpoint = false` |
 | `github.com` and its release CDN (`objects.githubusercontent.com`, `release-assets.githubusercontent.com`) (HTTPS) | the desktop app's update check, at most once a day and on demand; the download only after the user confirms | `UpdatesEnabled = false` |
 
@@ -63,6 +64,15 @@ Models live in `~/Library/Application Support/dev.Sayglyph.Sayglyph/models/`. On
 | `qwen3-4b` | `Qwen3-4B-Q4_K_M.gguf` | |
 | `qwen2.5-1.5b` | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | |
 
+## Download source and model mirror
+
+Models come from Hugging Face by default. Two other sources can be chosen by users (Settings → Models, `sayglyph models download --source …`) or fixed by the policy:
+
+- **ModelScope** (`ModelSource = "modelscope"`): modelscope.cn, reachable from mainland China, where Hugging Face usually is not. It has byte-identical copies of every model except Parakeet; the catalogue pins a commit of each ModelScope repository (`modelscope` in `sayglyph models list --json`).
+- **Your own mirror** (`ModelSource = "custom"` with `ModelMirrorUrl`, or `ModelMirrorUrl` alone): an `https://` address laid out like Hugging Face, so that `<address>/<repo>/resolve/<revision>/<file>` returns the file, for example `https://models.example.com/hf/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q5_0.bin`. Repository, revision and file name are those of Hugging Face (`repo`, `revision`, `file` and `parts` in `sayglyph models list --json`). An Artifactory or Nexus remote repository for Hugging Face, or a plain web server with that folder layout, works. Only `https://` is accepted (no plain http, no user name or password in the address, no query); redirects must stay on `https://`.
+
+Whatever the source, every file must have the size and SHA-256 pinned in the app's catalogue, or it is discarded. A source decides only where the bytes come from and which host learns the user's IP address; it cannot change which bytes are installed. There is no automatic fallback to another source: a download that cannot reach its source fails with a message that names the host and, unless the policy fixes the source, suggests the other one. With the policy setting a source, every other source is refused before any request. A `ModelSource` or `ModelMirrorUrl` that cannot be used (an unknown name, `custom` without an address, an `http://` address) blocks all model downloads.
+
 ## Policy keys
 
 Sayglyph reads the managed preferences of the domain **`dev.sayglyph.app`**. A sample profile is in [`packaging/mdm/Sayglyph-policy.mobileconfig`](../../packaging/mdm/Sayglyph-policy.mobileconfig). Every key is optional; a key that is set is enforced and shown as *Managed by <Organization>* in the app, and users cannot change it there or in `settings.json`.
@@ -76,6 +86,8 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `MaxHistoryRetentionDays` | integer | upper limit; older entries are deleted hourly | history suspended: nothing new is stored, stored entries are kept (not deleted, not pruned) but hidden until a valid policy decides; valid: 1 to 3650 |
 | `AllowModelDownload` | bool | `false`: no network access at all; models must be pre-installed | `false` |
 | `AllowedModels` | array of strings | only these model ids can be selected or downloaded | empty list: no model can be chosen or downloaded; entries that are not strings are dropped |
+| `ModelSource` | string | where models are downloaded from: `huggingface`, `modelscope` or `custom` (the mirror in `ModelMirrorUrl`); users cannot choose another source ([details](#download-source-and-model-mirror)) | no model downloads from any source |
+| `ModelMirrorUrl` | string | the `https://` address of your model mirror, laid out like Hugging Face; without `ModelSource` it also makes the mirror the source | no model downloads from any source |
 | `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used | `false` |
 | `CleanupLevel` | string | `none`, `light` or `full` | ignored (the user's level stays) |
 | `Language` | string | `auto` or a language code such as `de`, `en` | ignored (the user's language stays) |
@@ -110,7 +122,7 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 | `raw_inserted` | words, inserted – the last dictation was inserted without clean-up |
 | `update_installed` | from, to – versions; the user confirmed a signed update |
 | `settings_changed` | – |
-| `model_downloaded` / `model_removed` | model id, SHA-256 |
+| `model_downloaded` / `model_removed` | model id, SHA-256; `model_downloaded` also the source (`huggingface`, `modelscope`, `custom`) |
 | `history_exported` / `history_cleared` | number of entries |
 | `reset` | – |
 

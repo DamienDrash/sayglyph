@@ -40,6 +40,13 @@
       <string id="AuditLog_Help">The audit log holds metadata only (never text or audio). Enabled: required by the organisation. Disabled: switched off.</string>
       <string id="BlockedApps">Apps without dictation</string>
       <string id="BlockedApps_Help">Dictation is refused in these apps, given by executable name such as notepad.exe or keepass.exe (case-insensitive; .exe may be left out). Sayglyph checks the focused app when a recording starts and again before it inserts text; text meant for a blocked app is dropped, not copied. Paste last dictation is refused there too. An app Sayglyph cannot identify is refused while this list is set. Each refusal is written to the audit log (app and stage, never text). One app per line.</string>
+      <string id="ModelSource">Model download source</string>
+      <string id="ModelSource_Help">Where models are downloaded from. Hugging Face: huggingface.co, where the publishers put them. ModelScope: modelscope.cn, reachable from mainland China; the Parakeet model has no copy there. Your own mirror: the address in "Model mirror address". Every file is checked against the same pinned SHA-256 whatever the source. Users cannot change the source while this is set. A value that cannot be used blocks all model downloads.</string>
+      <string id="ModelSource_HuggingFace">Hugging Face</string>
+      <string id="ModelSource_ModelScope">ModelScope</string>
+      <string id="ModelSource_Custom">Your own mirror (Model mirror address)</string>
+      <string id="ModelMirrorUrl">Model mirror address</string>
+      <string id="ModelMirrorUrl_Help">The https:// address of your organisation's model mirror, laid out as Hugging Face: address/repository/resolve/revision/file, for example https://models.example.com/hf. Without "Model download source", setting it also makes the mirror the source. Only https; no user name or password in the address. A value that cannot be used blocks all model downloads.</string>
       <string id="Organization">Organisation name</string>
       <string id="Organization_Help">Name shown in the app as the managing organisation.</string>
     </stringTable>
@@ -58,6 +65,12 @@
       </presentation>
       <presentation id="Language">
         <textBox refId="Language"><label>Language code:</label><defaultValue>auto</defaultValue></textBox>
+      </presentation>
+      <presentation id="ModelSource">
+        <dropdownList refId="ModelSource" noSort="true" defaultItem="0">Source:</dropdownList>
+      </presentation>
+      <presentation id="ModelMirrorUrl">
+        <textBox refId="ModelMirrorUrl"><label>Address (https://):</label></textBox>
       </presentation>
       <presentation id="Organization">
         <textBox refId="Organization"><label>Name:</label></textBox>

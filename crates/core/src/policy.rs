@@ -35,6 +35,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
+use crate::models::{ModelSource, Source};
 use crate::settings::{CleanupLevel, LlmProvider, Settings};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -76,6 +77,13 @@ pub struct Policy {
     /// on demand (the organisation distributes updates itself); true: the
     /// automatic daily check is on and cannot be switched off.
     pub updates_enabled: Option<bool>,
+    /// Where models are downloaded from: "huggingface", "modelscope" or
+    /// "custom" (the mirror of `ModelMirrorUrl`). Locks the choice.
+    pub model_source: Option<ModelSource>,
+    /// The base URL (https) of the organisation's own model mirror, with the
+    /// layout of Hugging Face. Without `ModelSource` it also selects the
+    /// mirror as the source.
+    pub model_mirror_url: Option<String>,
     /// Values of this policy that are set but cannot be used; each got the
     /// fallback of its key ([`KEYS`]). Not a policy key.
     #[serde(
@@ -94,6 +102,11 @@ pub struct Policy {
     /// decides. A valid `HistoryEnabled = false` deletes them instead.
     #[serde(skip)]
     pub history_suspended: bool,
+    /// `ModelSource` or `ModelMirrorUrl` is set but cannot be used:
+    /// Sayglyph cannot tell which host the organisation allows, so no model
+    /// is downloaded at all.
+    #[serde(skip)]
+    pub downloads_blocked: bool,
 }
 
 /// What Sayglyph does instead of a policy value it cannot use.
@@ -146,6 +159,10 @@ pub enum ValueType {
     Cleanup,
     /// A list of strings that are not empty.
     List,
+    /// `huggingface`, `modelscope` or `custom`.
+    ModelSource,
+    /// An `https://` URL ([`crate::models::check_mirror_url`]).
+    HttpsUrl,
 }
 
 /// The fallback of a key whose value cannot be used.
@@ -158,6 +175,9 @@ pub enum OnInvalid {
     EmptyList,
     /// Restrictive: dictation is refused in every app (`BlockedApps`).
     BlockAllApps,
+    /// Restrictive: no model is downloaded from any source
+    /// ([`Policy::downloads_blocked`]); installed models keep working.
+    BlockDownloads,
     /// Restrictive but not destructive: no new history entries and no
     /// access to the history; stored entries are kept, neither deleted nor
     /// pruned ([`Policy::history_suspended`]).
@@ -205,6 +225,10 @@ pub struct KeySpec {
 ///   are not usable are dropped and reported; a list without any usable
 ///   entry counts as unreadable.
 /// - `AuditLog`: on and required.
+/// - `ModelSource` and `ModelMirrorUrl`: no model downloads at all, from any
+///   source. The keys decide which host is contacted; Sayglyph cannot tell
+///   which one the organisation meant. `ModelSource = "custom"` without a
+///   usable `ModelMirrorUrl` is reported for `ModelSource`.
 pub const KEYS: &[KeySpec] = &[
     KeySpec {
         key: "HistoryEnabled",
@@ -296,6 +320,18 @@ pub const KEYS: &[KeySpec] = &[
         on_invalid: OnInvalid::Bool(false),
         applied: "update checks off (locked)",
     },
+    KeySpec {
+        key: "ModelSource",
+        ty: ValueType::ModelSource,
+        on_invalid: OnInvalid::BlockDownloads,
+        applied: "model downloads off, from every source (locked)",
+    },
+    KeySpec {
+        key: "ModelMirrorUrl",
+        ty: ValueType::HttpsUrl,
+        on_invalid: OnInvalid::BlockDownloads,
+        applied: "model downloads off, from every source (locked)",
+    },
 ];
 
 /// A policy value as its source delivers it, before it is checked.
@@ -363,6 +399,7 @@ enum Parsed {
     Text(String),
     Cleanup(CleanupLevel),
     List(Vec<String>),
+    Source(ModelSource),
 }
 
 /// Checks `raw` against `ty`. `Err` is the reason it cannot be used;
@@ -390,6 +427,16 @@ fn check(ty: ValueType, raw: RawValue) -> std::result::Result<(Parsed, Option<St
             _ => Err("unknown value (use none, light or full)".into()),
         },
         (ValueType::Cleanup, r) => Err(wrong("a string", &r)),
+        (ValueType::ModelSource, RawValue::Text(s)) => match ModelSource::parse(s.trim()) {
+            Some(v) => Ok((Parsed::Source(v), None)),
+            None => Err("unknown value (use huggingface, modelscope or custom)".into()),
+        },
+        (ValueType::ModelSource, r) => Err(wrong("a string", &r)),
+        (ValueType::HttpsUrl, RawValue::Text(s)) => match crate::models::check_mirror_url(&s) {
+            Ok(u) => Ok((Parsed::Text(u), None)),
+            Err(e) => Err(e.to_string()),
+        },
+        (ValueType::HttpsUrl, r) => Err(wrong("a string", &r)),
         (ValueType::List, RawValue::List(items)) => {
             let total = items.len();
             let good: Vec<String> = items
@@ -440,6 +487,8 @@ impl Policy {
             ("Organization", Parsed::Text(t)) => self.organization = Some(t),
             ("BlockedApps", Parsed::List(l)) => self.blocked_apps = Some(l),
             ("UpdatesEnabled", Parsed::Bool(b)) => self.updates_enabled = Some(b),
+            ("ModelSource", Parsed::Source(v)) => self.model_source = Some(v),
+            ("ModelMirrorUrl", Parsed::Text(t)) => self.model_mirror_url = Some(t),
             _ => debug_assert!(false, "policy key {key} and its type do not match"),
         }
     }
@@ -462,6 +511,10 @@ impl Policy {
             }
             OnInvalid::SuspendHistory => {
                 self.history_suspended = true;
+                Fallback::Restrictive
+            }
+            OnInvalid::BlockDownloads => {
+                self.downloads_blocked = true;
                 Fallback::Restrictive
             }
             OnInvalid::Ignore => Fallback::Ignored,
@@ -492,7 +545,9 @@ impl Policy {
     ) -> (Self, Vec<String>) {
         let mut p = Self::default();
         let mut unknown = Vec::new();
+        let mut sources = std::collections::HashMap::new();
         for (key, raw, source) in values {
+            sources.insert(key.clone(), source.clone());
             let source = source.as_str();
             let Some(spec) = KEYS.iter().find(|s| s.key == key) else {
                 if !key.starts_with("Payload") {
@@ -514,6 +569,21 @@ impl Policy {
                 }
                 Err(reason) => p.invalid_value(spec, source, reason),
             }
+        }
+        // The mirror is chosen but its address is missing (or was invalid
+        // and already reported): report the choice as well, unless the
+        // address was the reported value.
+        if p.model_source == Some(ModelSource::Custom)
+            && p.model_mirror_url.is_none()
+            && !p.downloads_blocked
+            && let Some(spec) = KEYS.iter().find(|s| s.key == "ModelSource")
+        {
+            let source = sources.get("ModelSource").cloned().unwrap_or_default();
+            p.invalid_value(
+                spec,
+                &source,
+                "custom needs the mirror address in ModelMirrorUrl".into(),
+            );
         }
         (p, unknown)
     }
@@ -755,6 +825,47 @@ impl Policy {
         list.iter().any(|b| normalize_app_id(b) == id)
     }
 
+    /// Whether models may be downloaded at all (`AllowModelDownload`, and
+    /// no unusable `ModelSource` or `ModelMirrorUrl`).
+    pub fn downloads_allowed(&self) -> bool {
+        self.allow_model_download != Some(false) && !self.downloads_blocked
+    }
+
+    /// The download source the organisation sets, if it sets one:
+    /// `ModelSource`, or the mirror of `ModelMirrorUrl` alone.
+    pub fn forced_source(&self) -> Option<Source> {
+        match (self.model_source, &self.model_mirror_url) {
+            (Some(ModelSource::Custom), Some(u)) | (None, Some(u)) => {
+                Some(Source::Mirror(u.clone()))
+            }
+            (Some(ModelSource::Custom), None) => None,
+            (Some(kind), _) => Source::new(kind, None).ok(),
+            (None, None) => None,
+        }
+    }
+
+    /// Refuses a download the policy does not allow: downloads switched off
+    /// or blocked, or a source other than the one the policy sets.
+    pub fn check_download(&self, source: &Source) -> Result<()> {
+        if self.allow_model_download == Some(false) {
+            anyhow::bail!("model downloads are disabled by your organisation");
+        }
+        if self.downloads_blocked {
+            anyhow::bail!(
+                "model downloads are blocked: the organisation policy sets the download source with a value that cannot be used (see sayglyph policy)"
+            );
+        }
+        if let Some(forced) = self.forced_source()
+            && forced != *source
+        {
+            anyhow::bail!(
+                "your organisation sets the download source to {}; other sources are not allowed",
+                forced.host()
+            );
+        }
+        Ok(())
+    }
+
     /// Whether the app may look for and install updates at all.
     pub fn updates_allowed(&self) -> bool {
         self.updates_enabled != Some(false)
@@ -806,6 +917,17 @@ impl Policy {
         if let Some(v) = self.updates_enabled {
             s.update_check = v;
             locked.push("update_check");
+        }
+        if let Some(forced) = self.forced_source() {
+            s.model_source = forced.kind();
+            if let Source::Mirror(u) = forced {
+                s.model_mirror_url = Some(u);
+            }
+            locked.push("model_source");
+            locked.push("model_mirror_url");
+        } else if self.downloads_blocked {
+            locked.push("model_source");
+            locked.push("model_mirror_url");
         }
         if self.allow_local_endpoint == Some(false) {
             if matches!(s.llm, LlmProvider::LocalEndpoint { .. }) {
@@ -972,7 +1094,9 @@ pub mod registry_value {
     /// (`AllowedModels`, `BlockedApps`) may also be a subkey.
     pub fn kind_of(name: &str) -> Kind {
         match name {
-            "CleanupLevel" | "Language" | "Organization" => Kind::Sz,
+            "CleanupLevel" | "Language" | "Organization" | "ModelSource" | "ModelMirrorUrl" => {
+                Kind::Sz
+            }
             "AllowedModels" | "BlockedApps" => Kind::MultiSz,
             _ => Kind::Dword,
         }
@@ -1731,6 +1855,125 @@ mod tests {
         assert_eq!(p.context_from_field, Some(true));
         assert_eq!(p.updates_enabled, Some(false));
         assert!(!p.is_empty() && !p.updates_allowed());
+    }
+
+    #[test]
+    fn the_download_source_can_be_set_and_locked() {
+        use crate::models::{ModelSource, Source};
+        let ms: Policy = Policy::from_json(br#"{"ModelSource":"modelscope"}"#)
+            .unwrap()
+            .0;
+        assert_eq!(ms.forced_source(), Some(Source::ModelScope));
+        assert!(ms.downloads_allowed());
+        ms.check_download(&Source::ModelScope).unwrap();
+        let err = ms.check_download(&Source::HuggingFace).unwrap_err();
+        assert!(err.to_string().contains("modelscope.cn"), "{err}");
+        let e = ms.apply(Settings::default());
+        assert_eq!(e.settings.model_source, ModelSource::ModelScope);
+        assert_eq!(e.locked, vec!["model_source", "model_mirror_url"]);
+
+        // A mirror address alone chooses the mirror; a trailing / goes.
+        let mirror = Policy::from_json(br#"{"ModelMirrorUrl":"https://models.example.com/hf/"}"#)
+            .unwrap()
+            .0;
+        let want = Source::Mirror("https://models.example.com/hf".into());
+        assert_eq!(mirror.forced_source(), Some(want.clone()));
+        mirror.check_download(&want).unwrap();
+        assert!(mirror.check_download(&Source::HuggingFace).is_err());
+        let e = mirror.apply(Settings::default());
+        assert_eq!(e.settings.model_source, ModelSource::Custom);
+        assert_eq!(
+            e.settings.model_mirror_url.as_deref(),
+            Some("https://models.example.com/hf")
+        );
+        e.settings.validate().unwrap();
+
+        // An explicit source wins over a mirror address.
+        let hf = Policy::from_json(
+            br#"{"ModelSource":"huggingface","ModelMirrorUrl":"https://m.example.com"}"#,
+        )
+        .unwrap()
+        .0;
+        assert_eq!(hf.forced_source(), Some(Source::HuggingFace));
+
+        // No key: any source.
+        Policy::default()
+            .check_download(&Source::ModelScope)
+            .unwrap();
+        assert_eq!(Policy::default().forced_source(), None);
+    }
+
+    #[test]
+    fn an_unusable_download_source_blocks_every_download() {
+        use crate::models::Source;
+        for (json, key) in [
+            (r#"{"ModelSource":"baidu"}"#, "ModelSource"),
+            (r#"{"ModelSource":true}"#, "ModelSource"),
+            (
+                r#"{"ModelMirrorUrl":"http://mirror.example.com"}"#,
+                "ModelMirrorUrl",
+            ),
+            (
+                r#"{"ModelMirrorUrl":"https://user:secret@mirror.example.com"}"#,
+                "ModelMirrorUrl",
+            ),
+            (
+                r#"{"ModelMirrorUrl":"ftp://mirror.example.com"}"#,
+                "ModelMirrorUrl",
+            ),
+            (r#"{"ModelSource":"custom"}"#, "ModelSource"),
+            (
+                r#"{"ModelSource":"custom","ModelMirrorUrl":"https://m.example.com/?a=1"}"#,
+                "ModelMirrorUrl",
+            ),
+        ] {
+            let p = Policy::from_json(json.as_bytes()).unwrap().0;
+            assert!(p.downloads_blocked && !p.downloads_allowed(), "{json}");
+            assert_eq!(p.invalid.len(), 1, "{json}: {:?}", p.invalid);
+            assert_eq!(p.invalid[0].key, key, "{json}");
+            assert_eq!(p.invalid[0].fallback, Fallback::Restrictive);
+            for s in [
+                Source::HuggingFace,
+                Source::ModelScope,
+                Source::Mirror("https://m.example.com".into()),
+            ] {
+                let err = p.check_download(&s).unwrap_err();
+                assert!(err.to_string().contains("cannot be used"), "{err}");
+            }
+            let e = p.apply(Settings::default());
+            assert!(e.locked.contains(&"model_source"), "{json}");
+            // Reasons never quote the value (they go to the audit log).
+            let audit = serde_json::to_string(&p.invalid).unwrap();
+            assert!(
+                !audit.contains("secret") && !audit.contains("baidu") && !audit.contains("example"),
+                "{audit}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_download_source_from_the_registry_and_plist() {
+        use crate::models::Source;
+        use registry_value::Kind;
+        assert_eq!(registry_value::kind_of("ModelSource"), Kind::Sz);
+        assert_eq!(registry_value::kind_of("ModelMirrorUrl"), Kind::Sz);
+        let get = |n: &str, k: Kind| match (n, k) {
+            ("ModelSource", Kind::Sz) => Some(utf16le("custom\0")),
+            ("ModelMirrorUrl", Kind::Sz) => Some(utf16le("https://models.corp.example\0")),
+            _ => None,
+        };
+        let p = registry_value::policy(&get, &|_| Vec::new());
+        assert!(p.invalid.is_empty(), "{:?}", p.invalid);
+        assert_eq!(
+            p.forced_source(),
+            Some(Source::Mirror("https://models.corp.example".into()))
+        );
+        let (p, unknown) = Policy::from_plist(
+            br#"<plist version="1.0"><dict><key>ModelSource</key><string>modelscope</string></dict></plist>"#,
+        )
+        .unwrap();
+        assert!(unknown.is_empty());
+        assert_eq!(p.forced_source(), Some(Source::ModelScope));
     }
 
     #[test]

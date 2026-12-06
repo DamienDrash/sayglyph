@@ -19,6 +19,8 @@
   },
   "max_recording_secs": 600,
   "min_press_ms": 300,
+  "model_mirror_url": null,
+  "model_source": "huggingface",
   "onboarding_done": false,
   "overlay": "top",
   "restore_clipboard": true,

@@ -466,6 +466,19 @@
     "lead": "Todo se ejecuta en este Mac. Los modelos se descargan una vez desde una fuente fijada y se comprueban con SHA-256",
     "onDisk": "{size} en disco",
     "refresh": "Actualizar",
+    "downloadSource": {
+      "title": "Origen de las descargas",
+      "text": "De dónde se descargan los modelos. Sea cual sea el origen, cada archivo debe coincidir con el mismo SHA-256 fijado; si no, se descarta.",
+      "huggingface": "Hugging Face",
+      "modelscope": "ModelScope",
+      "custom": "Tu espejo",
+      "huggingfaceText": "huggingface.co, donde los editores publican los modelos. Normalmente no es accesible desde China continental.",
+      "modelscopeText": "modelscope.cn, accesible desde China continental. Tiene todos los modelos excepto Parakeet.",
+      "customText": "El espejo propio de tu organización, con la estructura de Hugging Face. Solo direcciones https://.",
+      "url": "Dirección del espejo",
+      "saved": "Los modelos se descargan ahora de {host}.",
+      "notOnSource": "No hay copia en {source}. Cambia a Hugging Face para descargarlo."
+    },
     "kind": {
       "speech": {
         "title": "Reconocimiento de voz",
@@ -510,7 +523,7 @@
       "model": "Nombre del modelo"
     },
     "serverSaved": "El pulido ahora usa tu servidor local.",
-    "footer": "Las fuentes son repositorios de Hugging Face en una revisión fija. Se descarta cualquier descarga cuyo SHA-256 no coincida.",
+    "footer": "Cada modelo procede de una revisión fija en Hugging Face o ModelScope, o de tu espejo. Se descarta cualquier descarga cuyo SHA-256 no coincida.",
     "notInstalled": "No instalado",
     "languages": "Idiomas",
     "languagesCount": {
@@ -834,7 +847,8 @@
       "skipCleanup": "Omitir por ahora el modelo de pulido (pulido solo con reglas, descarga más pequeña)",
       "downloadAll": "Descargar recomendados",
       "downloading": "Descargando…",
-      "note": "Desde huggingface.co, comprobados con SHA-256."
+      "source": "Descargar de",
+      "note": "Desde {host}, comprobados con SHA-256."
     },
     "try": {
       "title": "Pruébalo",

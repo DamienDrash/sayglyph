@@ -19,7 +19,17 @@
 - *Suggest dictionary entries from corrections* (Settings → Privacy, on by default): for up to a minute after inserting, Sayglyph compares the field with what it inserted. If you replaced one to three words of the dictation with a similar-sounding name or term, it proposes "heard as X → write Y" under Dictionary → Suggestions. Nothing is added until you accept; a dismissed proposal is not made again.
 - *Use names from the field you dictate into* (off by default): when a dictation starts, Sayglyph reads up to 1000 characters before the cursor and keeps only single names and rare terms (at most 16, each at most 32 characters; nothing that looks like a key, a number, an address or a link). They go to the local speech model as hints and to the local clean-up model as a spelling reference, never as instructions; a clean-up result that adds such a word you did not say is discarded.
 
-**Network.** Sayglyph opens a connection only when you download a model (to Hugging Face, which sees your IP address like any download), when you select an OpenAI-compatible server on your own computer (loopback only), and for the update check.
+**Network.** Sayglyph opens a connection only when you download a model (to the download source you chose, which sees your IP address like any download), when you select an OpenAI-compatible server on your own computer (loopback only), and for the update check.
+
+**Model downloads.** A download is one HTTPS GET per file of the model, with no cookie, no account and no identifier; the host sees your IP address, the time, the file and a user agent with the HTTP library's name and version. Which host depends on the download source (Settings → Models, `sayglyph models download --source …`, or your organisation's `ModelSource` and `ModelMirrorUrl`):
+
+| Source | Hosts contacted | Operated by |
+|---|---|---|
+| Hugging Face (default) | `huggingface.co`, then its content network (hosts under `hf.co`) | Hugging Face, Inc. (USA) |
+| ModelScope | `modelscope.cn`, then its content network (for example `cdn-lfs-cn-1.modelscope.cn`) | ModelScope, run by Alibaba (China) |
+| Your mirror | the host of the mirror address, and wherever that mirror redirects (HTTPS only) | your organisation |
+
+Only the source you chose is contacted; Sayglyph never tries another one on its own. Whatever the source, a file is kept only if it matches the SHA-256 pinned in the app.
 
 **Update check.** The desktop app asks GitHub at most once a day, and when you choose *Check for updates*, for one file: `https://github.com/DamienDrash/sayglyph/releases/latest/download/latest.json`. The request is a plain HTTPS GET with no cookie, no installation id, no settings and no usage data. Like any HTTPS request it shows GitHub (and the CDN GitHub uses for release files) your IP address, the time and a user agent with the app's name and version; GitHub's own privacy statement covers what it logs. Sayglyph keeps only the time of the last check (`update.json` in its data folder). When a newer version exists, the app shows it and its release notes; nothing is downloaded until you click *Install and restart*. Switch the automatic check off in Settings → Updates; your organisation can switch updates off entirely (`UpdatesEnabled = false`), and then no update request is made at all. The command line and the MCP server never check for updates.
 

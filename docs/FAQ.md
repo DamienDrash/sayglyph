@@ -8,7 +8,7 @@ Short answers with links to the details. Something not working? See [TROUBLESHOO
 No. Recognition (Whisper) and clean-up (a local language model) run on your computer. Audio is held in memory for one dictation and never written to disk. There is no server, no account, no telemetry and no crash reporting.
 
 **Then what does Sayglyph use the network for?**
-Downloading models you start, from their publishers on Hugging Face (which sees your IP address, like any download), and, in the desktop app, checking at most once a day for a signed update on GitHub (`latest.json`, no identifier sent); an update is installed only when you click *Install and restart*. You can switch the check off in the settings (`update_check`), and organisations with the policy key `UpdatesEnabled`. If you choose an OpenAI-compatible server for the clean-up, it must run on your own computer: only loopback addresses (`127.0.0.1`, `::1`, `localhost`) are accepted. Details: [PRIVACY.md](PRIVACY.md).
+Downloading models you start, from their publishers on Hugging Face, or from ModelScope or your organisation's mirror if you choose (the source sees your IP address, like any download), and, in the desktop app, checking at most once a day for a signed update on GitHub (`latest.json`, no identifier sent); an update is installed only when you click *Install and restart*. You can switch the check off in the settings (`update_check`), and organisations with the policy key `UpdatesEnabled`. If you choose an OpenAI-compatible server for the clean-up, it must run on your own computer: only loopback addresses (`127.0.0.1`, `::1`, `localhost`) are accepted. Details: [PRIVACY.md](PRIVACY.md).
 
 **Does Sayglyph record when I am not holding the key?**
 No. The microphone is open only while you hold the shortcut, or while hands-free is on.
@@ -47,6 +47,16 @@ Sponsoring unlocks nothing in the app: no paid features, no early builds. It pay
 
 Every download is pinned to a fixed revision and checked against a SHA-256 hash.
 
+**Where are models downloaded from?**
+From Hugging Face by default. In Settings → Models (or `sayglyph models download --source …`) you can choose ModelScope or your organisation's mirror instead. Whatever the source, a file is accepted only if it matches the same pinned SHA-256; a mirror can be slow or missing a file, but it cannot give you different bytes.
+
+**Can I use Sayglyph in mainland China?**
+Mostly, yes. Recognition and clean-up run on your computer and need no network.
+
+- *Models*: Hugging Face is usually not reachable from mainland China. Choose **ModelScope** (modelscope.cn) as the download source in Settings → Models, or run `sayglyph models download --source modelscope <id>`. ModelScope has byte-identical copies of the Whisper models, Silero VAD and both Qwen clean-up models. The **Parakeet** model has no identical copy there; use a Whisper model, or get Parakeet through your organisation's mirror. The Whisper copies on ModelScope are kept by a ModelScope user, not by the whisper.cpp project; if they disappear, the download fails (it can never install something else).
+- *Updates and app downloads*: the update check and the installers come from GitHub, which may be slow or blocked. Switch the automatic check off in Settings → Updates if it only fails; install new versions by hand when GitHub is reachable, or have your organisation distribute them.
+- *Organisations*: point Sayglyph at your own model mirror with the policy keys `ModelSource` and `ModelMirrorUrl` (an `https://` address laid out like Hugging Face), or distribute the model files yourself and switch downloads off: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md#download-source-and-model-mirror).
+
 **How much memory do I need?**
 On macOS 8 GB; 16 GB is recommended for the default clean-up model. On a Mac with 8 GB, choose Qwen2.5 1.5B. On Windows and Linux the released builds run the models on the processor; smaller models or clean-up level *Light* (no language model) make it faster, and builds for a graphics card can be made from source ([GPU builds](PLATFORMS.md#gpu-builds)).
 
@@ -72,7 +82,7 @@ No. Sayglyph also has no text that streams while you speak, no meeting notes and
 ## For organisations
 
 **Can IT manage Sayglyph?**
-Yes. The same policy keys come from a configuration profile (MDM) on macOS, Group Policy or the registry on Windows (ADMX template included), and a root-owned `/etc/sayglyph/policy.json` on Linux: history and retention, allowed models, downloads, the local endpoint, clean-up level, language, command mode, reading the selection, the learning dictionary, names from the field, updates, the audit log, the organisation's name and `BlockedApps`, the apps in which dictation is refused. Managed settings are marked in the app and cannot be changed there. Guide: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md).
+Yes. The same policy keys come from a configuration profile (MDM) on macOS, Group Policy or the registry on Windows (ADMX template included), and a root-owned `/etc/sayglyph/policy.json` on Linux: history and retention, allowed models, downloads and their source (Hugging Face, ModelScope or an own mirror), the local endpoint, clean-up level, language, command mode, reading the selection, the learning dictionary, names from the field, updates, the audit log, the organisation's name and `BlockedApps`, the apps in which dictation is refused. Managed settings are marked in the app and cannot be changed there. Guide: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md).
 
 **Is there an audit log?**
 Yes, `audit.jsonl` in the data folder: one line per event (dictations, refusals, model downloads, resets) with metadata such as app category, word count and timings, never text. `sayglyph audit` prints the latest entries.
