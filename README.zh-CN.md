@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: b996f3058b683ca23f26b38c6d5fb674029cb61a -->
+<!-- translation-of: README.md blob: fafc79e57df106ee6a3e9248bb218c129c835571 -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -61,7 +61,7 @@
 > [!TIP]
 > **Sayglyph 免费，并将一直免费：没有订阅，无需账户，没有跟踪。** 主流云端听写 App 每年收费 120–144 美元（[对比](docs/COMPARISON.md)，英文），并把你的声音发送到它们的服务器。如果 Sayglyph 替代了其中一款，请考虑[赞助这个项目](https://github.com/sponsors/DamienDrash)。
 
-> 状态：**稳定版** · 版本 1.0.0。下面介绍的一切在 macOS 上都已端到端可用，经过真实麦克风的手动测试，也经过按手动测试步骤驱动打包后 App 的自动化测试；下载文件已签名并经过公证，更新也经过签名。Windows 和 Linux 运行的是同一个 App，它的测试在 CI 中也在这两个系统上运行，但它在真实 Windows 和 Linux 桌面上的使用比在 macOS 上少，欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题（[平台说明](docs/PLATFORMS.md)，英文）。从 1.0 起适用[稳定性承诺](docs/STABILITY.md)（英文）。
+> 状态：**稳定版** · 版本 1.1.0。下面介绍的一切在 macOS 上都已端到端可用，经过真实麦克风的手动测试，也经过按手动测试步骤驱动打包后 App 的自动化测试；下载文件已签名并经过公证，更新也经过签名。Windows 和 Linux 运行的是同一个 App，它的测试在 CI 中也在这两个系统上运行，但它在真实 Windows 和 Linux 桌面上的使用比在 macOS 上少，欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题（[平台说明](docs/PLATFORMS.md)，英文）。从 1.0 起适用[稳定性承诺](docs/STABILITY.md)（英文）。
 
 ---
 
