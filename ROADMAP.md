@@ -91,9 +91,10 @@ Damiens Entscheidung vom 2026-12-02 abends: erst alles hier, dann umfangreiche a
 - [x] **M9.11 Version v1.0.0 (stable) veröffentlicht** ⚙ — Beleg: Release v1.0.0 vom 2026-12-03 (Freigabe Damien in der Umgebung `release`): notarisiertes DMG, Windows/Linux mit Build-Herkunft, `latest.json` mit allen vier Updater-Einträgen, SHA256SUMS geprüft; Homebrew-Tap und Scoop-Bucket auf 1.0.0, Container über den Release-Workflow
 
 ## Nach 1.0 (ungewichtet, Damien 2026-12-07)
-- [ ] **China: Modell-Download aus Festland-China** — Hugging Face dort nicht erreichbar; Quelle ModelScope oder eigener Spiegel, SHA-256 bleibt einziger Vertrauensanker; README/FAQ ehrlich
+- [x] **China: Modell-Download aus Festland-China** — Beleg: #28, Quelle Hugging Face (Standard) / ModelScope / eigener Spiegel, Richtlinien `ModelSource`/`ModelMirrorUrl`, 9 von 10 Modellen auf ModelScope bytegleich (ohne Parakeet), `docs/research/2026-12-07-china-model-mirror.md`; ausgeliefert mit v1.1.0. Damien 2026-12-07: ModelScope als eingebaute Quelle ok, private Whisper-Kopie ok (offizielle Kopie später), Standard bleibt Hugging Face
 - [x] **Chinesische Launch-Texte übernommen** — `docs/distribution/zh-CN/sayglyph.md` (Entwürfe, Veröffentlichung nur durch Damien)
-- [ ] **README.zh-CN.md mit Sprachumschalter** — Englisch bleibt maßgeblich
+- [x] **README.zh-CN.md mit Sprachumschalter** — Beleg: #27, `docs/TRANSLATIONS.md`, `scripts/check-translations.py` mit CI-Workflow
+- [ ] **Offizielle Sayglyph-Kopie der Whisper-Modelle auf ModelScope** — statt der Kopie eines privaten Nutzers; braucht Damiens ModelScope-Konto
 - [ ] **AUR `sayglyph-bin`** — wartet, bis AUR die Registrierung wieder öffnet
 
 ## Ideen nach v0.1 (aus der Marktrecherche, nicht gewichtet)
