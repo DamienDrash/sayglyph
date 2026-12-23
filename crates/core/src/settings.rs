@@ -406,6 +406,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn unknown_numbers_survive_save_and_reload() {
+        // Found by the settings_json fuzz target: without serde_json's
+        // `float_roundtrip`, 1e-50 comes back as 9.999999999999999e-51.
+        let (s, _) = Settings::from_json(br#"{"future_setting":1e-50}"#).unwrap();
+        assert_eq!(s.unknown["future_setting"].as_f64(), Some(1e-50));
+        let bytes = serde_json::to_vec(&s).unwrap();
+        let (back, dropped) = Settings::from_json(&bytes).unwrap();
+        assert!(dropped.is_empty());
+        assert_eq!(back, s);
+    }
+
+    #[test]
     fn defaults_round_trip_and_validate() {
         let s = Settings::default();
         s.validate().unwrap();
