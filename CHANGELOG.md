@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Fixed
+- Numbers in settings this version does not know keep their exact value when the settings file is saved.
+
 ## Sayglyph v1.1.0 — 2026-12-07
 
 Stage: stable on macOS, Windows and Linux.
