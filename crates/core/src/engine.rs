@@ -147,6 +147,9 @@ pub struct Shared {
     /// model downloads and update checks (fail closed).
     pub policy_error: Option<Arc<PolicyError>>,
     pub store: Arc<Mutex<Option<Store>>>,
+    /// Why there is no store (no keyring for the database key, for example):
+    /// history, dictionary and snippets are off, dictation works.
+    pub store_error: Option<Arc<String>>,
     pub phase: Arc<RwLock<Phase>>,
 }
 
@@ -327,6 +330,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
     });
     let effective = policy.apply(settings);
     crate::hotkey::set_shortcut(effective.settings.trigger.clone());
+    let mut store_error = None;
     let store = match Store::open_default() {
         Ok(s) => Some(s),
         Err(e) => {
@@ -337,6 +341,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
                 message: format!("History, dictionary and snippets are unavailable: {e}"),
                 detail: Some(format!("{e:#}")),
             });
+            store_error = Some(Arc::new(format!("{e:#}")));
             None
         }
     };
@@ -345,6 +350,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
         policy: Arc::new(policy),
         policy_error: policy_error.map(Arc::new),
         store: Arc::new(Mutex::new(store)),
+        store_error,
         phase: Arc::new(RwLock::new(Phase::Loading {
             what: "speech model".into(),
         })),

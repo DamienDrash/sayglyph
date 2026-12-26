@@ -111,6 +111,11 @@ export const info: AppInfo = {
           reason: "/etc/sayglyph/policy.json must belong to root and must not be writable by group or others (chown root:root, chmod 644 or 755)",
         }
       : null,
+  // Preview: ?store=unavailable as if no Secret Service were running.
+  store_error:
+    params.get("store") === "unavailable"
+      ? "no Secret Service is running, so the database key has no safe place. Start GNOME Keyring, KWallet or KeePassXC (with its Secret Service switched on), then restart Sayglyph"
+      : null,
   // Preview: ?policy=values as if one value had the wrong type.
   policy_invalid_values:
     params.get("policy") === "values"

@@ -54,6 +54,10 @@ objc2-app-kit = { version = "0.3", features = ["NSAccessibilityConstants", "NSAp
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 sys-locale = "0.3"
 
+# Tauri's own version: the recording indicator's window is realized before it is shown.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
 [target.'cfg(windows)'.dependencies.windows]
 version = "0.62"
 features = ["Win32_Foundation", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"]

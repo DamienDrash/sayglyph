@@ -99,6 +99,8 @@ pub fn app_info(state: State<AppState>) -> R<Value> {
         "policy_error": state.engine.shared.policy_error.as_deref(),
         // Values that cannot be used; each got its key's fallback.
         "policy_invalid_values": &state.engine.shared.policy.invalid,
+        // Shown on Home: the notice at start comes before the window listens.
+        "store_error": state.engine.shared.store_error.as_deref(),
         "data_folder": paths::home().map(|p| p.display().to_string()).unwrap_or_default(),
         "permissions": crate::permissions::current(),
         "platform": sayglyph_core::platform::CURRENT,

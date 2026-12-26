@@ -4289,6 +4289,7 @@ dependencies = [
  "anyhow",
  "ctrlc",
  "env_logger",
+ "gtk",
  "log",
  "objc2",
  "objc2-app-kit",
