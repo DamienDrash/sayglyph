@@ -126,6 +126,7 @@
       "onboarding_done": "bool",
       "overlay": "string",
       "restore_clipboard": "bool",
+      "second_language": "null",
       "sounds": "bool",
       "speech_model": "string",
       "styles": {
