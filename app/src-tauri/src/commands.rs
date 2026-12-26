@@ -156,6 +156,20 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
     let source = models::Source::from_settings(&s).unwrap_or_default();
     let stand_in =
         sayglyph_core::speech::standby_whisper(models::installed, allowed).map(|w| w.name);
+    // The likely dictation languages, for the model to recommend.
+    let languages = if s.language == "auto" {
+        let mut l = crate::tray_text::preferred_languages();
+        if s.ui_language != "system" {
+            l.push(s.ui_language.clone());
+        }
+        l
+    } else {
+        vec![s.language.clone()]
+    };
+    let parakeet = models::find(models::PARAKEET)
+        .is_ok_and(|m| m.available() && allowed(m) && (models::installed(m) || source.has(m)));
+    let speech =
+        sayglyph_core::speech::recommended(sayglyph_core::stt::GPU_BUILD, &languages, parakeet);
     let v: Vec<ModelView> = models::MODELS
         .iter()
         .map(|m| ModelView {
@@ -166,7 +180,14 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
             } else {
                 stand_in
             },
-            info: *m,
+            info: models::ModelInfo {
+                recommended: if m.kind == models::Kind::Speech {
+                    m.id == speech
+                } else {
+                    m.recommended
+                },
+                ..*m
+            },
             installed: models::installed(m),
             allowed: policy.model_allowed(m.id),
             downloading: downloads.contains_key(m.id),

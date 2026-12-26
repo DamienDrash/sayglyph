@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Changed
+- Windows and Linux: onboarding recommends the speech model Parakeet if it knows all your likely languages; otherwise Whisper Small as before. On the processor it is 3 to 10 times faster and about as accurate or better ([measurements](docs/research/2026-12-03-parakeet.md)). The download is larger (670 instead of 190 MB). Existing installations keep their model.
+
 ### Fixed
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 

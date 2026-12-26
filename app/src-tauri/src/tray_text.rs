@@ -57,8 +57,9 @@ pub fn resolve(pref: &str) -> &'static str {
     "en"
 }
 
+/// The user's languages as the system lists them ("de-DE", "en-US" …).
 #[cfg(target_os = "macos")]
-fn preferred_languages() -> Vec<String> {
+pub fn preferred_languages() -> Vec<String> {
     objc2_foundation::NSLocale::preferredLanguages()
         .iter()
         .map(|s| s.to_string())
@@ -66,7 +67,7 @@ fn preferred_languages() -> Vec<String> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn preferred_languages() -> Vec<String> {
+pub fn preferred_languages() -> Vec<String> {
     sys_locale::get_locales().collect()
 }
 

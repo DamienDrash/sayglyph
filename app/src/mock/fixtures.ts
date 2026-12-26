@@ -1,7 +1,7 @@
 // Invented sample data for the browser preview (`npm run preview:mock`).
 // Every name, address and text here is fictional.
 
-import { PLATFORM } from "../lib/platform";
+import { IS_PC, PLATFORM } from "../lib/platform";
 import { presets, viewOf } from "./shortcuts";
 import type {
   AppInfo,
@@ -152,6 +152,9 @@ const model = (m: Omit<ModelView, Defaulted> & Partial<ModelView>): ModelView =>
   ...m,
 });
 
+/** Builds without a GPU recommend Parakeet when the download source has it. */
+const PARAKEET_FIRST = IS_PC && params.get("source") !== "modelscope";
+
 export const models: ModelView[] = [
   model({
     id: "whisper-large-v3-turbo-q5",
@@ -164,7 +167,7 @@ export const models: ModelView[] = [
     size: 574_041_195,
     sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
     license: "MIT",
-    recommended: true,
+    recommended: !PARAKEET_FIRST,
     installed: !firstRun,
     active: !firstRun,
   }),
@@ -222,7 +225,7 @@ export const models: ModelView[] = [
     size: 670_576_784,
     sha256: "bb1d06a895b197cd69f0790ddb458a43c48200639d9ff72d39cde203058df1c8",
     license: "CC-BY-4.0",
-    recommended: false,
+    recommended: PARAKEET_FIRST,
     languages: ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"],
     parts: [
       { file: "encoder.int8.onnx", size: 652_282_294, sha256: "1afbe69c1ffdabee94755f42e4daf1d93549131a3da11356bda84fcef0f2c479" },
