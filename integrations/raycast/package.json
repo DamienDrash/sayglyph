@@ -1,0 +1,82 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "sayglyph",
+  "title": "Sayglyph",
+  "description": "Clean up text, transcribe files and search your dictations with Sayglyph, on this computer",
+  "icon": "icon.png",
+  "author": "sayglyph",
+  "platforms": ["macOS", "Windows"],
+  "categories": ["Productivity"],
+  "license": "MIT",
+  "private": true,
+  "commands": [
+    {
+      "name": "clean-selection",
+      "title": "Clean up Selected Text",
+      "description": "Replace the selected text with a cleaned-up version, as Sayglyph does with a dictation",
+      "mode": "no-view",
+      "preferences": [
+        {
+          "name": "style",
+          "title": "Style",
+          "description": "Tone of the cleaned-up text",
+          "type": "dropdown",
+          "required": false,
+          "default": "formal",
+          "data": [
+            { "title": "Formal", "value": "formal" },
+            { "title": "Casual", "value": "casual" },
+            { "title": "Very casual", "value": "very-casual" },
+            { "title": "Excited", "value": "excited" },
+            { "title": "Verbatim", "value": "verbatim" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "transcribe-file",
+      "title": "Transcribe Audio File",
+      "description": "Turn an audio file into text",
+      "mode": "view"
+    },
+    {
+      "name": "search-history",
+      "title": "Search Dictations",
+      "description": "Find, copy or paste an earlier dictation",
+      "mode": "view"
+    },
+    {
+      "name": "add-term",
+      "title": "Add Dictionary Term",
+      "description": "Teach Sayglyph the spelling of a name or term",
+      "mode": "no-view",
+      "arguments": [
+        { "name": "term", "type": "text", "placeholder": "Spelling", "required": true },
+        { "name": "heardAs", "type": "text", "placeholder": "Heard as", "required": false }
+      ]
+    }
+  ],
+  "preferences": [
+    {
+      "name": "cliPath",
+      "title": "Command line tool",
+      "description": "Path of sayglyph-cli; leave empty to look in the usual places",
+      "type": "textfield",
+      "required": false
+    }
+  ],
+  "scripts": {
+    "build": "ray build -e dist -o dist",
+    "check": "tsc --noEmit",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@raycast/api": "^2.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
