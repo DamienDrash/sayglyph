@@ -5,6 +5,7 @@
   "AllowModelDownload": false,
   "AllowedModels": ["whisper-small-q5", "whisper-large-v3-turbo-q5", "silero-vad-v5"],
   "AllowLocalEndpoint": false,
+  "AllowLocalServer": false,
   "CleanupLevel": "light",
   "Language": "auto",
   "CommandModeEnabled": true,

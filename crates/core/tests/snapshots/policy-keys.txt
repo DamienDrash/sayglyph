@@ -1,4 +1,5 @@
 AllowLocalEndpoint
+AllowLocalServer
 AllowModelDownload
 AllowedModels
 AuditLog
