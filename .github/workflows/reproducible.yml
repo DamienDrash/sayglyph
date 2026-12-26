@@ -16,6 +16,7 @@ on:
       - "crates/**"
       - "scripts/reproducible-build.sh"
       - "scripts/sherpa-onnx.sh"
+      - "scripts/vulkan-sdk.sh"
       - ".cargo/config.toml"
       - ".github/workflows/reproducible.yml"
   pull_request:
@@ -26,6 +27,7 @@ on:
       - "crates/**"
       - "scripts/reproducible-build.sh"
       - "scripts/sherpa-onnx.sh"
+      - "scripts/vulkan-sdk.sh"
       - ".cargo/config.toml"
       - ".github/workflows/reproducible.yml"
   schedule:

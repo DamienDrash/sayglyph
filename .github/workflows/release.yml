@@ -125,10 +125,13 @@ jobs:
           # The Parakeet engine links sherpa-onnx's static libraries, pinned by SHA-256 in
           # scripts/sherpa-onnx.sh (reproducible-build.sh fetches its own copy the same way).
           scripts/sherpa-onnx.sh
-          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh --features sayglyph/parakeet; fi
+          # The Vulkan back end: used on computers with a graphics card, never needed to start
+          # (docs/PLATFORMS.md#graphics-card).
+          scripts/vulkan-sdk.sh
+          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh --features sayglyph/parakeet,sayglyph/vulkan,sayglyph-model-host/vulkan; fi
           cd app
           npm ci --no-audit --no-fund
-          CI=true npx tauri build --ci --features parakeet -- --locked
+          CI=true npx tauri build --ci --features parakeet,vulkan -- --locked
 
       - name: AppImage readable and executable for every user
         if: runner.os == 'Linux'

@@ -121,7 +121,7 @@ What is not reproducible, and why:
 - **The Windows installers (`-setup.exe`, `.msi`).** The MSVC toolchain on the Windows runner changes with the runner image, and the installers contain timestamps; they are checked by build provenance and the updater signature instead.
 - **The Linux packages as a whole (`.deb`, `.rpm`, AppImage).** The packaging tools write file dates and archive metadata, and the AppImage contains the desktop app, built with the system's WebKitGTK headers. The two program files inside are the reproducible part; the packages are checked by build provenance, checksums and (AppImage) the updater signature.
 - **The desktop app binary (`sayglyph-app`).** It embeds the web interface built with Node.js and npm packages, which the script does not pin bit for bit yet.
-- **Builds with GPU back ends** (`--features vulkan` or `cuda`): they depend on the installed SDK.
+- **Builds with CUDA** (`--features cuda`): they depend on the installed toolkit. The Vulkan back end of the released Linux binaries is reproducible: its headers and shader compiler are built from pinned commits (`scripts/vulkan-sdk.sh`).
 
 ## Something does not match
 

@@ -143,7 +143,8 @@ struct ModelView {
     on_source: bool,
 }
 
-#[tauri::command]
+// Not on the main thread: which model is recommended may ask the graphics drivers.
+#[tauri::command(async)]
 pub fn list_models(state: State<AppState>) -> R<Value> {
     let s = state.engine.settings();
     let policy = &state.engine.shared.policy;
@@ -166,7 +167,7 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
             } else {
                 stand_in
             },
-            info: *m,
+            info: m.for_device(),
             installed: models::installed(m),
             allowed: policy.model_allowed(m.id),
             downloading: downloads.contains_key(m.id),

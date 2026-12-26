@@ -48,7 +48,7 @@ pub fn standby_whisper(
     allowed: impl Fn(&ModelInfo) -> bool,
 ) -> Option<&'static ModelInfo> {
     let usable = |m: &&ModelInfo| m.engine == Engine::Whisper && installed(m) && allowed(m);
-    models::find(models::DEFAULT_SPEECH)
+    models::find(models::default_speech(crate::gpu::available()))
         .ok()
         .filter(usable)
         .or_else(|| models::MODELS.iter().find(usable))
@@ -259,14 +259,12 @@ mod tests {
             assert_eq!(p.fallback, None);
             // Chinese: Whisper instead, the default speech model first.
             let p = plan(models::PARAKEET, "zh", all, all).unwrap();
-            assert_eq!(p.primary.id, models::DEFAULT_SPEECH);
+            let default = models::default_speech(crate::gpu::available());
+            assert_eq!(p.primary.id, default);
             assert_eq!(p.instead, Some(Fallback::Language));
             // An organisation that does not allow it: the next one.
-            let p = plan(models::PARAKEET, "zh", all, |m: &ModelInfo| {
-                m.id != models::DEFAULT_SPEECH
-            })
-            .unwrap();
-            assert_ne!(p.primary.id, models::DEFAULT_SPEECH);
+            let p = plan(models::PARAKEET, "zh", all, |m: &ModelInfo| m.id != default).unwrap();
+            assert_ne!(p.primary.id, default);
             assert_eq!(p.primary.engine, Engine::Whisper);
             let e = plan(models::PARAKEET, "zh", none, all).unwrap_err();
             assert!(e.to_string().contains("does not recognise 中文"), "{e}");

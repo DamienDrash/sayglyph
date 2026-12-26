@@ -54,6 +54,27 @@ fn prints_its_version() {
     );
 }
 
+/// The app reads this list to decide whether to use a graphics card. On a
+/// machine without Vulkan, and in a build without it, it is empty.
+#[test]
+fn lists_the_graphics_devices() {
+    let out = Command::new(bin()).arg("--gpu-devices").output().unwrap();
+    assert!(out.status.success());
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert!(sayglyph_gpu::parse_devices(text.trim()).is_ok(), "{text}");
+}
+
+#[test]
+fn refuses_a_device_it_cannot_use() {
+    let out = Command::new(bin())
+        .args(["--gpu", "not-a-device"])
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+}
+
 #[test]
 fn answers_every_line_without_a_model() {
     let missing = std::env::temp_dir().join("sayglyph-llm-test-no-such-model.gguf");

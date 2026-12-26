@@ -4,3 +4,7 @@
 # variable set, the build script of sherpa-onnx-sys never downloads anything itself: without the
 # folder, a Parakeet build fails instead. Builds without the feature do not use it.
 SHERPA_ONNX_LIB_DIR = { value = "target/sherpa-onnx/lib", relative = true }
+# The Vulkan back end (cargo feature `vulkan`) needs headers, a shader compiler and a stand-in
+# for the loader library, all built by scripts/vulkan-sdk.sh. Not used without the feature.
+VULKAN_SDK = { value = "target/vulkan-sdk", relative = true }
+CMAKE_PREFIX_PATH = { value = "target/vulkan-sdk", relative = true }

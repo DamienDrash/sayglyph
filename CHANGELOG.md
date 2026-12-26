@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Windows and Linux: the packages use a graphics card (Vulkan) for speech recognition and clean-up when there is one with 6 GB of memory or more, and the processor otherwise. It is the same package for every computer: Vulkan is not needed to start, software devices such as llvmpipe do not count, and the processor takes over when the card fails. New installations with a card start with Large v3 Turbo, clean-up with the language model and live text; saved settings stay as they are. `sayglyph doctor` shows what the models run on, and `SAYGLYPH_GPU=off` or `on` changes the decision. The speed on a graphics card has not been measured yet. See [Graphics card](docs/PLATFORMS.md#graphics-card).
+
 ### Fixed
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 
