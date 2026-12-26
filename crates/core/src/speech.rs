@@ -54,6 +54,26 @@ pub fn standby_whisper(
         .or_else(|| models::MODELS.iter().find(usable))
 }
 
+/// The speech model to recommend for a first download. `languages` are the
+/// ones the user is likely to dictate in: the dictation language, or with
+/// "auto" the languages of the interface and the system (ISO 639-1 or
+/// locale names such as "de-DE").
+///
+/// A build with a GPU keeps the default. On the processor it is Parakeet,
+/// the faster one there, but only if it knows every one of `languages` and
+/// `usable` (it can run, is allowed and the download source has it).
+pub fn recommended(gpu: bool, languages: &[String], usable: bool) -> &'static str {
+    let known = |l: &String| {
+        let code = l.split(['-', '_']).next().unwrap_or_default();
+        models::PARAKEET_LANGUAGES.contains(&code.to_ascii_lowercase().as_str())
+    };
+    if !gpu && usable && !languages.is_empty() && languages.iter().all(known) {
+        models::PARAKEET
+    } else {
+        models::DEFAULT_SPEECH
+    }
+}
+
 /// Which model recognises for the setting `selected` and the dictation
 /// language `language` ("auto" or an ISO 639-1 code).
 pub fn plan(
@@ -230,6 +250,26 @@ mod tests {
 
     fn none(_: &ModelInfo) -> bool {
         false
+    }
+
+    #[test]
+    fn parakeet_is_recommended_only_where_it_fits() {
+        let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for ok in [&["de"][..], &["de-DE", "en_US"], &["PT-br"]] {
+            assert_eq!(recommended(false, &l(ok), true), models::PARAKEET, "{ok:?}");
+            // With a GPU, Whisper is as fast and more accurate.
+            assert_eq!(recommended(true, &l(ok), true), models::DEFAULT_SPEECH);
+            // Not in this build, not allowed, or not on the download source.
+            assert_eq!(recommended(false, &l(ok), false), models::DEFAULT_SPEECH);
+        }
+        // One language it does not know is enough to keep Whisper.
+        for other in [&[][..], &["zh-Hans-CN"], &["en-IN", "hi-IN"], &[""], &["C"]] {
+            assert_eq!(
+                recommended(false, &l(other), true),
+                models::DEFAULT_SPEECH,
+                "{other:?}"
+            );
+        }
     }
 
     #[test]
