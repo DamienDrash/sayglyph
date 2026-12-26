@@ -123,6 +123,42 @@ jobs:
       # Again with Parakeet: the language rule and its fallback take the other branch.
       - run: cargo test --workspace --exclude sayglyph-model-host --locked --features ${{ env.PARAKEET }}
 
+  linux-start:
+    name: AppImage starts (no network, no keyring)
+    # The release's runner: the AppImage carries the system libraries of the machine it is built on.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain pinned in rust-toolchain.toml (reproducible builds, docs/VERIFYING.md).
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev \
+            libxkbcommon-dev libxdo-dev libdbus-1-dev patchelf file xvfb xauth xdotool x11-utils
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      # The app starts neither sidecar without a model; linuxdeploy needs real programs, though.
+      - name: Build the AppImage (stand-ins for the sidecars)
+        run: |
+          mkdir -p app/src-tauri/binaries
+          for n in sayglyph-llm sayglyph-cli; do cp /bin/true "app/src-tauri/binaries/$n-x86_64-unknown-linux-gnu"; done
+          cd app
+          npm ci --no-audit --no-fund
+          CI=true npx tauri build --ci --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+      - name: Start it in a network namespace without a way out
+        run: |
+          img="$(realpath target/release/bundle/appimage/*.AppImage)"
+          sudo unshare --net -- sh -c 'ip link set lo up; u="$1"; shift; exec sudo -u "$u" -- "$@"' sh \
+            "$USER" timeout 300 xvfb-run -a scripts/linux-start-check.sh "$img"
+
   app:
     name: App bundle (unsigned)
     # macOS runners are scarce; on main the release workflow builds the bundle anyway.
