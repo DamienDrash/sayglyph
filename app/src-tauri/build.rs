@@ -44,6 +44,7 @@ const COMMANDS: &[&str] = &[
     "reset_all",
     "show_main",
     "shortcut_presets",
+    "shortcuts_overlap",
     "record_shortcut",
     "cancel_record_shortcut",
     "update_status",

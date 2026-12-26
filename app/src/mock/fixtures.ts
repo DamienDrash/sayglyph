@@ -49,6 +49,7 @@ export const settings: Settings = {
   sounds: true,
   speech_model: "whisper-large-v3-turbo-q5",
   language: "auto",
+  second_language: params.get("second") === "1" ? { trigger: presets[1].shortcut, language: "en" } : null,
   cleanup: "full",
   llm: { kind: "builtin", model: "qwen3-4b" },
   styles: { personal: "casual", work: "formal", email: "formal", code: "verbatim", other: "casual" },
@@ -77,6 +78,9 @@ export const view: SettingsView = {
   audit_forced: managed,
   get shortcut() {
     return viewOf(settings.trigger);
+  },
+  get second_shortcut() {
+    return settings.second_language && viewOf(settings.second_language.trigger);
   },
 };
 

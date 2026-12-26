@@ -13,6 +13,7 @@ a plain string. Types are in `app/src/lib/types.ts`.
 | `get_settings` | – | `SettingsView` |
 | `save_settings` | `settings: Settings` | `SettingsView` (rejects on invalid values; locked keys keep the policy value) |
 | `shortcut_presets` | – | `ShortcutView[]` (suggested shortcuts) |
+| `shortcuts_overlap` | `first`, `second: Shortcut` | `boolean` – pressing one could also be, or pass through, the other |
 | `record_shortcut` | – | `ShortcutView \| null` – waits up to 10 s for a key combination; null after Esc or timeout. Saves nothing; a view with `conflict` cannot be saved |
 | `cancel_record_shortcut` | – | `null` – ends a running `record_shortcut`, which then returns null (the Cancel button: a key press would be recorded) |
 | `list_models` | – | `ModelView[]` |

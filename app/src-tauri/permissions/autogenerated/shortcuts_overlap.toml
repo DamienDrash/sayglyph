@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-shortcuts-overlap"
+description = "Enables the shortcuts_overlap command without any pre-configured scope."
+commands.allow = ["shortcuts_overlap"]
+
+[[permission]]
+identifier = "deny-shortcuts-overlap"
+description = "Denies the shortcuts_overlap command without any pre-configured scope."
+commands.deny = ["shortcuts_overlap"]

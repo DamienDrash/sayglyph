@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- A second language with its own shortcut: choose the language in Settings → Language and hold the second shortcut to dictate in it, whatever the recognition language is. Command mode and hands-free work with both shortcuts. If Parakeet does not know the second language, an installed Whisper model recognises it. New setting `second_language`; an organisation that sets `Language` switches it off.
+
 ### Fixed
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 - Linux: the app no longer aborts at start. The hidden recording indicator was told to let clicks through before its window existed. CI now starts the AppImage without network and keyring and checks that its window appears.

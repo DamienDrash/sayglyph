@@ -54,6 +54,8 @@ export interface Settings {
   sounds: boolean;
   speech_model: string;
   language: string; // "auto" or ISO code
+  /** A second shortcut that dictates in a language of its own. */
+  second_language: { trigger: Shortcut; language: string } | null;
   cleanup: CleanupLevel;
   llm: LlmProvider;
   styles: Record<Category, Style>;
@@ -86,6 +88,7 @@ export type ModelSource = "huggingface" | "modelscope" | "custom";
 export interface SettingsView {
   settings: Settings;
   shortcut: ShortcutView;
+  second_shortcut: ShortcutView | null;
   /** Settings keys fixed by the organisation policy (MDM). */
   locked: string[];
   organization: string | null;
