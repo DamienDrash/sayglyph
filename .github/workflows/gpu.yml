@@ -90,7 +90,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
           scripts/gpu-check.sh llvmpipe
-      - name: Recognition and clean-up through Vulkan, on llvmpipe
+      - name: Speech and language model through Vulkan on llvmpipe, fallback
         if: runner.os == 'Linux'
         timeout-minutes: 40
         run: |

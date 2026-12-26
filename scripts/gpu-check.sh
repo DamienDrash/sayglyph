@@ -4,9 +4,10 @@
 #
 #   scripts/gpu-check.sh processor      no Vulkan driver: both start and use the processor
 #   scripts/gpu-check.sh llvmpipe       a software device is seen, not used (Linux)
-#   scripts/gpu-check.sh compute <wav>  recognition and clean-up through Vulkan on llvmpipe give
-#                                       the same text as on the processor (Linux; the command
-#                                       line must be built with the feature `test-hooks`)
+#   scripts/gpu-check.sh compute <wav>  speech and language model give the same text through
+#                                       Vulkan on llvmpipe as on the processor, and the processor
+#                                       takes over from a model host that fails (Linux; the
+#                                       command line must be built with the feature `test-hooks`)
 #   scripts/gpu-check.sh links <file>   the program does not need the Vulkan loader to start
 #
 # `compute` downloads the smallest models (checked against their SHA-256).
@@ -92,17 +93,64 @@ case "$1" in
     note="so um lets meet on tuesday no wait on wednesday at three"
     SAYGLYPH_GPU=off "$say" transcribe --raw "$2" > "$work/cpu.txt" 2> "$work/cpu.log"
     SAYGLYPH_GPU=off "$say" clean "$note" > "$work/cpu-clean.txt" 2>> "$work/cpu.log"
+    [[ -s "$work/cpu.txt" ]] || fail "nothing recognised on the processor"
+    # The rules alone keep the withdrawn day; only the model drops it.
+    ! grep -qi tuesday "$work/cpu-clean.txt" && [[ -s "$work/cpu-clean.txt" ]] || { cat "$work/cpu.log"; fail "nothing cleaned up on the processor"; }
+
     export SAYGLYPH_GPU=software GGML_VK_VISIBLE_DEVICES=0 # ggml itself leaves software devices out
     runs_on | grep llvmpipe || fail "the test build does not accept llvmpipe"
+
+    echo "== recognition"
     time "$say" transcribe --raw "$2" > "$work/vk.txt" 2> "$work/vk.log" || { cat "$work/vk.log"; fail "recognition through Vulkan"; }
-    time "$say" clean "$note" > "$work/vk-clean.txt" 2>> "$work/vk.log" || { cat "$work/vk.log"; fail "clean-up through Vulkan"; }
-    head -50 "$work"/cpu*.txt "$work"/vk*.txt
-    grep -i 'vulkan\|graphics card\|processor' "$work/vk.log" || true
+    head -50 "$work/cpu.txt" "$work/vk.txt"
     grep -qi 'using Vulkan0 backend' "$work/vk.log" || { cat "$work/vk.log"; fail "whisper.cpp did not use Vulkan"; }
     if grep -q 'the processor r' "$work/vk.log"; then cat "$work/vk.log"; fail "fell back to the processor"; fi
-    [[ -s "$work/vk.txt" ]] || fail "nothing recognised"
     diff "$work/cpu.txt" "$work/vk.txt" || fail "Vulkan recognised something else than the processor"
-    [[ -s "$work/vk-clean.txt" ]] || fail "nothing cleaned up"
+
+    # The model host itself: llvmpipe is too slow for the time the app gives the model. The same
+    # request on both; the host refuses to start if llama.cpp does not use the device.
+    echo "== language model"
+    id="$("$host" --gpu-devices | python3 -c 'import json,sys; d=next(d for d in json.load(sys.stdin) if "llvmpipe" in d["name"]); print("%s:%d" % (d["uuid"], d["driver_id"]))')"
+    model="$(find "$SAYGLYPH_HOME" -name 'qwen2.5-1.5b*.gguf' | head -1)"
+    ask() {
+      python3 -I - "$host" "$model" "$note" "$@" <<'PY'
+import json, subprocess, sys
+host, model, note, *args = sys.argv[1:]
+rules = ("Rewrite the dictated text with punctuation. Remove filler words. If the speaker corrects "
+         "themselves, keep only the correction. Answer with the text only.")
+requests = [
+    {"op": "load", "id": 1, "model": model, "ctx": 512},
+    {"op": "generate", "id": 2, "max_tokens": 24,
+     "messages": [{"role": "system", "content": rules}, {"role": "user", "content": note}]},
+]
+out = subprocess.run([host, *args], input="".join(json.dumps(r) + "\n" for r in requests),
+                     capture_output=True, text=True, timeout=1500)
+answers = [json.loads(line) for line in out.stdout.splitlines()]
+print(args or "processor", answers, out.stderr[-2000:], file=sys.stderr)
+if out.returncode or len(answers) != 2 or not all(a["ok"] for a in answers):
+    sys.exit("the model host failed (code %s)" % out.returncode)
+print(answers[1]["text"])
+PY
+    }
+    ask > "$work/cpu-model.txt" || fail "language model on the processor"
+    ask --gpu "$id" > "$work/vk-model.txt" || fail "language model through Vulkan"
+    head -50 "$work/cpu-model.txt" "$work/vk-model.txt"
+    [[ -s "$work/vk-model.txt" && "$(cat "$work/vk-model.txt")" != "$note" ]] || fail "the model cleaned nothing up"
+    diff "$work/cpu-model.txt" "$work/vk-model.txt" || fail "Vulkan wrote something else than the processor"
+
+    # A model host that ends on the card: the app's clean-up is the processor's, not the raw text.
+    echo "== fallback to the processor"
+    cat > "$work/broken-host" <<SH
+#!/bin/sh
+case "\$1" in --gpu) read -r line; exit 1 ;; esac
+exec "$PWD/$host" "\$@"
+SH
+    chmod +x "$work/broken-host"
+    SAYGLYPH_LLM_BIN="$work/broken-host" "$say" clean "$note" > "$work/fallback.txt" 2> "$work/fallback.log" ||
+      { cat "$work/fallback.log"; fail "clean-up with a broken card"; }
+    cat "$work/fallback.txt"
+    grep 'the processor runs it' "$work/fallback.log" || { cat "$work/fallback.log"; fail "the card was not tried"; }
+    diff "$work/cpu-clean.txt" "$work/fallback.txt" || { cat "$work/fallback.log"; fail "the processor did not take over"; }
     ;;
   *) fail "unknown check $1" ;;
 esac

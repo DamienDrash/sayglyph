@@ -147,9 +147,9 @@ Everything else runs on the processor, with the [defaults for it](#speed-on-the-
 
 `sayglyph doctor` says in the line *Models run on* what is used. The variable `SAYGLYPH_GPU` changes the decision: `off` keeps everything on the processor, `on` also accepts the devices of the second group.
 
-If the card fails, the processor takes over. The devices are listed in a separate process, so a broken driver cannot stop the app. If loading the speech model on the card ends the app twice in a row, Sayglyph leaves the card alone until its driver or Sayglyph is updated. If the language model fails on the card, it runs on the processor until the next start.
+If the card fails, the processor takes over. The devices are listed in a separate process, so a broken driver cannot stop the app. If loading the speech model on the card ends the app twice in a row, Sayglyph leaves the card alone until its driver or Sayglyph is updated. If the language model fails on the card, the processor answers and runs it until the next start; if the card does not answer in time, that one dictation gets the clean-up by rules.
 
-How much faster a card is has not been measured for these packages: the project's test machines have none. CI checks that the packages build, start without Vulkan, stay on the processor without a card, and that the Vulkan path gives the same text as the processor on a software device ([gpu.yml](../.github/workflows/gpu.yml)). Reports are welcome.
+How much faster a card is has not been measured for these packages: the project's test machines have none. CI checks that the packages build, start without Vulkan, stay on the processor without a card, and that speech and language model give the same text through Vulkan on a software device as on the processor ([gpu.yml](../.github/workflows/gpu.yml)). Reports are welcome.
 
 ### Building with Vulkan
 

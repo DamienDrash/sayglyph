@@ -22,6 +22,7 @@ use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::{LlamaBackendDevice, LlamaBackendDeviceType, list_llama_ggml_backend_devices};
 use sayglyph_llm_protocol::{Line, MAX_LINE, Message, Request, Response};
 
 /// Upper bound on prompt plus answer; dictation clean-up needs far less.
@@ -52,6 +53,17 @@ fn main() -> Result<()> {
     };
     llama_cpp_2::send_logs_to_tracing(llama_cpp_2::LogOptions::default().with_logs_enabled(false));
     let backend = LlamaBackend::init().context("init llama backend")?;
+    // Without this, a card that llama.cpp leaves out would mean the processor,
+    // with the settings of a card and nobody told.
+    let card = |d: &LlamaBackendDevice| {
+        matches!(
+            d.device_type,
+            LlamaBackendDeviceType::Gpu | LlamaBackendDeviceType::IntegratedGpu
+        )
+    };
+    if gpu && !list_llama_ggml_backend_devices().iter().any(card) {
+        bail!("llama.cpp does not use the graphics card");
+    }
     let mut loaded: Option<Loaded> = None;
 
     let stdin = std::io::stdin();

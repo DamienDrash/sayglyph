@@ -2,12 +2,12 @@
 //! process, or an OpenAI-compatible server on loopback (Ollama, LM Studio).
 
 use std::io::{BufReader, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Context, Error, Result, anyhow, bail};
 use sayglyph_llm_protocol::{self as protocol, Line, Message, Request, Response};
 use serde_json::json;
 
@@ -46,6 +46,7 @@ struct Host {
     lines: Receiver<Result<String, String>>,
     model_path: Option<PathBuf>,
     next_id: u64,
+    on_card: bool,
 }
 
 impl Host {
@@ -105,7 +106,26 @@ impl Host {
             lines: rx,
             model_path: None,
             next_id: 1,
+            on_card: false,
         })
+    }
+
+    fn generate(
+        &mut self,
+        messages: &[Message],
+        max_tokens: u32,
+        timeout: Duration,
+    ) -> Result<String> {
+        let messages = messages.to_vec();
+        let r = self.call(
+            |id| Request::Generate {
+                id,
+                messages,
+                max_tokens: Some(max_tokens),
+            },
+            timeout,
+        )?;
+        Ok(r.text.unwrap_or_default())
     }
 
     /// Sends one request and waits for the answer with the same id; a late
@@ -121,7 +141,10 @@ impl Host {
             let line = self
                 .lines
                 .recv_timeout(left)
-                .map_err(|_| anyhow!("language model did not answer in time"))?
+                .map_err(|e| match e {
+                    mpsc::RecvTimeoutError::Timeout => Error::new(TimedOut),
+                    mpsc::RecvTimeoutError::Disconnected => anyhow!("the model host ended"),
+                })?
                 .map_err(|e| anyhow!(e))?;
             let resp = protocol::parse_response(&line).map_err(|e| anyhow!(e))?;
             if resp.id != id && resp.id != 0 {
@@ -136,6 +159,25 @@ impl Host {
             return Ok(resp);
         }
     }
+}
+
+/// The host is still there but did not answer in time.
+#[derive(Debug)]
+struct TimedOut;
+
+impl std::fmt::Display for TimedOut {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str("language model did not answer in time")
+    }
+}
+
+impl std::error::Error for TimedOut {}
+
+/// The graphics card a host is started on.
+#[derive(Clone, Copy)]
+struct Card<'a> {
+    id: &'a str,
+    name: &'a str,
 }
 
 impl Drop for Host {
@@ -168,12 +210,7 @@ pub fn host_binary() -> Result<PathBuf> {
 /// and next to the file it resolves to (a link such as Homebrew's
 /// `bin/sayglyph` points into the app bundle). With test hooks also the
 /// cargo target folder, as `cargo test` runs from `target/<profile>/deps`.
-fn host_candidates(
-    exe: &std::path::Path,
-    real: Option<&std::path::Path>,
-    name: &str,
-    test_hooks: bool,
-) -> Vec<PathBuf> {
+fn host_candidates(exe: &Path, real: Option<&Path>, name: &str, test_hooks: bool) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
     for dir in [Some(exe), real]
         .into_iter()
@@ -270,31 +307,38 @@ impl Llm {
         // Checked against the catalogue's SHA-256 before the host loads it.
         let path = crate::models::verified_path(info)?;
         let bin = host_binary()?;
-        if !self.gpu_failed
-            && let Some(card) = crate::gpu::device()
+        let device = crate::gpu::device().map(|d| (d.id(), d.name.as_str()));
+        let card = device.as_ref().map(|(id, name)| Card { id, name });
+        self.load(&bin, &path, card)
+    }
+
+    /// Loads the model on the card or, if there is none or it fails, on the
+    /// processor.
+    fn load(&mut self, bin: &PathBuf, path: &Path, card: Option<Card>) -> Result<()> {
+        if let Some(card) = card
+            && !self.gpu_failed
         {
-            match Self::start(&bin, &path, Some(&card.id())) {
+            match Self::start(bin, path, Some(card.id)) {
                 Ok(host) => {
                     self.host = Some(host);
                     return Ok(());
                 }
-                Err(e) => {
-                    log::warn!(
-                        "language model on {}: {e:#}; the processor runs it",
-                        card.name
-                    );
-                    self.gpu_failed = true;
-                }
+                Err(e) => self.give_up(card.name, &e),
             }
         }
-        self.host = Some(Self::start(&bin, &path, None)?);
+        self.host = Some(Self::start(bin, path, None)?);
         Ok(())
+    }
+
+    fn give_up(&mut self, card: &str, e: &Error) {
+        log::warn!("language model on {card}: {e:#}; the processor runs it from now on");
+        self.gpu_failed = true;
     }
 
     /// Starts a host and loads the model. On a graphics card it also has to
     /// answer once: that builds the shaders before the first dictation and
     /// shows whether the card computes at all.
-    fn start(bin: &PathBuf, path: &std::path::Path, gpu: Option<&str>) -> Result<Host> {
+    fn start(bin: &PathBuf, path: &Path, gpu: Option<&str>) -> Result<Host> {
         let mut host = Host::spawn(bin, gpu)?;
         let model = path.to_string_lossy().into_owned();
         host.call(
@@ -319,6 +363,7 @@ impl Llm {
             )?;
         }
         host.model_path = Some(path.to_path_buf());
+        host.on_card = gpu.is_some();
         Ok(host)
     }
 
@@ -336,27 +381,42 @@ impl Llm {
                 content: content.clone(),
             })
             .collect();
-        let host = self.host.as_mut().expect("loaded");
-        let result = host.call(
-            |id| Request::Generate {
-                id,
-                messages,
-                max_tokens: Some(max_tokens),
-            },
-            TIMEOUT,
-        );
-        match result {
-            Ok(r) => Ok(r.text.unwrap_or_default()),
-            Err(e) => {
-                // A hung or crashed host is replaced on the next call; one
-                // that ended while the graphics card computed, by one on the
-                // processor.
-                let ended = !matches!(host.child.try_wait(), Ok(None));
-                self.gpu_failed |= ended && crate::gpu::device().is_some();
-                self.host = None;
-                Err(e)
+        self.ask(&host_binary()?, &messages, max_tokens, TIMEOUT)
+    }
+
+    /// Asks the loaded model. A host that fails is replaced on the next call.
+    /// If it computed on a graphics card, the processor takes over: for this
+    /// request too, unless the card has used up its time already.
+    fn ask(
+        &mut self,
+        bin: &PathBuf,
+        messages: &[Message],
+        max_tokens: u32,
+        timeout: Duration,
+    ) -> Result<String> {
+        let mut host = self.host.take().context("no model loaded")?;
+        let e = match host.generate(messages, max_tokens, timeout) {
+            Ok(text) => {
+                self.host = Some(host);
+                return Ok(text);
             }
+            Err(e) => e,
+        };
+        let Some(path) = host.model_path.clone().filter(|_| host.on_card) else {
+            return Err(e);
+        };
+        drop(host);
+        if e.is::<TimedOut>() {
+            self.give_up("the graphics card", &e);
+            return Err(e);
         }
+        log::warn!("language model on the graphics card: {e:#}; trying the processor");
+        let mut host = Self::start(bin, &path, None)?;
+        // A request that no device can answer says nothing about the card.
+        let text = host.generate(messages, max_tokens, timeout)?;
+        self.give_up("the graphics card", &e);
+        self.host = Some(host);
+        Ok(text)
     }
 }
 
@@ -410,7 +470,6 @@ mod tests {
 
     #[test]
     fn model_host_is_found_next_to_the_program() {
-        use std::path::Path;
         // Container image: both in /usr/local/bin, no variable needed.
         let c = host_candidates(
             Path::new("/usr/local/bin/sayglyph"),
@@ -523,6 +582,101 @@ done
         // The host ended: no answer (or a closed pipe), never a hang.
         assert!(host.call(generate("quit"), second).is_err());
         assert!(host.call(generate("hello"), second).is_err());
+    }
+
+    /// Whatever goes wrong on the card, the processor runs the model from
+    /// then on, and a request that did not use up its time is answered.
+    #[cfg(unix)]
+    #[test]
+    fn the_processor_takes_over_from_a_failing_card() {
+        use std::os::unix::fs::PermissionsExt;
+        // Started with `--gpu`, it fails as the message says.
+        let script = r#"#!/bin/sh
+[ "$2" = broken ] && exit 1
+where=processor
+[ "$1" = --gpu ] && where=card
+while IFS= read -r line; do
+  id=${line#*\"id\":}
+  id=${id%%[,\}]*}
+  case "$where $line" in
+    *"too long"*) echo "{\"id\":$id,\"ok\":false,\"error\":\"too long\"}" ;;
+    card*hang*) ;;
+    card*quit*) exit 1 ;;
+    card*fail*) echo "{\"id\":$id,\"ok\":false,\"error\":\"decode\"}" ;;
+    *) echo "{\"id\":$id,\"ok\":true,\"text\":\"$where\"}" ;;
+  esac
+done
+"#;
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("fake-llm");
+        std::fs::write(&bin, script).unwrap();
+        std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // See above: the file may be busy for a moment.
+        for _ in 0..50 {
+            if Host::spawn(&bin, None).is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let path = Path::new("/m.gguf");
+        let message = |text: &str| {
+            vec![Message {
+                role: "user".into(),
+                content: text.into(),
+            }]
+        };
+        let second = Duration::from_secs(5);
+        let loaded = |id: &str| {
+            let mut llm = Llm::default();
+            llm.load(&bin, path, Some(Card { id, name: "card" }))
+                .unwrap();
+            llm
+        };
+        let card = Some(Card {
+            id: "good",
+            name: "card",
+        });
+
+        // It does not start on the card.
+        let mut llm = loaded("broken");
+        assert!(llm.gpu_failed);
+        assert_eq!(
+            llm.ask(&bin, &message("hi"), 8, second).unwrap(),
+            "processor"
+        );
+
+        // It works; then the host ends or the card reports an error.
+        for problem in ["quit", "fail"] {
+            let mut llm = loaded("good");
+            assert_eq!(llm.ask(&bin, &message("hi"), 8, second).unwrap(), "card");
+            let text = llm.ask(&bin, &message(problem), 8, second).unwrap();
+            assert_eq!(text, "processor", "{problem}");
+            assert!(llm.gpu_failed, "{problem}");
+            assert_eq!(
+                llm.ask(&bin, &message("hi"), 8, second).unwrap(),
+                "processor"
+            );
+        }
+
+        // It hangs: this request is lost, the next one is not.
+        let mut llm = loaded("good");
+        let e = llm
+            .ask(&bin, &message("hang"), 8, Duration::from_millis(200))
+            .unwrap_err();
+        assert!(e.is::<TimedOut>(), "{e}");
+        assert!(llm.gpu_failed);
+        llm.load(&bin, path, card).unwrap();
+        assert_eq!(
+            llm.ask(&bin, &message("hi"), 8, second).unwrap(),
+            "processor"
+        );
+
+        // A request nothing can answer does not count against the card.
+        let mut llm = loaded("good");
+        assert!(llm.ask(&bin, &message("too long"), 8, second).is_err());
+        assert!(!llm.gpu_failed);
+        llm.load(&bin, path, card).unwrap();
+        assert_eq!(llm.ask(&bin, &message("hi"), 8, second).unwrap(), "card");
     }
 
     #[test]
