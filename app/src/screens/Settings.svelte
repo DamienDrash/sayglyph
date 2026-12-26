@@ -59,9 +59,11 @@
     app.toast(t("shortcut.saved", { keys: keysText(v.caps) }));
   }
 
-  function pickPreset(which: Which, spec: string) {
-    const p = presets.find((x) => x.spec === spec);
-    if (p) useShortcut(which, p);
+  async function pickPreset(which: Which, menu: HTMLSelectElement) {
+    const p = presets.find((x) => x.spec === menu.value);
+    if (p) await useShortcut(which, p);
+    // Refused: the menu shows the shortcut in use again.
+    if (shortcutError[which]) menu.value = presetOf(which === "first" ? sc : sc2);
   }
 
   /** Switches the second language on (with the first free suggestion), over or off. */
@@ -235,7 +237,7 @@
 </nav>
 
 {#snippet picker(which: Which, view: ShortcutView | null | undefined, locked: boolean, label: string)}
-  <select aria-labelledby={label} value={presetOf(view)} disabled={locked || recording !== null} onchange={(e) => pickPreset(which, (e.currentTarget as HTMLSelectElement).value)}>
+  <select aria-labelledby={label} value={presetOf(view)} disabled={locked || recording !== null} onchange={(e) => pickPreset(which, e.currentTarget as HTMLSelectElement)}>
     <optgroup label={t("shortcut.suggestions")}>
       {#each presets as p (p.spec)}<option value={p.spec}>{keysText(p.caps)}</option>{/each}
     </optgroup>
