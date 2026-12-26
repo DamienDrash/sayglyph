@@ -161,7 +161,9 @@ scripts/sidecars.sh --features sayglyph/vulkan,sayglyph-model-host/vulkan
 cd app && npm ci && npx tauri build --features vulkan
 ```
 
-The folder also holds an empty library in place of the Vulkan loader. The program must not depend on the loader, so `crates/gpu/src/loader.c` defines the four functions ggml links directly and opens the real loader at run time. If an update of whisper.cpp or llama.cpp links another function, the build fails with its name: add it there. Updating the headers and shaderc: change the commits in the script; the revisions of glslang, SPIRV-Headers and SPIRV-Tools are those in shaderc's `DEPS` file.
+On Windows, first set `CMAKE_GENERATOR` to `Ninja` (Visual Studio's CMake component contains it) and `CARGO_TARGET_DIR` to a short folder such as `D:\t`; the installers are then in its `release\bundle`. ggml's build nests two CMake projects: with MSBuild, the paths pass 260 characters.
+
+`target/vulkan-sdk` also holds an empty library in place of the Vulkan loader. The program must not depend on the loader, so `crates/gpu/src/loader.c` defines the four functions ggml links directly and opens the real loader at run time. If an update of whisper.cpp or llama.cpp links another function, the build fails with its name: add it there. Updating the headers and shaderc: change the commits in the script; the revisions of glslang, SPIRV-Headers and SPIRV-Tools are those in shaderc's `DEPS` file.
 
 ### Building with CUDA
 
