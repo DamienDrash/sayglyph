@@ -29,6 +29,9 @@ if [[ -f "$sdk/.revisions" && "$(cat "$sdk/.revisions")" == "$want" ]]; then
   exit 0
 fi
 rm -rf "$sdk"
+# Windows builds set Ninja for ggml (docs/PLATFORMS.md#building-with-vulkan). That needs the
+# compiler's environment, which cargo provides and this script does not have.
+unset CMAKE_GENERATOR
 work="$sdk/work"
 mkdir -p "$work" "$sdk/bin" "$sdk/lib" "$sdk/include"
 
