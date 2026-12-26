@@ -122,6 +122,11 @@ jobs:
       - run: cargo test --workspace --exclude sayglyph-model-host --locked
       # Again with Parakeet: the language rule and its fallback take the other branch.
       - run: cargo test --workspace --exclude sayglyph-model-host --locked --features ${{ env.PARAKEET }}
+      # The Raycast extension against the tool just built, in an empty data folder.
+      - run: npm ci && npm run check && npm test
+        working-directory: integrations/raycast
+        env:
+          SAYGLYPH_CLI: ${{ github.workspace }}/target/debug/sayglyph${{ runner.os == 'Windows' && '.exe' || '' }}
 
   app:
     name: App bundle (unsigned)

@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Raycast extension (experimental, macOS and Windows) in [`integrations/raycast`](integrations/raycast/README.md): clean up selected text, transcribe a file, search dictations, add a dictionary term. It runs the command line tool on the same computer; it is not in the Raycast Store yet.
+
 ### Fixed
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 
