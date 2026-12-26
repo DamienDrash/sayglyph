@@ -39,6 +39,13 @@ pub mod update;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// 32 random hexadecimal digits from the system's generator.
+pub fn random_hex() -> anyhow::Result<String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("random: {e}"))?;
+    Ok(hex::encode(bytes))
+}
+
 /// Whether variables meant for tests (`SAYGLYPH_TEST_AUDIO`,
 /// `SAYGLYPH_TEST_INSERT_SINK`, `SAYGLYPH_LLM_BIN`, `SAYGLYPH_MODEL_URL_BASE`)
 /// are honoured: in debug

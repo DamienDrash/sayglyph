@@ -465,3 +465,130 @@ fn mcp_server_over_stdio() {
     assert_eq!(replies[3]["id"], 3);
     assert!(replies[3]["result"].is_object(), "{}", replies[3]);
 }
+
+/// `sayglyph serve` on a free port; killed when dropped.
+struct Serve {
+    child: std::process::Child,
+    port: u16,
+    key: String,
+}
+
+impl Serve {
+    fn start(h: &Home) -> Self {
+        use std::io::BufRead;
+        let mut child = h
+            .command(&["--json", "serve", "--port", "0"])
+            .env_remove("SAYGLYPH_API_KEY")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        std::io::BufReader::new(child.stdout.take().unwrap())
+            .read_line(&mut line)
+            .unwrap();
+        let v: serde_json::Value = serde_json::from_str(&line).unwrap();
+        let url = v["url"].as_str().unwrap();
+        let port = url
+            .strip_prefix("http://127.0.0.1:")
+            .and_then(|u| u.strip_suffix("/v1"))
+            .unwrap()
+            .parse()
+            .unwrap();
+        let key = v["api_key"].as_str().unwrap().to_string();
+        Self { child, port, key }
+    }
+
+    /// Sends one request; returns the status and the body.
+    fn ask(&self, first: &str, headers: &str, body: &[u8]) -> (u16, String) {
+        use std::io::Read;
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", self.port)).unwrap();
+        s.set_read_timeout(Some(std::time::Duration::from_secs(30)))
+            .unwrap();
+        let head = format!(
+            "{first} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nContent-Length: {}\r\n{headers}\r\n",
+            self.port,
+            body.len()
+        );
+        s.write_all(head.as_bytes()).unwrap();
+        s.write_all(body).unwrap();
+        let mut answer = String::new();
+        s.read_to_string(&mut answer).unwrap();
+        let (head, body) = answer.split_once("\r\n\r\n").unwrap();
+        (head[9..12].parse().unwrap(), body.to_string())
+    }
+}
+
+impl Drop for Serve {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[test]
+fn the_local_server_answers_programs_with_the_key_only() {
+    let h = Home::new();
+    let s = Serve::start(&h);
+    let auth = format!("Authorization: Bearer {}\r\n", s.key);
+    let (status, body) = s.ask("GET /v1/models", &auth, b"");
+    assert_eq!(status, 200);
+    // An empty data folder: no speech model.
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(&body).unwrap(),
+        serde_json::json!({"object": "list", "data": []})
+    );
+    assert_eq!(s.ask("GET /v1/models", "", b"").0, 401);
+    let web = format!("{auth}Origin: https://example.com\r\n");
+    assert_eq!(s.ask("GET /v1/models", &web, b"").0, 403);
+    // A transcription without a model is an error, and the server goes on.
+    let mut upload =
+        b"--ab\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\n\r\n"
+            .to_vec();
+    upload.extend(wav());
+    upload.extend(b"\r\n--ab--\r\n");
+    let form = format!("{auth}Content-Type: multipart/form-data; boundary=ab\r\n");
+    for _ in 0..2 {
+        let (status, body) = s.ask("POST /v1/audio/transcriptions", &form, &upload);
+        assert_eq!(status, 500, "{body}");
+        assert!(body.contains("is not installed"), "{body}");
+    }
+    let log = std::fs::read_to_string(h.path().join("audit.jsonl")).unwrap();
+    assert!(log.contains("local_server_started"), "{log}");
+    assert!(!log.contains(&s.key));
+}
+
+/// Half a second of silence, 16 kHz mono, 16 bit.
+fn wav() -> Vec<u8> {
+    let data = vec![0u8; 16_000];
+    let mut w = b"RIFF".to_vec();
+    w.extend((36 + data.len() as u32).to_le_bytes());
+    w.extend(b"WAVEfmt ");
+    w.extend(16u32.to_le_bytes());
+    w.extend(1u16.to_le_bytes());
+    w.extend(1u16.to_le_bytes());
+    w.extend(16_000u32.to_le_bytes());
+    w.extend(32_000u32.to_le_bytes());
+    w.extend(2u16.to_le_bytes());
+    w.extend(16u16.to_le_bytes());
+    w.extend(b"data");
+    w.extend((data.len() as u32).to_le_bytes());
+    w.extend(data);
+    w
+}
+
+#[test]
+fn an_organisation_can_forbid_the_local_server() {
+    let h = Home::with_policy(r#"{"AllowLocalServer": false}"#);
+    let err = h.fails(&["serve", "--port", "0"]);
+    assert!(err.contains("AllowLocalServer"), "{err}");
+    // A value that cannot be used forbids it too.
+    let h = Home::with_policy(r#"{"AllowLocalServer": "yes"}"#);
+    h.fails(&["serve", "--port", "0"]);
+    let out = Home::new()
+        .command(&["serve", "--port", "0"])
+        .env("SAYGLYPH_API_KEY", "short")
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+}

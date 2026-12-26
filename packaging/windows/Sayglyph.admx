@@ -56,6 +56,12 @@
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
+    <policy name="AllowLocalServer" class="Both" displayName="$(string.AllowLocalServer)" explainText="$(string.AllowLocalServer_Help)" key="Software\Policies\Sayglyph" valueName="AllowLocalServer">
+      <parentCategory ref="Sayglyph" />
+      <supportedOn ref="SUPPORTED_Sayglyph" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
     <policy name="CleanupLevel" class="Both" displayName="$(string.CleanupLevel)" explainText="$(string.CleanupLevel_Help)" key="Software\Policies\Sayglyph" presentation="$(presentation.CleanupLevel)">
       <parentCategory ref="Sayglyph" />
       <supportedOn ref="SUPPORTED_Sayglyph" />

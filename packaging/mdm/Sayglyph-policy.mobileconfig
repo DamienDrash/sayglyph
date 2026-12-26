@@ -38,6 +38,8 @@
       </array>
       <key>AllowLocalEndpoint</key>
       <false/>
+      <key>AllowLocalServer</key>
+      <false/>
       <key>CleanupLevel</key>
       <string>full</string>
       <key>Language</key>

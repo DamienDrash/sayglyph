@@ -51,6 +51,8 @@ pub struct Policy {
     pub allowed_models: Option<Vec<String>>,
     /// false: the OpenAI-compatible local endpoint provider is disabled.
     pub allow_local_endpoint: Option<bool>,
+    /// false: `sayglyph serve` refuses to start.
+    pub allow_local_server: Option<bool>,
     /// Forces the clean-up level ("none", "light", "full").
     pub cleanup_level: Option<CleanupLevel>,
     /// Forces the recognition language ("auto" or ISO code).
@@ -259,6 +261,12 @@ pub const KEYS: &[KeySpec] = &[
         ty: ValueType::Bool,
         on_invalid: OnInvalid::Bool(false),
         applied: "local endpoint not allowed (locked)",
+    },
+    KeySpec {
+        key: "AllowLocalServer",
+        ty: ValueType::Bool,
+        on_invalid: OnInvalid::Bool(false),
+        applied: "local server not allowed",
     },
     KeySpec {
         key: "CleanupLevel",
@@ -477,6 +485,7 @@ impl Policy {
             ("AllowModelDownload", Parsed::Bool(b)) => self.allow_model_download = Some(b),
             ("AllowedModels", Parsed::List(l)) => self.allowed_models = Some(l),
             ("AllowLocalEndpoint", Parsed::Bool(b)) => self.allow_local_endpoint = Some(b),
+            ("AllowLocalServer", Parsed::Bool(b)) => self.allow_local_server = Some(b),
             ("CleanupLevel", Parsed::Cleanup(c)) => self.cleanup_level = Some(c),
             ("Language", Parsed::Text(t)) => self.language = Some(t),
             ("CommandModeEnabled", Parsed::Bool(b)) => self.command_mode_enabled = Some(b),
@@ -869,6 +878,11 @@ impl Policy {
     /// Whether the app may look for and install updates at all.
     pub fn updates_allowed(&self) -> bool {
         self.updates_enabled != Some(false)
+    }
+
+    /// Whether `sayglyph serve` may run.
+    pub fn local_server_allowed(&self) -> bool {
+        self.allow_local_server != Some(false)
     }
 
     pub fn model_allowed(&self, id: &str) -> bool {
