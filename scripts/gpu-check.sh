@@ -4,9 +4,9 @@
 #
 #   scripts/gpu-check.sh processor      no Vulkan driver: both start and use the processor
 #   scripts/gpu-check.sh llvmpipe       a software device is seen, not used (Linux)
-#   scripts/gpu-check.sh compute <wav>  speech and language model give the same text through
-#                                       Vulkan on llvmpipe as on the processor, and the processor
-#                                       takes over from a model host that fails (Linux; the
+#   scripts/gpu-check.sh compute <wav>  through Vulkan on llvmpipe, recognition gives the same text
+#                                       and the language model the same words as on the processor;
+#                                       the processor takes over from a model host that fails (Linux; the
 #                                       command line must be built with the feature `test-hooks`)
 #   scripts/gpu-check.sh links <file>   the program does not need the Vulkan loader to start
 #
@@ -136,7 +136,10 @@ PY
     ask --gpu "$id" > "$work/vk-model.txt" || fail "language model through Vulkan"
     head -50 "$work/cpu-model.txt" "$work/vk-model.txt"
     [[ -s "$work/vk-model.txt" && "$(cat "$work/vk-model.txt")" != "$note" ]] || fail "the model cleaned nothing up"
-    diff "$work/cpu-model.txt" "$work/vk-model.txt" || fail "Vulkan wrote something else than the processor"
+    # The same words. Capitals and commas may differ: the two round differently, which can decide
+    # between two tokens that are about as likely ("So, let's" and "so let's").
+    words() { tr '[:upper:]' '[:lower:]' < "$1" | tr -cs "a-z0-9'" '\n'; }
+    diff <(words "$work/cpu-model.txt") <(words "$work/vk-model.txt") || fail "Vulkan wrote other words than the processor"
 
     # A model host that ends on the card: the app's clean-up is the processor's, not the raw text.
     echo "== fallback to the processor"
