@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: dbbd5d9197e143dc032803a28356daa5747385dd -->
+<!-- translation-of: README.md blob: 3d529ef0fc1ae2bf44f8f25b7e7ea4ba607bc7fc -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -48,7 +48,7 @@
 
 对于一台笔记本上的个人用户，它同样免费：没有订阅，无需账户，没有跟踪。
 
-> **状态：稳定版，版本 1.1.0。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
+> **状态：稳定版，版本 1.1.1。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
 
 ---
 
