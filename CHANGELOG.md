@@ -5,6 +5,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 ## Unreleased
 
 ### Fixed
+- Speech from a quiet microphone is recognised. Recordings below a fixed level were taken for silence and gave no text. Sayglyph now compares the recording with its own background noise and raises quiet speech to a normal level; silence, steady noise and single clicks are still skipped.
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 - Linux: the app no longer aborts at start. The hidden recording indicator was told to let clicks through before its window existed. CI now starts the AppImage without network and keyring and checks that its window appears.
 - Linux: when no Secret Service is running, the message says so and names what to start, instead of "No default store has been set". Home shows why history, dictionary and snippets are unavailable for as long as they are.

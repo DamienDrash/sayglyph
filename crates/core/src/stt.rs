@@ -256,11 +256,20 @@ impl Transcriber {
     ) -> Result<Transcript> {
         // Under 0.3 s or without any speech energy there is nothing to
         // recognise; Whisper would only hallucinate.
-        if samples.len() < crate::audio::TARGET_RATE as usize * 3 / 10
-            || crate::audio::speech_ratio(samples) < 0.02
-        {
+        if samples.len() < crate::audio::TARGET_RATE as usize * 3 / 10 {
             return Ok(Transcript::default());
         }
+        // A quiet microphone: raised to a normal level, because the voice
+        // activity detection would miss it too.
+        let raised: Vec<f32>;
+        let samples = if crate::audio::speech_ratio(samples) >= 0.02 {
+            samples
+        } else if let Some(gain) = crate::audio::quiet_speech_gain(samples) {
+            raised = samples.iter().map(|s| s * gain).collect();
+            &raised
+        } else {
+            return Ok(Transcript::default());
+        };
         match &self.backend {
             Backend::Whisper { ctx, vad_model } => {
                 self.whisper(ctx, vad_model.as_deref(), samples, opts, partial)
