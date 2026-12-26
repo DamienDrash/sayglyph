@@ -1,6 +1,7 @@
 //! `sayglyph`: command line of Sayglyph, local dictation for macOS, Windows and Linux.
 
 mod mcp;
+mod serve;
 
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -93,6 +94,16 @@ enum Cmd {
     Reset {
         #[arg(long)]
         yes: bool,
+    },
+    /// Experimental: transcribe for other programs on this computer
+    /// (OpenAI format, 127.0.0.1 only, with a key).
+    Serve {
+        /// Port on 127.0.0.1; 0 takes a free one.
+        #[arg(long, default_value_t = serve::DEFAULT_PORT)]
+        port: u16,
+        /// Clean up every transcript like a dictation.
+        #[arg(long)]
+        cleanup: bool,
     },
     /// Run the MCP server on stdio for an AI assistant.
     Mcp {
@@ -327,6 +338,13 @@ fn main() -> Result<()> {
             }
         }
         Cmd::Listen => listen(json_out),
+        Cmd::Serve { port, cleanup } => {
+            let eff = usable_effective()?;
+            if !Policy::load()?.local_server_allowed() {
+                bail!("your organisation does not allow the local server (AllowLocalServer)");
+            }
+            serve::run(port, cleanup, eff.settings, json_out)
+        }
         Cmd::History { cmd } => history(
             cmd.unwrap_or(HistoryCmd::List {
                 limit: 20,

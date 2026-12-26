@@ -1295,8 +1295,20 @@ pub fn transcribe_file_with(
     let t = Transcriber::load_configured(&settings.speech_model, &settings.language, |m| {
         policy.model_allowed(m.id)
     })?;
+    recognise(&t, &samples, settings, cleanup, dictionary, snippets)
+}
+
+/// Recognises and, if wanted, cleans `samples` with a loaded model.
+fn recognise(
+    t: &Transcriber,
+    samples: &[f32],
+    settings: &Settings,
+    cleanup: bool,
+    dictionary: &[crate::store::DictionaryEntry],
+    snippets: &[crate::store::SnippetEntry],
+) -> Result<(String, String, Option<String>)> {
     let transcript = t.transcribe(
-        &samples,
+        samples,
         &stt::Options {
             language: (settings.language != "auto").then(|| settings.language.clone()),
             vocabulary: pipeline::vocabulary(dictionary),
@@ -1326,6 +1338,62 @@ pub fn transcribe_file_with(
         &mut |m| llm.complete(&provider, m, 4096),
     );
     Ok((out.text, transcript.text, transcript.language))
+}
+
+/// Transcribes audio that another program sends (`sayglyph serve`): the
+/// speech model is loaded with the first request and kept.
+pub struct FileTranscriber {
+    settings: Settings,
+    loaded: Option<Transcriber>,
+}
+
+impl FileTranscriber {
+    pub fn new(settings: Settings) -> Self {
+        Self {
+            settings,
+            loaded: None,
+        }
+    }
+
+    /// `audio` is the content of a file of the format `ext`. It is written
+    /// to a folder only the user can read, for the converter, and deleted
+    /// before the recognition starts. `language` replaces the setting.
+    pub fn transcribe(
+        &mut self,
+        audio: &[u8],
+        ext: &str,
+        language: Option<&str>,
+        cleanup: bool,
+        dictionary: &[crate::store::DictionaryEntry],
+        snippets: &[crate::store::SnippetEntry],
+    ) -> Result<(String, String, Option<String>)> {
+        let mut settings = self.settings.clone();
+        if let Some(l) = language {
+            settings.language = l.into();
+        }
+        let samples = {
+            let dir = TempDir::new()?;
+            let file = dir.0.join(format!("upload.{ext}"));
+            std::fs::write(&file, audio)?;
+            let wav = to_wav(&file)?;
+            crate::audio::read_wav(&wav.0)?
+        };
+        let policy = crate::policy::Policy::load()?;
+        let allowed = |m: &crate::models::ModelInfo| policy.model_allowed(m.id);
+        let plan = crate::speech::plan(
+            &settings.speech_model,
+            &settings.language,
+            crate::models::installed,
+            allowed,
+        )?;
+        let t = match self.loaded.take() {
+            Some(t) if t.serves(&settings.speech_model, &plan) => t,
+            // The old model is freed before the new one is loaded.
+            _ => Transcriber::load_configured(&settings.speech_model, &settings.language, allowed)?,
+        };
+        let t = self.loaded.insert(t);
+        recognise(t, &samples, &settings, cleanup, dictionary, snippets)
+    }
 }
 
 /// A WAV file path, converting with `afconvert` when needed. The second
@@ -1370,7 +1438,15 @@ impl TempDir {
         let mut rnd = [0u8; 8];
         getrandom::fill(&mut rnd).map_err(|e| anyhow!("random: {e}"))?;
         let p = std::env::temp_dir().join(format!("sayglyph-{}", hex::encode(rnd)));
-        std::fs::create_dir(&p)?;
+        // Audio passes through here: nobody else may read it.
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut dir = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            dir.mode(0o700);
+        }
+        dir.create(&p)?;
         Ok(Self(p))
     }
 }
@@ -1378,5 +1454,22 @@ impl TempDir {
 impl Drop for TempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn temporary_audio_is_private_and_deleted() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = TempDir::new().unwrap();
+        let path = dir.0.clone();
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        std::fs::write(path.join("a.wav"), b"x").unwrap();
+        drop(dir);
+        assert!(!path.exists());
     }
 }

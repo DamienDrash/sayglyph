@@ -33,6 +33,7 @@ Adding is not breaking: a new command, flag, MCP tool, optional argument, result
 - **The database schema itself**: tables and columns are private. The promise is that Sayglyph upgrades it, not that other programs can read it.
 - **Variables for tests and development**: `SAYGLYPH_POLICY_FILE` (debug builds only), `SAYGLYPH_TEST_AUDIO` and `SAYGLYPH_LLM_BIN` (debug builds and builds with the `test-hooks` feature only; release builds ignore them), `SAYGLYPH_E2E_*`. `SAYGLYPH_KEYS` (Linux key listener) works in every build but may change.
 - **The model verification cache** (`model-verification.json`): internal; deleting it only makes the next load hash the models again.
+- **The local server** (`sayglyph serve`, [LOCAL-SERVER.md](LOCAL-SERVER.md)): experimental, including its flags.
 - Anything marked experimental or alpha in its documentation.
 
 ## Upgrades and going back

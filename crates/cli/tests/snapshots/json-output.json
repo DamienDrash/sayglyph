@@ -77,6 +77,7 @@
   ],
   "policy": {
     "AllowLocalEndpoint": "null",
+    "AllowLocalServer": "null",
     "AllowModelDownload": "null",
     "AllowedModels": "null",
     "AuditLog": "null",

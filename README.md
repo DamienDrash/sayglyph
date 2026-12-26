@@ -227,6 +227,8 @@ sayglyph stats                                   # words, wpm, streaks, top apps
 sayglyph policy                                  # what your organisation fixes
 ```
 
+`sayglyph serve` (experimental) transcribes for other programs on the same computer in the format of OpenAI's API: [docs/LOCAL-SERVER.md](docs/LOCAL-SERVER.md).
+
 Every command takes `--json`. Step by step: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 
 ## With your AI assistant (MCP)

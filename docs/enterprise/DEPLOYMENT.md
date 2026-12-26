@@ -89,6 +89,7 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `ModelSource` | string | where models are downloaded from: `huggingface`, `modelscope` or `custom` (the mirror in `ModelMirrorUrl`); users cannot choose another source ([details](#download-source-and-model-mirror)) | no model downloads from any source |
 | `ModelMirrorUrl` | string | the `https://` address of your model mirror, laid out like Hugging Face; without `ModelSource` it also makes the mirror the source | no model downloads from any source |
 | `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used | `false` |
+| `AllowLocalServer` | bool | `false`: `sayglyph serve` (transcription for other programs on the same computer) refuses to start | `false` |
 | `CleanupLevel` | string | `none`, `light` or `full` | ignored (the user's level stays) |
 | `Language` | string | `auto` or a language code such as `de`, `en` | ignored (the user's language stays) |
 | `CommandModeEnabled` | bool | `false`: no rewriting of selected text | `false` |
@@ -116,6 +117,7 @@ Check what is in effect on a Mac with `sayglyph policy` and `sayglyph doctor`. F
 | `app_started` | version, whether a policy is active |
 | `policy_invalid` | source (file or registry key), kind (`unreadable`, `untrusted`, `malformed`) – never the policy's contents; Sayglyph refuses dictation until it is fixed |
 | `policy_value_invalid` | key, source, reason (the type or rule that failed) – never the value; the key's fallback applies, the rest of the policy is in force |
+| `local_server_started` | port – someone started `sayglyph serve` |
 | `dictation` | mode, app category, words, audio/recognition/clean-up/total milliseconds, inserted, stored in history, fallback used |
 | `dictation_failed` | mode |
 | `dictation_blocked` | app id, stage (`start`, `insert`, `paste_last`, `insert_raw`) – a `BlockedApps` entry refused it |

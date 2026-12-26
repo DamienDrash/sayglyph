@@ -19,6 +19,8 @@
       <string id="AllowedModels_Help">Only these model ids may be used and downloaded, for example whisper-large-v3-turbo-q5 (see sayglyph models list --json). One id per line.</string>
       <string id="AllowLocalEndpoint">Allow a local model server</string>
       <string id="AllowLocalEndpoint_Help">Disabled: the OpenAI-compatible endpoint on this computer (localhost only) cannot be used for clean-up.</string>
+      <string id="AllowLocalServer">Allow transcription for other local programs</string>
+      <string id="AllowLocalServer_Help">Disabled: the command "sayglyph serve" refuses to start. It transcribes audio for other programs on this computer (127.0.0.1 only, with a key) and runs only while someone has started it.</string>
       <string id="CleanupLevel">Clean-up level</string>
       <string id="CleanupLevel_Help">Forces the clean-up level of dictated text.</string>
       <string id="CleanupLevel_None">None (verbatim)</string>
