@@ -214,6 +214,8 @@ fn create_overlay(app: &AppHandle) -> tauri::Result<()> {
         .focusable(false)
         .visible(false)
         .build()?;
+    #[cfg(target_os = "linux")]
+    overlay_window::realize(&w)?;
     w.set_ignore_cursor_events(true)?;
     #[cfg(target_os = "macos")]
     notch::configure(&w);
@@ -361,8 +363,22 @@ mod overlay_window {
 mod overlay_window {
     use tauri::WebviewWindow;
 
+    /// Gives the hidden window its GDK window. tao 0.38 unwraps that one when
+    /// it makes a window ignore the pointer, and GTK creates it only on the
+    /// first show: without this the app aborts at start
+    /// (scripts/linux-start-check.sh).
+    #[cfg(target_os = "linux")]
+    pub fn realize(w: &WebviewWindow) -> tauri::Result<()> {
+        use gtk::prelude::WidgetExt;
+        w.gtk_window()?.realize();
+        Ok(())
+    }
+
+    /// Clicks go through the indicator: said again on every show, in case
+    /// the display server forgot it while the window was hidden.
     pub fn show(w: &WebviewWindow) {
         let _ = w.show();
+        let _ = w.set_ignore_cursor_events(true);
     }
 
     pub fn hide(w: &WebviewWindow) {

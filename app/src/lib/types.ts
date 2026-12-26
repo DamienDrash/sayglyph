@@ -158,6 +158,9 @@ export interface AppInfo {
   /** Policy values that cannot be used; each got a fallback (the most
    * restrictive setting, or the user's own for cosmetic keys). */
   policy_invalid_values?: PolicyInvalidValue[];
+  /** Why history, dictionary and snippets are off (no keyring for the
+   * database key, for example), in English; null when they work. */
+  store_error?: string | null;
   data_folder: string;
   /** Only what this platform asks for: all three on macOS, the microphone
    * on Windows, the portal consents on Wayland, none on X11. */

@@ -77,6 +77,11 @@
     <p><strong>{t("home.unavailable")}</strong> {app.phase.message}</p>
   </div>
 {/if}
+{#if app.info?.store_error}
+  <div class="notice warn" role="alert">
+    <p>{t("notice.store_unavailable", { detail: app.info.store_error })}</p>
+  </div>
+{/if}
 
 {#if app.needs.length}
   <section class="notice attention needs" aria-labelledby="home-needs">
