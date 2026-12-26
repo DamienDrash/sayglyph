@@ -314,7 +314,7 @@ impl Server {
     /// Reads one request; the body only after the head was accepted.
     fn receive(&self, stream: &mut TcpStream) -> Result<(Head, Vec<u8>), Response> {
         let deadline = Instant::now() + REQUEST_TIME;
-        let mut read = |stream: &mut TcpStream, buf: &mut Vec<u8>| -> Result<(), Response> {
+        let read = |stream: &mut TcpStream, buf: &mut Vec<u8>| -> Result<(), Response> {
             let late = || Response::error(408, "the request took too long");
             let left = deadline
                 .checked_duration_since(Instant::now())
