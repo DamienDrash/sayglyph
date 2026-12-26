@@ -2,7 +2,9 @@
 
 All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org).
 
-## Unreleased
+## Sayglyph v1.1.1 — 2026-12-27
+
+Stage: stable on macOS, Windows and Linux.
 
 ### Fixed
 - Speech from a quiet microphone is recognised. Recordings below a fixed level were taken for silence and gave no text. Sayglyph now compares the recording with its own background noise and raises quiet speech to a normal level; silence, steady noise and single clicks are still skipped.
