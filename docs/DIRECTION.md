@@ -2,27 +2,17 @@
 
 What Sayglyph intends to do over the next twelve months (December 2026 to December 2027), and what it will not do. The maintainer's working task list, in German and with evidence per item, is [ROADMAP.md](../ROADMAP.md); this page is the public summary. Plans can change; the [changelog](../CHANGELOG.md) records what actually shipped.
 
-## Next: stable 1.0
+## Done: stable 1.0
 
-1.0 is the first release with the [stability promise](STABILITY.md). It ships when all of these are done and a full round of automated end-to-end tests passes on the release candidate:
+1.0 shipped on 3 December 2026, the first release with the [stability promise](STABILITY.md): signed automatic updates, frozen interfaces with contract tests, accessibility, a threat model for all three systems, fuzz tests, OpenSSF Best Practices up to silver, reproducible builds of the command line and the model host, the learning dictionary, live text in the recording indicator, and Parakeet as a second speech engine. 1.1 (7 December 2026) added a choice of model download source. Details: [changelog](../CHANGELOG.md).
 
-- **Signed automatic updates** for the macOS app, the Windows installer and the Linux AppImage, switchable off by policy.
-- **Frozen interfaces**: command line, `--json` output, MCP tools, policy keys and the settings file, with contract tests, and tested upgrades from 0.2 (settings and encrypted database).
-- **Accessibility**: usable with VoiceOver, NVDA and Orca and entirely by keyboard.
-- **Threat model** covering Windows and Linux; **fuzz tests** for the policy parsers and the model-host protocol.
-- **OpenSSF Best Practices** badge up to silver.
-- **Troubleshooting and FAQ** for every system.
-- **Long-running test** (hours, sleep, monitor, microphone and keyboard-layout changes) without memory growth.
-- **Learning dictionary** from your corrections and **names from the focused field** as spelling hints (already on `main`, see the changelog).
-- **Speed on Windows and Linux**: GPU (Vulkan) builds or a smaller default model, aiming for at most 2 seconds from releasing the key to text.
+## Next (within the year)
 
-## After 1.0 (within the year)
-
-- **Text while you speak** (streaming recognition), with a faster recognition model such as Parakeet.
+- **Speed on Windows and Linux**: packages that use the graphics card, aiming for at most 2 seconds from releasing the key to text. Until then the released packages use the processor and clean up by rules; a [GPU build](PLATFORMS.md#gpu-builds) is do-it-yourself.
 - **Windows and Linux as well tried as macOS**: hand-tested on real desktops (X11, Wayland on GNOME and KDE) as users report back; Authenticode signing for Windows once it is funded.
 - **More interface languages** beyond the current twelve.
-- **More package managers and listings** (Homebrew, Scoop, winget, MCP registries are in place; others as they come).
-- **Supply chain**: reproducible builds and signed tags.
+- **More package managers and listings** (Homebrew, Scoop and MCP registries are in place, winget is in review; others as they come).
+- **Supply chain**: signed tags.
 
 ## Not planned
 

@@ -22,7 +22,7 @@ In an encrypted database (SQLCipher) on your computer, with a random key in the 
 ## Using it offline
 
 **Does Sayglyph work without internet?**
-Yes, once the models are downloaded (about 3.1 GB for the default set). Organisations can distribute the model files themselves and turn downloads off: [providing models without internet access](enterprise/DEPLOYMENT.md#providing-models-without-internet-access).
+Yes, once the models are downloaded (about 3.1 GB for the default set on macOS, about 190 MB on Windows and Linux). Organisations can distribute the model files themselves and turn downloads off: [providing models without internet access](enterprise/DEPLOYMENT.md#providing-models-without-internet-access).
 
 ## Cost
 
@@ -38,11 +38,14 @@ Sponsoring unlocks nothing in the app: no paid features, no early builds. It pay
 
 | Model | Use | Size | |
 |---|---|---|---|
-| Whisper large-v3-turbo (Q5) | speech recognition | 574 MB | default; 99 languages |
+| Whisper large-v3-turbo (Q5) | speech recognition | 574 MB | default on macOS; 99 languages |
 | Whisper large-v3-turbo | speech recognition | 1.6 GB | full precision |
-| Whisper Small / Base | speech recognition | 488 / 148 MB | faster, less accurate with names and accents |
+| Whisper Small (Q5) | speech recognition | 190 MB | default on Windows and Linux; 99 languages |
+| Whisper Base (Q5) | speech recognition | 60 MB | fastest Whisper, more mistakes |
+| Whisper Small / Base | speech recognition | 488 / 148 MB | full precision |
+| Parakeet TDT 0.6B v3 | speech recognition | 671 MB | faster on the processor; 25 European languages |
 | Silero VAD v5 | voice activity detection | 0.9 MB | skips silence |
-| Qwen3 4B (Q4_K_M) | clean-up and command mode | 2.5 GB | default |
+| Qwen3 4B (Q4_K_M) | clean-up and command mode | 2.5 GB | default on macOS; optional on Windows and Linux |
 | Qwen2.5 1.5B (Q4_K_M) | clean-up and command mode | 1.1 GB | faster, weaker with self-corrections |
 
 Every download is pinned to a fixed revision and checked against a SHA-256 hash.
@@ -77,7 +80,13 @@ The 99 languages Whisper recognises. The language is detected per dictation by d
 macOS 13 or later on Apple silicon, Windows 10 and 11 on x64, and Linux with X11 or Wayland, all stable since 1.0 (Windows and Linux are newer and have seen less use on real desktops). What differs between them: [PLATFORMS.md](PLATFORMS.md).
 
 **Is there a mobile app?**
-No. Sayglyph also has no text that streams while you speak, no meeting notes and no screen context.
+No. Sayglyph also has no meeting notes and no screen context.
+
+**Does the text appear while I speak?**
+As a preview: the recording indicator shows the last words recognised so far, where the computer is fast enough (Settings → Dictation → *Live text*). The text is inserted into your app after you let go, from the full recognition.
+
+**Is the clean-up the same on Windows and Linux?**
+Not from the start. The released builds there run on the processor, where the language model takes several seconds per dictation, so clean-up starts with rules (level *Light*): fillers, punctuation, dictionary, snippets and spoken commands. Self-corrections, tone and command mode need the language model; download it under Models and set the clean-up level to *Full*. Details: [speed on the processor](PLATFORMS.md#speed-on-the-processor).
 
 ## For organisations
 

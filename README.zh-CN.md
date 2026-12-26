@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: fafc79e57df106ee6a3e9248bb218c129c835571 -->
+<!-- translation-of: README.md blob: dbbd5d9197e143dc032803a28356daa5747385dd -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -8,46 +8,23 @@
 
 <p align="center">
   <b>免费、开源的语音听写，声音永远不会离开你的电脑。</b><br>
-  按住 <kbd>fn</kbd>（Windows 和 Linux 上为右 <kbd>Ctrl</kbd>）、说话、松开：你说的话会被转写，按你当前所在 App 的语气润色，<br>
-  然后输入到光标所在的位置。Whisper 和本地语言模型在你的设备上完成这一切。没有云端，无需账户。
+  按住 <kbd>fn</kbd>（Windows 和 Linux 上为右 <kbd>Ctrl</kbd>）、说话、松开：你说的话会被转写、润色，<br>
+  然后输入到光标所在的位置。一切都在你的设备上运行。没有云端，无需账户，没有遥测。
 </p>
 
 <p align="center">
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/v/release/DamienDrash/sayglyph?label=release&color=ee7f2d" alt="最新版本"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/downloads/DamienDrash/sayglyph/total?label=downloads&color=ee7f2d" alt="下载量"></a>
-  <img src="https://img.shields.io/badge/status-stable%201.0-ee7f2d" alt="状态：稳定版 1.0">
+  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-0b1020" alt="macOS、Windows、Linux"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="许可证：MIT 或 Apache-2.0"></a>
-  <a href="https://github.com/sponsors/DamienDrash"><img src="https://img.shields.io/github/sponsors/DamienDrash?label=Sponsor&logo=GitHub" alt="赞助"></a>
-  <br>
-  <a href="#installation"><img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Apple%20silicon-0b1020?logo=apple" alt="macOS 13 及以上，Apple 芯片"></a>
-  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-x64-0b1020" alt="Windows 和 Linux，x64"></a>
-  <a href="#package-managers"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
-  <a href="#package-managers"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
-  <br>
-  <img src="https://img.shields.io/badge/runs-100%25%20local-ee7f2d" alt="100% 在本机运行">
-  <img src="https://img.shields.io/badge/telemetry-none-ee7f2d" alt="遥测：无">
-  <img src="https://img.shields.io/badge/account-none-ee7f2d" alt="账户：无">
-  <img src="https://img.shields.io/badge/dictation-99%20languages-ee7f2d" alt="听写支持 99 种语言">
-  <img src="https://img.shields.io/badge/app-12%20languages-ee7f2d" alt="App 界面支持 12 种语言">
-  <img src="https://img.shields.io/badge/Rust-1.94%2B-b7410e?logo=rust" alt="Rust 1.94+">
-  <img src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri" alt="Tauri 2">
-  <a href="docs/MCP.md"><img src="https://img.shields.io/badge/MCP-server-7c5cff" alt="MCP 服务器"></a>
-  <br>
   <a href="https://www.bestpractices.dev/projects/17437"><img src="https://www.bestpractices.dev/projects/17437/badge" alt="OpenSSF 最佳实践：银级"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/DamienDrash/sayglyph"><img src="https://api.scorecard.dev/projects/github.com/DamienDrash/sayglyph/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml/badge.svg" alt="符合 REUSE 规范"></a>
-  <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
-  <a href="docs/enterprise/DEPLOYMENT.md"><img src="https://img.shields.io/badge/MDM-managed%20preferences-0b1020" alt="MDM：托管偏好设置"></a>
-  <a href="https://github.com/jaywcjlove/awesome-mac#voice-to-text"><img src="https://awesome.re/mentioned-badge.svg" alt="已收录于 Awesome Mac"></a>
-  <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph"><img src="https://img.shields.io/badge/MCP%20Registry-io.github.DamienDrash%2Fsayglyph-7c5cff" alt="官方 MCP Registry"></a>
-  <a href="https://glama.ai/mcp/servers/DamienDrash/sayglyph"><img src="https://glama.ai/mcp/servers/DamienDrash/sayglyph/badges/score.svg" alt="Glama 上的 Sayglyph MCP 服务器" height="20"></a>
 </p>
 
 <p align="center">
+  <a href="#installation"><b>安装</b></a> ·
   <a href="#how-it-works">工作原理</a> ·
   <a href="#why-sayglyph">为什么选 Sayglyph</a> ·
-  <a href="#installation">安装</a> ·
   <a href="#command-line">命令行</a> ·
   <a href="#with-your-ai-assistant-mcp">AI 助手</a> ·
   <a href="#for-organisations">组织</a> ·
@@ -58,10 +35,20 @@
   <a href="#support-sayglyph"><b>赞助</b></a>
 </p>
 
-> [!TIP]
-> **Sayglyph 免费，并将一直免费：没有订阅，无需账户，没有跟踪。** 主流云端听写 App 每年收费 120–144 美元（[对比](docs/COMPARISON.md)，英文），并把你的声音发送到它们的服务器。如果 Sayglyph 替代了其中一款，请考虑[赞助这个项目](https://github.com/sponsors/DamienDrash)。
+<a id="dictation-for-places-where-voice-must-not-leave-the-device"></a>
+## 适合声音不能离开设备的场合
 
-> 状态：**稳定版** · 版本 1.1.0。下面介绍的一切在 macOS 上都已端到端可用，经过真实麦克风的手动测试，也经过按手动测试步骤驱动打包后 App 的自动化测试；下载文件已签名并经过公证，更新也经过签名。Windows 和 Linux 运行的是同一个 App，它的测试在 CI 中也在这两个系统上运行，但它在真实 Windows 和 Linux 桌面上的使用比在 macOS 上少，欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题（[平台说明](docs/PLATFORMS.md)，英文）。从 1.0 起适用[稳定性承诺](docs/STABILITY.md)（英文）。
+法律、医疗、公共部门、金融、受保密协议约束的工程工作：Sayglyph 为使用者提供按住说话的听写，也让 IT 能够集中管理。
+
+- **不向任何地方发送数据。** 识别和润色都在电脑上运行，因此没有需要评估的处理者或子处理者。
+- **规则由 IT 决定。** macOS 上的 MDM 描述文件，Windows 上的组策略，Linux 上由 root 拥有的文件：历史记录和保留期限、允许的模型、下载、更新，以及[禁止听写的 App](#for-organisations)。
+- **有证据，但不含内容。** 审计日志只记录发生过听写，绝不记录说了什么。历史记录经过加密，也可以关闭。
+
+[面向组织](#for-organisations) · [部署指南](docs/enterprise/DEPLOYMENT.md)（英文） · [威胁模型](docs/THREAT-MODEL.md)（英文）
+
+对于一台笔记本上的个人用户，它同样免费：没有订阅，无需账户，没有跟踪。
+
+> **状态：稳定版，版本 1.1.0。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
 
 ---
 
@@ -72,8 +59,8 @@
 <a id="how-it-works"></a>
 ## 工作原理
 
-1. **按住按键并说话。** 在任意 App 中按住 <kbd>fn</kbd>。一个小胶囊从刘海中伸出，显示你的音量；它绝不会抢走你所在 App 的焦点。
-2. **松开。** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 在你的设备上转写，然后由本地语言模型（[llama.cpp](https://github.com/ggml-org/llama.cpp) 加 Qwen3 4B）润色文字。
+1. **按住按键并说话。** 在任意 App 中按住 <kbd>fn</kbd>。一个小胶囊从刘海中伸出，显示你的音量；它绝不会抢走你所在 App 的焦点。在速度足够快的电脑上，胶囊会在你说话时预览最近的几个词。
+2. **松开。** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 在你的设备上转写，然后由本地语言模型（[llama.cpp](https://github.com/ggml-org/llama.cpp) 加 Qwen3 4B）润色文字。在 Windows 和 Linux 上，在你开启模型之前由规则完成润色。
 3. **文字出现在光标处**，在 M 系列 Mac 上通常是松开后两到三秒。剪贴板随后会被恢复。
 
 连按两下 <kbd>fn</kbd>（或在按住时按 <kbd>space</kbd>）进入免按住模式，按 <kbd>esc</kbd> 取消。想用别的键？可以选择右侧的 <kbd>⌥</kbd>、<kbd>⌘</kbd> 或 <kbd>⌃</kbd>，或者录制你自己的快捷键。
@@ -86,6 +73,8 @@
 </p>
 
 语气词（"um"、"uh"、"äh"）被去掉，标点被补上；你在句中改口时，只保留更正后的内容。你的词典会修正 Whisper 识别错的名字和术语。防止改写原意、擅自翻译和提示注入的保护机制会在触发时退回到基于规则的润色，因此模型只编辑你的话，绝不回答你的话。
+
+处理口头更正和改变语气需要语言模型：在 macOS 上一开始就启用，在 Windows 和 Linux 上则是“设置”中的一个开关；在那里它在处理器上运行，每次听写会多花几秒钟。
 
 <a id="in-the-tone-of-the-app-you-are-in"></a>
 ### 按你所在 App 的语气
@@ -103,7 +92,7 @@
   <img src="assets/readme/demo-command.svg" width="100%" alt="动画：文档中选中了一行 'the numbers look fine i guess, just send them whenever'。按住 fn 和 control，胶囊变成淡紫色并显示 'Command mode · say what to change'，说话人说 'make this more formal'。松开后，所选内容被替换为 'The figures look correct. Please send them at your convenience.'">
 </p>
 
-选中文本，按住 <kbd>fn</kbd>+<kbd>⌃</kbd>，然后说 "make this more formal"（改得更正式）、"translate into English"（翻译成英文）或 "turn this into bullet points"（改成要点列表）。本地模型会就地改写所选内容。
+选中文本，按住 <kbd>fn</kbd>+<kbd>⌃</kbd>，然后说 "make this more formal"（改得更正式）、"translate into English"（翻译成英文）或 "turn this into bullet points"（改成要点列表）。本地模型会就地改写所选内容。（在 Windows 和 Linux 上：右 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>，并需先下载语言模型。）
 
 <a id="why-sayglyph"></a>
 ## 为什么选 Sayglyph
@@ -118,24 +107,24 @@
 | 音频去向 | **你的设备** | 云端 | 设备或云端 | 云端 | 设备或云端 | 设备或 Apple，取决于语言和 Mac |
 | 开源 | **MIT 或 Apache-2.0** | 否 | 否 | 否 | GPL-3.0 | 否 |
 | 账户 | **无** | 需要 | 许可证密钥 | 需要 | 许可证密钥 | 不需要 |
-| AI 润色 | 本地模型 | 云端 | 本地（英文）或云端 | 云端 | 本地或云端 | 拼写和标点（英文，M3 或更新） |
+| AI 润色 | 本地模型（在 Windows 和 Linux 上默认关闭） | 云端 | 本地（英文）或云端 | 云端 | 本地或云端 | 拼写和标点（英文，M3 或更新） |
 | 改写所选文本 | 支持 | 支持 | 未见说明 | 支持 | 支持 | 在“语音控制”中 |
 | 面向 IT 的集中策略 | MDM、审计日志 | MDM、SSO、SOC 2 | MDM、SSO、SOC 2 | SSO、SOC 2 | 未找到 | 一个限制键 |
 | 平台 | macOS、Windows、Linux | macOS、Windows、iOS、Android | macOS、Windows、Linux、iOS、Android | macOS、Windows、iOS、Android | macOS（+ iOS） | Apple 设备 |
 
-付费档位、价格和功能以各厂商在 2026 年 12 月 2 日公布的为准。Sayglyph 没有移动 App，没有边说边流式出现的文字，没有会议记录，也不读取屏幕上下文。包含 Willow、MacWhisper、Windows 语音输入、Dragon、Talon、Handy、OpenWhispr 和 nerd-dictation 的完整表格，以及每一项说法的来源：**[docs/COMPARISON.md](docs/COMPARISON.md)**（英文）。
+付费档位、价格和功能以各厂商在 2026 年 12 月 2 日公布的为准。Sayglyph 没有移动 App，没有会议记录，也不读取屏幕上下文；文字在你松开按键后才插入，而不是在你说话时插入（胶囊只显示预览）。包含 Willow、MacWhisper、Windows 语音输入、Dragon、Talon、Handy、OpenWhispr 和 nerd-dictation 的完整表格，以及每一项说法的来源：**[docs/COMPARISON.md](docs/COMPARISON.md)**（英文）。
 
 <a id="what-sayglyph-does"></a>
 ## Sayglyph 能做什么
 
 - **在每个 App 中按住说话**，免按住模式，<kbd>esc</kbd> 取消，意外的短按会被忽略。也可以用你自己的快捷键；系统自身使用的快捷键会被拒绝。
-- **在设备上识别**：Whisper large-v3-turbo 在 GPU 上运行（macOS 上为 Metal），配合 Silero 人声检测，支持 99 种语言。
-- **在设备上润色**：去掉语气词、补标点、处理口头更正、执行口述命令（"new paragraph"，另起一段）。也可以指向你自己电脑上的 OpenAI 兼容服务器（Ollama、LM Studio、llama-server；仅限 loopback）。
-- **按 App 类别设置风格**，带“听成”更正的**词典**，以及能展开口述提示词（"my address"，我的地址）的**文本片段**。
+- **在设备上识别**：macOS 上为在 GPU 上运行的 Whisper large-v3-turbo，Windows 和 Linux 上为在处理器上运行的 Whisper Small，支持 99 种语言；也可以选用 NVIDIA Parakeet，一个更快的引擎，支持 25 种欧洲语言。
+- **在设备上润色**：按规则进行（语气词、标点、大小写，以及 "new paragraph"（另起一段）等口述命令），或使用本地语言模型，它还会处理口头更正并采用 App 的语气。也可以指向你自己电脑上的 OpenAI 兼容服务器（Ollama、LM Studio、llama-server；仅限 loopback）。
+- **按 App 类别设置风格**，带“听成”更正、并会在你改正某个词时建议新条目（macOS 和 Windows）的**词典**，以及能展开口述提示词（"my address"，我的地址）的**文本片段**。
 - 针对所选文本的**命令模式**。
 - **不经润色插入**：如果润色改动太多，托盘菜单或主页可以插入你实际说的话（只应用你的词典写法）；先选中润色后的文本，它就会被替换。
 - **加密的历史记录**（SQLCipher，密钥存放在系统钥匙串中），可搜索和重新插入，保留 1–3650 天或关闭。每分钟字词数、节省的时间、连续天数、热力图。
-- **默认安全**：不会输入到密码框或锁屏界面；剪贴板会被恢复，并会告知剪贴板管理器忽略临时条目。
+- **默认安全**：不会输入到密码框（Linux 不会报告密码框）或锁屏界面；剪贴板会被恢复，并会告知剪贴板管理器忽略临时条目。
 - 供脚本和 AI 助手使用的**命令行和 MCP 服务器**；也能转写音频文件。
 - **面向组织**：macOS 上的托管偏好设置，Windows 上的组策略，Linux 上由 root 拥有的策略文件；可指定禁止听写的 App；不含文本的审计日志；离线分发模型。
 - **App 界面支持 12 种语言**：English、中文、हिन्दी、Español、العربية（从右到左）、Français、বাংলা、Português、Русский、Bahasa Indonesia、Deutsch、Български。可完全用键盘操作，支持浅色和深色，遵循“减少动态效果”设置。
@@ -159,15 +148,15 @@
 <a id="installation"></a>
 ## 安装
 
-| 平台 | 状态 | 下载（随首个公开版本发布在 [Releases](https://github.com/DamienDrash/sayglyph/releases)） | 听写 | 命令模式 |
+| 平台 | 状态 | 从 [Releases](https://github.com/DamienDrash/sayglyph/releases/latest) 下载 | 听写 | 命令模式 |
 |---|---|---|---|---|
 | **macOS** 13 或更新，Apple 芯片 | 稳定 | `.dmg`，已签名并经过公证；或从源码构建（见下文） | 按住 <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
-| **Windows** 10 和 11，x64 | 稳定，新增 | NSIS 安装程序 `.exe`（按用户安装，无需管理员权限），或用于软件分发的 `.msi` | 按住右 <kbd>Ctrl</kbd> | 右 <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** X11 | 稳定，新增 | `.deb`、`.rpm` 或 `.AppImage` | 按住右 <kbd>Ctrl</kbd> | 右 <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** Wayland | 稳定，新增 | 同样的软件包 | 通过桌面的 GlobalShortcuts portal 使用 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>（桌面会询问一次；可在其键盘设置中更改） | 第二个 portal 快捷键 |
+| **Windows** 10 和 11，x64 | 稳定，目前使用较少 | NSIS 安装程序 `.exe`（按用户安装，无需管理员权限），或用于软件分发的 `.msi` | 按住右 <kbd>Ctrl</kbd> | 右 <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** X11 | 稳定，目前使用较少 | `.deb`、`.rpm` 或 `.AppImage` | 按住右 <kbd>Ctrl</kbd> | 右 <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** Wayland | 稳定，目前使用较少 | 同样的软件包 | 通过桌面的 GlobalShortcuts portal 使用 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>（桌面会询问一次；可在其键盘设置中更改） | 第二个 portal 快捷键 |
 
 > [!NOTE]
-> **Windows 版本没有代码签名。** 第一次运行安装程序时 SmartScreen 会发出警告：点击 **More info**（更多信息），核对文件名，然后点击 **Run anyway**（仍要运行）。请先用发布中的 `SHA256SUMS` 核对文件。在 Windows 和 Linux 上，语音识别和润色在处理器（CPU）上运行；如果有显卡，你可以自行[为 Vulkan 或 CUDA 构建 Sayglyph](docs/PLATFORMS.md#gpu-builds)（英文），速度会快好几倍。按 App 设置的风格和被禁止的 App 需要知道当前聚焦的 App，而 Wayland 不提供这一信息。各系统之间的所有差异（权限、托盘、文本插入、策略）见 **[docs/PLATFORMS.md](docs/PLATFORMS.md)**（英文）。
+> **Windows 版本没有代码签名。** 第一次运行安装程序时 SmartScreen 会发出警告：点击 **More info**（更多信息），核对文件名，然后点击 **Run anyway**（仍要运行）。请先用发布中的 `SHA256SUMS` 核对文件。在 Windows 和 Linux 上，语音识别和语言模型在处理器（CPU）上运行；如果有显卡，你可以自行[为 Vulkan 或 CUDA 构建 Sayglyph](docs/PLATFORMS.md#gpu-builds)（英文），速度会快好几倍。按 App 设置的风格和被禁止的 App 需要知道当前聚焦的 App，而 Wayland 不提供这一信息。各系统之间的所有差异（权限、托盘、文本插入、策略）见 **[docs/PLATFORMS.md](docs/PLATFORMS.md)**（英文）。
 
 <a id="package-managers"></a>
 ### 软件包管理器
@@ -258,13 +247,13 @@ claude mcp add sayglyph -- /Applications/Sayglyph.app/Contents/MacOS/sayglyph-cl
 | 在你没有按住按键时录音 | 只有在按住快捷键（或开启免按住）时麦克风才会打开 |
 | 存储音频 | 采样数据只在一次听写期间留在内存中，随后被丢弃 |
 | 记录你的按键 | 按键监听只关注你的快捷键、<kbd>esc</kbd> 和 <kbd>space</kbd>，并且什么都不保留 |
-| 输入到密码框 | 对安全文本框和锁屏界面拒绝插入；文字只会被拷贝 |
+| 输入到密码框 | 对系统报告为安全的文本框（macOS、Windows）和锁屏界面拒绝插入；文字只会被拷贝 |
 | 让 AI 助手偷听 | MCP 服务器没有麦克风或插入工具 |
 
 <a id="for-organisations"></a>
 ## 面向组织
 
-Sayglyph 适合声音不能离开设备的场合：法律、医疗、公共部门、金融、受保密协议约束的工程工作。由于除了设备本身之外没有任何地方处理数据，它不会增加 GDPR 意义上的处理者或子处理者。
+由于除了设备本身之外没有任何地方处理数据，Sayglyph 不会增加 GDPR 意义上的处理者或子处理者。
 
 - **集中策略**：macOS 上的托管偏好设置（`dev.sayglyph.app`，[示例描述文件](packaging/mdm/Sayglyph-policy.mobileconfig)），Windows 上的组策略（[ADMX 模板](packaging/windows/Sayglyph.admx)），Linux 上的 `/etc/sayglyph/policy.json`：历史记录的开关和保留期限、允许的模型、禁止下载、禁止本地端点、润色级别、语言、命令模式、审计日志、更新的开关。受管理的设置会在 App 中标出，并且无法在 App 中更改。
 - **禁止听写的 App**（`BlockedApps`）：列出禁止听写的 App。录音开始时检查一次，插入文字前再检查一次，因此不会有任何内容进入这些 App，即使通过剪贴板也不会。
@@ -288,6 +277,16 @@ docs/         user guide, FAQ, troubleshooting, enterprise deployment, MCP, comp
 packaging/    MDM sample profile, Group Policy template, Linux policy example
 scripts/      app build, notarization, live end-to-end tests
 ```
+
+<a id="checked-by-others-and-by-you"></a>
+## 由他人检查，也可由你检查
+
+- [OpenSSF 最佳实践](https://www.bestpractices.dev/projects/17437)（银级）和 [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/DamienDrash/sayglyph)；[CodeQL](https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml)、[模糊测试](https://github.com/DamienDrash/sayglyph/actions/workflows/fuzz.yml)和 [REUSE](https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml) 在 CI 中运行。
+- [验证下载文件](docs/VERIFYING.md)（英文）：签名、公证、构建来源、校验和，以及可复现构建的命令行程序和模型宿主程序。
+- 已收录于 [Awesome Mac](https://github.com/jaywcjlove/awesome-mac#voice-to-text)、官方 [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph)、[TensorBlock 的 MCP Index](https://tensorblock.co/mcp/servers/github-damiendrash-sayglyph-304dbde4) 和 [Glama](https://glama.ai/mcp/servers/DamienDrash/sayglyph)。
+
+<a id="contributing"></a>
+## 参与贡献
 
 欢迎贡献，包括翻译：[CONTRIBUTING.md](CONTRIBUTING.md)（英文）。项目如何运作：[GOVERNANCE.md](GOVERNANCE.md)；未来一年的方向：[docs/DIRECTION.md](docs/DIRECTION.md)（均为英文）。
 

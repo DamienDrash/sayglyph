@@ -2,7 +2,7 @@
 
 All facts about other products were read on **2 December 2026** from the sources linked below each table, mostly the vendors' own pricing pages, documentation, privacy policies and repositories. Prices are in US dollars as the pages showed them (MacWhisper only showed euros); regional prices, taxes and promotions differ. *unknown* means the sources did not say. Where sources disagree, both are given. If something here is out of date or wrong, please [open an issue](https://github.com/DamienDrash/sayglyph/issues) with a source.
 
-Sayglyph's own column describes version 1.0. It is stable on macOS, Windows and Linux; the Windows and Linux versions are new and have seen less use on real desktops than macOS. See [PLATFORMS.md](PLATFORMS.md).
+Sayglyph's own column describes version 1.1. It is stable on macOS, Windows and Linux; the Windows and Linux versions are new and have seen less use on real desktops than macOS. See [PLATFORMS.md](PLATFORMS.md).
 
 ## AI dictation apps
 
@@ -14,7 +14,7 @@ Sayglyph's own column describes version 1.0. It is stable on macOS, Windows and 
 | **Open source** | yes, MIT or Apache-2.0 | no | no | no | no | yes, GPL-3.0 | no |
 | **Account** | none | yes | unknown (licence key) | yes | yes | unknown (licence key) | unknown (licence key) |
 | **Works offline** | yes, after the model download | no | partly: local models yes, most AI formatting no | depends on platform and mode | disputed | yes | yes with local models |
-| **AI clean-up** | local model (Qwen3 4B) | cloud | local (S1-mini, English only) or cloud | cloud | cloud | local (Ollama, own) or cloud | local (Ollama, LM Studio) or cloud |
+| **AI clean-up** | local model (Qwen3 4B); off by default on Windows and Linux, where clean-up starts with rules | cloud | local (S1-mini, English only) or cloud | cloud | cloud | local (Ollama, own) or cloud | local (Ollama, LM Studio) or cloud |
 | **Rewrite selected text by voice** | yes | yes (plan-gated) | unknown | yes ("Edit Mode") | unknown | yes | unknown |
 | **Styles per app** | yes, 5 categories | yes | yes ("modes") | custom instructions | yes | yes ("Power Mode") | app-specific prompts |
 | **Central policy for IT** | managed preferences (MDM), audit log without text | MDM deployment, SSO, SCIM, admin portal, SOC 2, HIPAA BAA | MDM deployment, SSO, SCIM, SOC 2 | SSO, SCIM, SOC 2, HIPAA BAA; MDM unknown | SSO, SOC 2, HIPAA BAA; MDM not mentioned | none found | MDM mentioned in FAQ, details unknown |
@@ -56,15 +56,13 @@ Sayglyph's own column describes version 1.0. It is stable on macOS, Windows and 
 
 ## What others have and Sayglyph does not (yet)
 
-To be fair about the gaps, as of version 0.1:
+To be fair about the gaps, as of version 1.1:
 
 | Feature | Who has it |
 |---|---|
-| Windows and Linux apps | Wispr Flow (Windows), Superwhisper, Aqua Voice, Willow, Handy, OpenWhispr. Sayglyph's Windows and Linux versions are [new in 1.0](PLATFORMS.md) |
 | iOS and Android apps | Wispr Flow, Superwhisper, Aqua Voice, Willow; VoiceInk and OpenWhispr on iOS |
-| Text that appears while you are still speaking | Aqua Voice (Realtime), Superwhisper (Realtime), Talon |
-| Context from the screen or the focused field | Wispr Flow, Aqua Voice, Superwhisper, VoiceInk, Willow |
-| A dictionary that learns from your corrections | VoiceInk, Willow, OpenWhispr |
+| Text typed into the app while you are still speaking (Sayglyph only previews it in the recording indicator) | Aqua Voice (Realtime), Superwhisper (Realtime), Talon |
+| Context from the screen (Sayglyph can only take names from the text before the cursor as spelling hints, opt-in, macOS and Windows) | Wispr Flow, Aqua Voice, Superwhisper, VoiceInk, Willow |
 | Meeting recording and notes | Wispr Flow, Aqua Voice, Superwhisper, MacWhisper, OpenWhispr |
 | Full voice control of the computer | Apple Voice Control, Windows Voice access, Talon |
 | SSO, SCIM, team sharing, compliance attestations | Wispr Flow, Superwhisper, Aqua Voice, Willow, OpenWhispr. Sayglyph has no accounts and no server, so it has nothing to sign in to or to certify; policy comes through MDM instead |
