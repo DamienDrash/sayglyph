@@ -385,6 +385,14 @@ fn main() -> Result<()> {
             sc.check().map_err(|c| anyhow!("{sc}: {c}"))?;
             if !check {
                 let mut s = Settings::load().unwrap_or_default();
+                if let Some(l) = &s.second_language
+                    && l.trigger.overlaps(&sc)
+                {
+                    bail!(
+                        "{sc} overlaps with the shortcut of the second language ({})",
+                        l.trigger
+                    );
+                }
                 s.trigger = sc.clone();
                 s.save()?;
             }

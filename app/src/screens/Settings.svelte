@@ -33,27 +33,52 @@
 
   const sc = $derived(app.view?.shortcut);
   let presets = $state<ShortcutView[]>([]);
-  let recording = $state(false);
-  let shortcutError = $state("");
-  const presetValue = $derived(presets.find((p) => p.spec === sc?.spec)?.spec ?? "custom");
+  // Which of the two shortcuts is being recorded.
+  type Which = "first" | "second";
+  let recording = $state<Which | null>(null);
+  let shortcutError = $state<Record<Which, string>>({ first: "", second: "" });
+  const presetOf = (v: ShortcutView | null | undefined) => presets.find((p) => p.spec === v?.spec)?.spec ?? "custom";
+  const sc2 = $derived(app.view?.second_shortcut);
 
   function conflictText(c: Conflict): string {
     return t(`shortcut.conflict.${c.kind}`, "detail" in c ? { detail: c.detail } : {});
   }
 
-  function useShortcut(v: ShortcutView) {
-    shortcutError = "";
-    if (v.conflict) {
-      shortcutError = t("shortcut.notSaved", { keys: keysText(v.caps), reason: conflictText(v.conflict) });
-      return;
+  async function useShortcut(which: Which, v: ShortcutView) {
+    shortcutError[which] = "";
+    const refuse = (reason: string) => (shortcutError[which] = t("shortcut.notSaved", { keys: keysText(v.caps), reason }));
+    if (v.conflict) return refuse(conflictText(v.conflict));
+    const other = which === "first" ? s.second_language?.trigger : s.trigger;
+    try {
+      if (other && (await api.shortcutsOverlap(other, v.shortcut))) return refuse(t("shortcut.overlap"));
+    } catch (e) {
+      return app.error(e);
     }
-    app.patch({ trigger: v.shortcut });
+    if (which === "first") app.patch({ trigger: v.shortcut });
+    else if (s.second_language) app.patch({ second_language: { ...s.second_language, trigger: v.shortcut } });
     app.toast(t("shortcut.saved", { keys: keysText(v.caps) }));
   }
 
-  function pickPreset(spec: string) {
+  function pickPreset(which: Which, spec: string) {
     const p = presets.find((x) => x.spec === spec);
-    if (p) useShortcut(p);
+    if (p) useShortcut(which, p);
+  }
+
+  /** Switches the second language on (with the first free suggestion), over or off. */
+  async function pickSecondLanguage(language: string) {
+    shortcutError.second = "";
+    if (!language) return app.patch({ second_language: null });
+    if (s.second_language) return app.patch({ second_language: { ...s.second_language, language } });
+    try {
+      for (const p of presets) {
+        if (p.conflict || (await api.shortcutsOverlap(s.trigger, p.shortcut))) continue;
+        app.patch({ second_language: { trigger: p.shortcut, language } });
+        app.toast(t("shortcut.saved", { keys: keysText(p.caps) }));
+        return;
+      }
+    } catch (e) {
+      app.error(e);
+    }
   }
 
   // Recording: the next key combination pressed anywhere becomes the
@@ -61,23 +86,23 @@
   // button for pointer users; a key press on the button would be recorded.
   // The button keeps the focus and its state is announced.
   let recordNote = $state("");
-  async function recordShortcut() {
+  async function recordShortcut(which: Which) {
     if (recording) {
       await attempt(() => api.cancelRecordShortcut());
       return;
     }
-    recording = true;
-    shortcutError = "";
+    recording = which;
+    shortcutError[which] = "";
     recordNote = "";
     try {
       const v = await api.recordShortcut();
-      if (v) useShortcut(v);
+      if (v) await useShortcut(which, v);
       recordNote = v ? "" : t("shortcut.cancelled");
     } catch (e) {
       recordNote = "";
       app.error(e);
     } finally {
-      recording = false;
+      recording = null;
     }
   }
 
@@ -209,6 +234,18 @@
   {/each}
 </nav>
 
+{#snippet picker(which: Which, view: ShortcutView | null | undefined, locked: boolean, label: string)}
+  <select aria-labelledby={label} value={presetOf(view)} disabled={locked || recording !== null} onchange={(e) => pickPreset(which, (e.currentTarget as HTMLSelectElement).value)}>
+    <optgroup label={t("shortcut.suggestions")}>
+      {#each presets as p (p.spec)}<option value={p.spec}>{keysText(p.caps)}</option>{/each}
+    </optgroup>
+    {#if presetOf(view) === "custom" && view}<option value="custom">{t("shortcut.own")}: {keysText(view.caps)}</option>{/if}
+  </select>
+  <button type="button" disabled={locked || (recording !== null && recording !== which)} aria-describedby="rec-note" aria-pressed={recording === which} onclick={() => recordShortcut(which)}>
+    {#if recording === which}<span class="spin" aria-hidden="true"></span>{t("shortcut.cancelRecording")}{:else}<Keyboard size={16} aria-hidden="true" />{t("shortcut.record")}{/if}
+  </button>
+{/snippet}
+
 <!-- ------------------------------------------------------------ dictation -->
 <section class="card" id="set-dictation" aria-labelledby="h-dictation">
   <h2 id="h-dictation">{t("settings.dictation.title")}</h2>
@@ -220,22 +257,14 @@
       {#if sc?.uses_fn}<p class="rdesc hint">{t("shortcut.fnHint")}</p>{/if}
       {#if sc?.swallows_key && !sc.can_swallow}<p class="rdesc hint warn">{t("shortcut.swallowHint")}</p>{/if}
       {#if sc && !sc.space_hands_free}<p class="rdesc hint">{t("shortcut.noSpaceHint")}</p>{/if}
-      {#if shortcutError}<p class="rdesc err" role="alert">{shortcutError}</p>{/if}
-      <p class="rdesc rec-note" class:sr-only={!recording} id="rec-note" role="status">{recording ? t("shortcut.recording") : recordNote}</p>
+      {#if shortcutError.first}<p class="rdesc err" role="alert">{shortcutError.first}</p>{/if}
+      <p class="rdesc rec-note" class:sr-only={recording !== "first"} id="rec-note" role="status">{recording ? t("shortcut.recording") : recordNote}</p>
       <p class="rdesc small muted">{t("shortcut.rules")}</p>
     </div>
     <div class="rctl">
       {#if L("trigger")}<Locked />{/if}
       {#if sc}<Keys caps={sc.caps} />{/if}
-      <select aria-labelledby="l-trigger" value={presetValue} disabled={L("trigger") || recording} onchange={(e) => pickPreset((e.currentTarget as HTMLSelectElement).value)}>
-        <optgroup label={t("shortcut.suggestions")}>
-          {#each presets as p (p.spec)}<option value={p.spec}>{keysText(p.caps)}</option>{/each}
-        </optgroup>
-        {#if presetValue === "custom" && sc}<option value="custom">{t("shortcut.own")}: {keysText(sc.caps)}</option>{/if}
-      </select>
-      <button type="button" disabled={L("trigger")} aria-describedby="rec-note" aria-pressed={recording} onclick={recordShortcut}>
-        {#if recording}<span class="spin" aria-hidden="true"></span>{t("shortcut.cancelRecording")}{:else}<Keyboard size={16} aria-hidden="true" />{t("shortcut.record")}{/if}
-      </button>
+      {@render picker("first", sc, L("trigger"), "l-trigger")}
     </div>
   </div>
 
@@ -357,6 +386,30 @@
       </select>
     </div>
   </div>
+  <div class="row">
+    <div class="rtext"><p class="rtitle" id="l-second">{t("settings.language.second")}</p><p class="rdesc">{t("settings.language.secondText")}</p></div>
+    <div class="rctl">
+      {#if L("second_language")}<Locked />{/if}
+      <select aria-labelledby="l-second" value={s.second_language?.language ?? ""} disabled={L("second_language")} onchange={(e) => pickSecondLanguage((e.currentTarget as HTMLSelectElement).value)}>
+        <option value="">{t("settings.language.secondOff")}</option>
+        <option value="auto">{t("settings.language.auto")}</option>
+        {#each languages as l (l.code)}<option value={l.code}>{l.name} · {l.code}</option>{/each}
+      </select>
+    </div>
+  </div>
+  {#if s.second_language}
+    <div class="row shortcut">
+      <div class="rtext">
+        <p class="rtitle" id="l-second-trigger">{t("settings.language.secondShortcut")}</p>
+        {#if shortcutError.second}<p class="rdesc err" role="alert">{shortcutError.second}</p>{/if}
+        {#if recording === "second"}<p class="rdesc rec-note" aria-hidden="true">{t("shortcut.recording")}</p>{/if}
+      </div>
+      <div class="rctl">
+        {#if sc2}<Keys caps={sc2.caps} />{/if}
+        {@render picker("second", sc2, L("second_language"), "l-second-trigger")}
+      </div>
+    </div>
+  {/if}
   <div class="row">
     <div class="rtext"><p class="rtitle" id="l-ui">{t("settings.language.ui")}</p><p class="rdesc">{t("settings.language.uiText")}</p></div>
     <div class="rctl">

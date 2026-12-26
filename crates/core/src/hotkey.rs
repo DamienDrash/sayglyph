@@ -27,9 +27,11 @@ use crate::shortcut::{KEY_ESCAPE, KEY_SPACE, Modifier, Shortcut};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum KeyEvent {
-    /// Shortcut pressed; `command` if the command-mode modifier was held.
+    /// Shortcut pressed; `command` if the command-mode modifier was held,
+    /// `second` if it was the shortcut of the second language.
     TriggerDown {
         command: bool,
+        second: bool,
     },
     TriggerUp,
     /// Space while a modifier-only shortcut is held (hands-free chord).
@@ -51,7 +53,11 @@ pub enum Verdict {
 #[derive(Debug, Default)]
 pub struct Tracker {
     shortcut: Shortcut,
+    /// The shortcut of the second language, if one is set.
+    second: Option<Shortcut>,
     held: bool,
+    /// The held shortcut is the second one (only meaningful while `held`).
+    held_second: bool,
     recording: Option<Recording>,
 }
 
@@ -61,18 +67,57 @@ struct Recording {
     done: Sender<Option<Shortcut>>,
 }
 
+/// Held modifiers match the shortcut `s`, apart from the command-mode
+/// modifier; returns whether command mode was requested.
+fn matches(s: &Shortcut, pressed: &[Modifier]) -> Option<bool> {
+    let want = &s.modifiers;
+    if !want.iter().all(|m| pressed.contains(m)) {
+        return None;
+    }
+    let cmd = s.command_modifier();
+    let mut command = false;
+    for m in pressed.iter().filter(|m| !want.contains(m)) {
+        if m.kind() == cmd {
+            command = true;
+        } else {
+            return None;
+        }
+    }
+    Some(command)
+}
+
 impl Tracker {
     pub fn new(shortcut: Shortcut) -> Self {
         Self {
             shortcut,
-            held: false,
-            recording: None,
+            ..Self::default()
         }
     }
 
-    pub fn set_shortcut(&mut self, s: Shortcut) {
-        self.shortcut = s;
+    pub fn set_shortcuts(&mut self, first: Shortcut, second: Option<Shortcut>) {
+        self.shortcut = first;
+        self.second = second;
         self.held = false;
+        self.held_second = false;
+    }
+
+    /// The shortcut that is held (the first one if none is).
+    fn active(&self) -> &Shortcut {
+        match &self.second {
+            Some(s) if self.held_second => s,
+            _ => &self.shortcut,
+        }
+    }
+
+    /// Starts holding the shortcut that `pressed` and `key` complete, if any.
+    fn press(&mut self, pressed: &[Modifier], key: Option<u16>) -> Option<KeyEvent> {
+        let (second, command) = [(false, Some(&self.shortcut)), (true, self.second.as_ref())]
+            .into_iter()
+            .filter_map(|(second, s)| Some((second, s.filter(|s| s.key == key)?)))
+            .find_map(|(second, s)| Some((second, matches(s, pressed)?)))?;
+        self.held = true;
+        self.held_second = second;
+        Some(KeyEvent::TriggerDown { command, second })
     }
 
     /// The next combination pressed is sent to `done` instead of acting as a
@@ -89,25 +134,6 @@ impl Tracker {
         self.recording = None;
     }
 
-    /// Held modifiers match the shortcut, apart from the command-mode
-    /// modifier; returns whether command mode was requested.
-    fn matches(&self, pressed: &[Modifier]) -> Option<bool> {
-        let want = &self.shortcut.modifiers;
-        if !want.iter().all(|m| pressed.contains(m)) {
-            return None;
-        }
-        let cmd = self.shortcut.command_modifier();
-        let mut command = false;
-        for m in pressed.iter().filter(|m| !want.contains(m)) {
-            if m.kind() == cmd {
-                command = true;
-            } else {
-                return None;
-            }
-        }
-        Some(command)
-    }
-
     pub fn flags_changed(&mut self, flags: u64) -> (Option<KeyEvent>, Verdict) {
         let pressed = Modifier::pressed(flags);
         if let Some(rec) = &mut self.recording {
@@ -122,16 +148,11 @@ impl Tracker {
             }
             return (None, Verdict::Pass);
         }
-        if self.shortcut.key.is_some() {
-            return (None, Verdict::Pass);
-        }
-        let all_held = self.shortcut.modifiers.iter().all(|m| pressed.contains(m));
         if !self.held {
-            if let Some(command) = self.matches(&pressed) {
-                self.held = true;
-                return (Some(KeyEvent::TriggerDown { command }), Verdict::Pass);
-            }
-        } else if !all_held {
+            return (self.press(&pressed, None), Verdict::Pass);
+        }
+        let s = self.active();
+        if s.key.is_none() && !s.modifiers.iter().all(|m| pressed.contains(m)) {
             self.held = false;
             return (Some(KeyEvent::TriggerUp), Verdict::Pass);
         }
@@ -147,20 +168,19 @@ impl Tracker {
             let _ = rec.done.send(result);
             return (None, Verdict::Swallow);
         }
-        if self.shortcut.key == Some(code) {
-            if self.held {
-                return (None, Verdict::Swallow); // auto-repeat
-            }
-            if !repeat && let Some(command) = self.matches(&pressed) {
-                self.held = true;
-                return (Some(KeyEvent::TriggerDown { command }), Verdict::Swallow);
-            }
-            return (None, Verdict::Pass);
+        if self.held && self.active().key == Some(code) {
+            return (None, Verdict::Swallow); // auto-repeat
+        }
+        if !self.held
+            && !repeat
+            && let Some(ev) = self.press(&pressed, Some(code))
+        {
+            return (Some(ev), Verdict::Swallow);
         }
         if code == KEY_ESCAPE {
             return (Some(KeyEvent::Escape), Verdict::Pass);
         }
-        if self.held && self.shortcut.key.is_none() {
+        if self.held && self.active().key.is_none() {
             if code == KEY_SPACE {
                 return (Some(KeyEvent::SpaceWhileHeld), Verdict::Swallow);
             }
@@ -170,11 +190,11 @@ impl Tracker {
     }
 
     pub fn key_up(&mut self, code: u16) -> (Option<KeyEvent>, Verdict) {
-        if self.shortcut.key == Some(code) && self.held {
+        if self.held && self.active().key == Some(code) {
             self.held = false;
             return (Some(KeyEvent::TriggerUp), Verdict::Swallow);
         }
-        if code == KEY_SPACE && self.held && self.shortcut.key.is_none() {
+        if code == KEY_SPACE && self.held && self.active().key.is_none() {
             return (None, Verdict::Swallow);
         }
         (None, Verdict::Pass)
@@ -192,10 +212,10 @@ impl Tracker {
         if !self.held {
             return None;
         }
-        let still = match self.shortcut.key {
+        let s = self.active();
+        let still = match s.key {
             Some(k) => key_down(k),
-            None => self
-                .shortcut
+            None => s
                 .modifiers
                 .iter()
                 .all(|m| key_down(m.keycode()) || flags & m.kind().flag() != 0),
@@ -348,15 +368,16 @@ fn with_tracker<R>(f: impl FnOnce(&mut Tracker) -> R) -> R {
     f(guard.get_or_insert_with(Tracker::default))
 }
 
-pub fn set_shortcut(s: Shortcut) {
-    with_tracker(|t| t.set_shortcut(s));
+/// Sets the dictation shortcut and the one of the second language.
+pub fn set_shortcuts(first: Shortcut, second: Option<Shortcut>) {
+    with_tracker(|t| t.set_shortcuts(first, second));
     SHORTCUT_GEN.fetch_add(1, Ordering::AcqRel);
 }
 
-/// The shortcut the listener currently acts on.
+/// The shortcuts the listener currently acts on.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-pub(crate) fn current_shortcut() -> Shortcut {
-    with_tracker(|t| t.shortcut.clone())
+pub(crate) fn current_shortcuts() -> (Shortcut, Option<Shortcut>) {
+    with_tracker(|t| (t.shortcut.clone(), t.second.clone()))
 }
 
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
@@ -662,7 +683,10 @@ mod tests {
         // The next press starts a dictation again.
         assert_eq!(
             t.flags_changed(flags(&[Modifier::Fn])).0,
-            Some(KeyEvent::TriggerDown { command: false })
+            Some(KeyEvent::TriggerDown {
+                command: false,
+                second: false
+            })
         );
 
         // With a key: without the resync, the next press would count as
@@ -717,7 +741,10 @@ mod tests {
         let mut t = Tracker::new("fn".parse().unwrap());
         assert_eq!(
             t.flags_changed(flags(&[Modifier::Fn])).0,
-            Some(KeyEvent::TriggerDown { command: false })
+            Some(KeyEvent::TriggerDown {
+                command: false,
+                second: false
+            })
         );
         assert_eq!(t.flags_changed(0).0, Some(KeyEvent::TriggerUp));
     }
@@ -728,7 +755,10 @@ mod tests {
         let f = flags(&[Modifier::Fn, Modifier::LeftControl]);
         assert_eq!(
             t.flags_changed(f).0,
-            Some(KeyEvent::TriggerDown { command: true })
+            Some(KeyEvent::TriggerDown {
+                command: true,
+                second: false
+            })
         );
     }
 
@@ -750,7 +780,10 @@ mod tests {
         let both = flags(&[Modifier::LeftControl, Modifier::LeftOption]);
         assert_eq!(
             t.flags_changed(both).0,
-            Some(KeyEvent::TriggerDown { command: false })
+            Some(KeyEvent::TriggerDown {
+                command: false,
+                second: false
+            })
         );
         assert_eq!(
             t.flags_changed(flags(&[Modifier::LeftOption])).0,
@@ -788,7 +821,10 @@ mod tests {
         assert_eq!(
             t.key_down(KEY_SPACE, f, false),
             (
-                Some(KeyEvent::TriggerDown { command: false }),
+                Some(KeyEvent::TriggerDown {
+                    command: false,
+                    second: false
+                }),
                 Verdict::Swallow
             )
         );
@@ -803,7 +839,10 @@ mod tests {
         let fc = f | flags(&[Modifier::LeftOption]);
         assert_eq!(
             t.key_down(KEY_SPACE, fc, false).0,
-            Some(KeyEvent::TriggerDown { command: true })
+            Some(KeyEvent::TriggerDown {
+                command: true,
+                second: false
+            })
         );
         assert_eq!(
             "ctrl+shift+space"
@@ -815,13 +854,76 @@ mod tests {
     }
 
     #[test]
+    fn the_second_shortcut_reports_itself() {
+        let mut t = Tracker::default();
+        t.set_shortcuts(
+            "right-cmd".parse().unwrap(),
+            Some("right-opt".parse().unwrap()),
+        );
+        let (first, second) = (
+            flags(&[Modifier::RightCommand]),
+            flags(&[Modifier::RightOption]),
+        );
+        let down = |command, second| Some(KeyEvent::TriggerDown { command, second });
+        assert_eq!(t.flags_changed(second).0, down(false, true));
+        // The other shortcut does nothing while one is held; the release
+        // counts for the one that is held.
+        assert_eq!(t.flags_changed(first | second).0, None);
+        assert_eq!(t.resync(second, |_| false), None);
+        assert_eq!(
+            t.key_down(KEY_SPACE, second, false).0,
+            Some(KeyEvent::SpaceWhileHeld)
+        );
+        assert_eq!(t.flags_changed(0).0, Some(KeyEvent::TriggerUp));
+        assert_eq!(t.flags_changed(first).0, down(false, false));
+        assert_eq!(t.flags_changed(0).0, Some(KeyEvent::TriggerUp));
+        // Command mode works with both.
+        let ctrl = flags(&[Modifier::LeftControl]);
+        assert_eq!(t.flags_changed(second | ctrl).0, down(true, true));
+    }
+
+    #[test]
+    fn a_second_shortcut_with_a_key_next_to_one_without() {
+        let mut t = Tracker::default();
+        t.set_shortcuts(
+            "right-ctrl".parse().unwrap(),
+            Some("ctrl+shift+space".parse().unwrap()),
+        );
+        let f = flags(&[Modifier::LeftControl, Modifier::LeftShift]);
+        assert_eq!(t.flags_changed(f).0, None);
+        assert_eq!(
+            t.key_down(KEY_SPACE, f, false),
+            (
+                Some(KeyEvent::TriggerDown {
+                    command: false,
+                    second: true
+                }),
+                Verdict::Swallow
+            )
+        );
+        assert_eq!(t.key_down(KEY_SPACE, f, true), (None, Verdict::Swallow));
+        // Letting go of a modifier first does not end it; the key does.
+        assert_eq!(t.flags_changed(0).0, None);
+        assert_eq!(
+            t.key_up(KEY_SPACE),
+            (Some(KeyEvent::TriggerUp), Verdict::Swallow)
+        );
+        // Without the second shortcut its keys are ordinary again.
+        t.set_shortcuts("right-ctrl".parse().unwrap(), None);
+        assert_eq!(t.key_down(KEY_SPACE, f, false), (None, Verdict::Pass));
+    }
+
+    #[test]
     fn translator_tracks_modifiers_and_repeat() {
         let mut t = Tracker::new("right-ctrl".parse().unwrap());
         let mut tr = Translator::default();
         let rc = Modifier::RightControl.keycode();
         assert_eq!(
             tr.key(&mut t, rc, true).0,
-            Some(KeyEvent::TriggerDown { command: false })
+            Some(KeyEvent::TriggerDown {
+                command: false,
+                second: false
+            })
         );
         // Windows repeats the held modifier: nothing happens.
         assert_eq!(tr.key(&mut t, rc, true), (None, Verdict::Pass));
@@ -835,7 +937,10 @@ mod tests {
         assert_eq!(
             tr.key(&mut t, KEY_SPACE, true),
             (
-                Some(KeyEvent::TriggerDown { command: false }),
+                Some(KeyEvent::TriggerDown {
+                    command: false,
+                    second: false
+                }),
                 Verdict::Swallow
             )
         );

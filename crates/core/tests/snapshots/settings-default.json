@@ -24,6 +24,7 @@
   "onboarding_done": false,
   "overlay": "top",
   "restore_clipboard": true,
+  "second_language": null,
   "sounds": true,
   "speech_model": "whisper-large-v3-turbo-q5",
   "styles": {

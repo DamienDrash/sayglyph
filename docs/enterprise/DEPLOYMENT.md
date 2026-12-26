@@ -90,7 +90,7 @@ The same keys work on Windows (registry `HKLM\Software\Policies\Sayglyph`, Group
 | `ModelMirrorUrl` | string | the `https://` address of your model mirror, laid out like Hugging Face; without `ModelSource` it also makes the mirror the source | no model downloads from any source |
 | `AllowLocalEndpoint` | bool | `false`: only the built-in clean-up model can be used | `false` |
 | `CleanupLevel` | string | `none`, `light` or `full` | ignored (the user's level stays) |
-| `Language` | string | `auto` or a language code such as `de`, `en` | ignored (the user's language stays) |
+| `Language` | string | `auto` or a language code such as `de`, `en`; also switches the second language and its shortcut off | ignored (the user's language stays) |
 | `CommandModeEnabled` | bool | `false`: no rewriting of selected text | `false` |
 | `ContextFromSelection` | bool | `false`: command mode never reads the selected text of other apps | `false` |
 | `LearnFromCorrections` | bool | `false`: no learning dictionary – the focused field is never read after inserting and no dictionary entries are proposed; `true`: on and locked | `false` |

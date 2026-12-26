@@ -166,6 +166,7 @@ pub fn run() {
             commands::reset_all,
             commands::show_main,
             commands::shortcut_presets,
+            commands::shortcuts_overlap,
             commands::record_shortcut,
             commands::cancel_record_shortcut,
             updater::update_status,

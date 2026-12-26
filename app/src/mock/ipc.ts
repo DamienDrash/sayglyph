@@ -170,6 +170,7 @@ const handlers: Record<string, (a: Args) => unknown> = {
     }
     return structuredClone(fx.view);
   },
+  shortcuts_overlap: (a) => JSON.stringify(a.first) === JSON.stringify(a.second),
   shortcut_presets: () => structuredClone(shortcuts.presets),
   record_shortcut: () =>
     new Promise((ok) => {

@@ -162,6 +162,11 @@ impl Transcriber {
         allowed: impl Fn(&crate::models::ModelInfo) -> bool,
     ) -> Result<Self> {
         let plan = crate::speech::plan(selected, language, crate::models::installed, allowed)?;
+        Self::load_plan(selected, plan)
+    }
+
+    /// Loads the models of `plan`, made for the setting `selected`.
+    pub fn load_plan(selected: &str, plan: crate::speech::Plan) -> Result<Self> {
         if let Some(why) = plan.instead {
             log::info!(
                 "{selected}: {} recognises instead ({why:?})",
@@ -285,6 +290,23 @@ impl Transcriber {
         use crate::speech::{Verdict, judge, pieces};
         if partial.is_some_and(|a| a.load(Ordering::Relaxed)) {
             return Ok(Transcript::default());
+        }
+        // The second shortcut's language may be one Parakeet does not know.
+        if let Some(l) = opts.language.as_deref()
+            && !crate::models::PARAKEET_LANGUAGES.contains(&l)
+        {
+            if partial.is_some() {
+                return Ok(Transcript::default());
+            }
+            return self
+                .standby()
+                .ok_or_else(|| {
+                    anyhow!(
+                        "Parakeet does not recognise {}; download a Whisper model",
+                        crate::lang::name(l)
+                    )
+                })?
+                .transcribe(samples, opts);
         }
         let slices: Vec<&[f32]> = if partial.is_some() {
             vec![samples]

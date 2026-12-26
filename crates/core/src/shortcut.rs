@@ -399,6 +399,37 @@ impl Shortcut {
         self.key.is_none()
     }
 
+    /// Whether pressing one of the two shortcuts could also be, or pass
+    /// through, the other one (command mode included).
+    pub fn overlaps(&self, other: &Shortcut) -> bool {
+        self.overlaps_for(other, CURRENT)
+    }
+
+    pub fn overlaps_for(&self, other: &Shortcut, os: Os) -> bool {
+        let within =
+            |a: &Shortcut, b: &Shortcut| a.modifiers.iter().all(|m| b.modifiers.contains(m));
+        match (self.key, other.key) {
+            // Left and right modifiers count as the same: X11 cannot grab
+            // a key for one side only.
+            (Some(a), Some(b)) => {
+                let with_command = |s: &Shortcut| {
+                    let mut k = s.kinds();
+                    k.push(s.command_modifier_for(os));
+                    k.sort();
+                    k
+                };
+                let (ka, kb) = (self.kinds(), other.kinds());
+                let (ca, cb) = (with_command(self), with_command(other));
+                a == b && (ka == kb || ca == kb || ka == cb || ca == cb)
+            }
+            // Modifiers alone start as soon as they are down, so they must
+            // not be part of the other shortcut.
+            (None, None) => within(self, other) || within(other, self),
+            (None, Some(_)) => within(self, other),
+            (Some(_), None) => within(other, self),
+        }
+    }
+
     /// Key caps for the UI, e.g. ["right ⌥"] or ["⌃", "⌥", "Space"].
     pub fn caps(&self) -> Vec<String> {
         self.caps_for(CURRENT)
@@ -744,6 +775,31 @@ mod tests {
 
     fn sc(s: &str) -> Shortcut {
         s.parse().unwrap()
+    }
+
+    #[test]
+    fn overlapping_shortcuts_are_found() {
+        for (a, b, os, want) in [
+            ("fn", "fn", Os::Macos, true),
+            ("fn", "right-opt", Os::Macos, false),
+            // fn+⌃ would already be command mode, and fn starts first.
+            ("fn", "fn+ctrl", Os::Macos, true),
+            ("fn", "fn+f5", Os::Macos, true),
+            ("right-ctrl", "ctrl+shift+space", Os::Linux, false),
+            ("ctrl+opt", "ctrl+opt+f5", Os::Windows, true),
+            (
+                "ctrl+shift+space",
+                "right-ctrl+shift+space",
+                Os::Linux,
+                true,
+            ),
+            // ⌃⇧Space with ⌥ is its command mode, and the other way round.
+            ("ctrl+shift+space", "ctrl+opt+space", Os::Macos, true),
+            ("ctrl+shift+space", "ctrl+shift+f5", Os::Macos, false),
+        ] {
+            assert_eq!(sc(a).overlaps_for(&sc(b), os), want, "{a} / {b}");
+            assert_eq!(sc(b).overlaps_for(&sc(a), os), want, "{b} / {a}");
+        }
     }
 
     #[test]
