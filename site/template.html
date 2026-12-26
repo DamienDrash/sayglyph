@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}">
+<link rel="alternate" hreflang="en" href="{{base}}">
+<link rel="alternate" hreflang="de" href="{{base}}de/">
+<link rel="alternate" hreflang="x-default" href="{{base}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sayglyph">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:locale" content="{{og_locale}}">
+<meta property="og:image" content="{{base}}assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="{{og_image_alt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ee7f2d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b0f07" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{{root}}assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{root}}style.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<div class="top band">
+<header>
+  <a class="brand" href="#main"><img src="{{root}}assets/logo.svg" width="36" height="36" alt="">Sayglyph</a>
+  <nav aria-label="{{nav_label}}">
+    <a href="#organisations">{{nav_org}}</a>
+    <a href="#install">{{nav_install}}</a>
+    <a href="{{repo}}/blob/main/docs/USER-GUIDE.md">{{nav_guide}}</a>
+    <a href="{{repo}}">GitHub</a>
+    <a href="{{other_href}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a>
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+<div class="hero">
+  <h1>{{h1}}</h1>
+  <div>
+    <p class="lede">{{lede}}</p>
+    <p class="actions"><a class="button" href="{{repo}}/releases/latest">{{download}}</a> <a class="quiet" href="{{repo}}">{{source}}</a></p>
+    <p class="small">{{facts}}</p>
+  </div>
+</div>
+<div class="raster">{{raster}}</div>
+</main>
+</div>
+
+<section class="band" aria-labelledby="how">
+  <h2 id="how">{{how_h}}</h2>
+  <div class="demo-main">
+    <img src="{{root}}assets/readme/demo-dictate.svg" width="960" height="460" alt="{{how_alt}}">
+    <ol class="steps">
+      <li><h3>{{s1_h}}</h3><p>{{s1}}</p></li>
+      <li><h3>{{s2_h}}</h3><p>{{s2}}</p></li>
+      <li><h3>{{s3_h}}</h3><p>{{s3}}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band org" id="organisations" aria-labelledby="org-h">
+  <div class="split">
+    <div>
+      <h2 id="org-h">{{org_h}}</h2>
+      <p class="lede">{{org_lede}}</p>
+      <dl>
+        <dt>{{o1_h}}</dt><dd>{{o1}}</dd>
+        <dt>{{o2_h}}</dt><dd>{{o2}}</dd>
+        <dt>{{o3_h}}</dt><dd>{{o3}}</dd>
+        <dt>{{o4_h}}</dt><dd>{{o4}}</dd>
+      </dl>
+      <p class="links"><a href="{{repo}}/blob/main/docs/enterprise/DEPLOYMENT.md">{{org_deploy}}</a> <a href="{{repo}}/blob/main/docs/THREAT-MODEL.md">{{org_threat}}</a> <a href="{{repo}}/blob/main/docs/PRIVACY.md">{{org_privacy}}</a></p>
+    </div>
+    <figure>
+      <pre tabindex="0" aria-label="{{policy_label}}"><code>{
+  "Organization": "Example Org",
+  "MaxHistoryRetentionDays": 30,
+  "AllowModelDownload": false,
+  "AllowLocalEndpoint": false,
+  "ContextFromSelection": false,
+  "AuditLog": true,
+  "UpdatesEnabled": false,
+  "BlockedApps": ["keepassxc", "gnome-terminal"]
+}</code></pre>
+      <figcaption>{{policy_cap}}</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="writes">
+  <h2 id="writes">{{w_h}}</h2>
+  <div class="rows">
+    <div class="row"><img loading="lazy" src="{{root}}assets/readme/demo-cleanup.svg" width="960" height="400" alt="{{w1_alt}}"><div><h3>{{w1_h}}</h3><p>{{w1}}</p></div></div>
+    <div class="row"><img loading="lazy" src="{{root}}assets/readme/demo-styles.svg" width="960" height="450" alt="{{w2_alt}}"><div><h3>{{w2_h}}</h3><p>{{w2}}</p></div></div>
+    <div class="row"><img loading="lazy" src="{{root}}assets/readme/demo-command.svg" width="960" height="460" alt="{{w3_alt}}"><div><h3>{{w3_h}}</h3><p>{{w3}}</p></div></div>
+  </div>
+  <p class="note">{{w_note}}</p>
+</section>
+
+<section class="band never" aria-labelledby="never">
+  <h2 id="never">{{n_h}}</h2>
+  <ul>
+    <li><b>{{n1_h}}</b> {{n1}}</li>
+    <li><b>{{n2_h}}</b> {{n2}}</li>
+    <li><b>{{n3_h}}</b> {{n3}}</li>
+    <li><b>{{n4_h}}</b> {{n4}}</li>
+    <li><b>{{n5_h}}</b> {{n5}}</li>
+    <li><b>{{n6_h}}</b> {{n6}}</li>
+  </ul>
+</section>
+
+<section class="band" id="install" aria-labelledby="install-h">
+  <h2 id="install-h">{{i_h}}</h2>
+  <div class="systems">
+    <div>
+      <h3>macOS</h3>
+      <p>{{mac}}</p>
+      <pre tabindex="0"><code>brew install --cask damiendrash/tap/sayglyph</code></pre>
+      <p class="small">{{mac_note}}</p>
+    </div>
+    <div>
+      <h3>Windows</h3>
+      <p>{{win}}</p>
+      <pre tabindex="0"><code>scoop bucket add sayglyph https://github.com/DamienDrash/scoop-bucket
+scoop install sayglyph/sayglyph</code></pre>
+      <p class="small">{{win_note}}</p>
+    </div>
+    <div>
+      <h3>Linux</h3>
+      <p>{{lin}}</p>
+      <pre tabindex="0"><code>sudo apt install ./sayglyph_*_amd64.deb</code></pre>
+      <p class="small">{{lin_note}}</p>
+    </div>
+  </div>
+  <p class="actions"><a class="button" href="{{repo}}/releases/latest">{{download}}</a> <a class="quiet" href="{{repo}}/blob/main/docs/VERIFYING.md">{{verify}}</a></p>
+  <figure class="shot">
+    <img loading="lazy" src="{{root}}assets/screenshots/home-dark.png" width="1180" height="780" alt="{{shot_alt}}">
+    <figcaption>{{shot_cap}}</figcaption>
+  </figure>
+</section>
+
+<footer class="band">
+  <p>{{foot}}</p>
+  <nav aria-label="{{foot_label}}">
+    <a href="{{repo}}/blob/main/docs/FAQ.md">FAQ</a>
+    <a href="{{repo}}/blob/main/docs/COMPARISON.md">{{f_compare}}</a>
+    <a href="{{repo}}/blob/main/docs/MCP.md">{{f_mcp}}</a>
+    <a href="{{repo}}/blob/main/docs/ACCESSIBILITY.md">{{f_a11y}}</a>
+    <a href="{{repo}}/issues">{{f_bug}}</a>
+    <a href="https://github.com/sponsors/DamienDrash">{{f_sponsor}}</a>
+  </nav>
+  <p class="small">© 2026 Damien Frigewski and the Sayglyph contributors. MIT OR Apache-2.0. {{f_site}}</p>
+</footer>
+</body>
+</html>

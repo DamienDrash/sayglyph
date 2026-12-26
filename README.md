@@ -7,54 +7,23 @@
 
 <p align="center">
   <b>Free, open-source dictation that never leaves your computer.</b><br>
-  Hold <kbd>fn</kbd> (right <kbd>Ctrl</kbd> on Windows and Linux), speak, let go: your words are transcribed, cleaned up in the tone of the app you are in,<br>
-  and typed where your cursor is. Whisper and a local language model do the work on your device. No cloud, no account.
+  Hold <kbd>fn</kbd> (right <kbd>Ctrl</kbd> on Windows and Linux), speak, let go: your words are transcribed, cleaned up<br>
+  and typed where your cursor is. Everything runs on your device. No cloud, no account, no telemetry.
 </p>
 
 <p align="center">
   <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/v/release/DamienDrash/sayglyph?label=release&color=ee7f2d" alt="Latest release"></a>
   <a href="https://github.com/DamienDrash/sayglyph/releases"><img src="https://img.shields.io/github/downloads/DamienDrash/sayglyph/total?label=downloads&color=ee7f2d" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/status-stable%201.0-ee7f2d" alt="Status: stable 1.0">
+  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-0b1020" alt="macOS, Windows, Linux"></a>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License: MIT OR Apache-2.0"></a>
-  <a href="https://github.com/sponsors/DamienDrash"><img src="https://img.shields.io/github/sponsors/DamienDrash?label=Sponsor&logo=GitHub" alt="Sponsor"></a>
-  <br>
-  <a href="#installation"><img src="https://img.shields.io/badge/macOS-13%2B%20%C2%B7%20Apple%20silicon-0b1020?logo=apple" alt="macOS 13+ on Apple silicon"></a>
-  <a href="docs/PLATFORMS.md"><img src="https://img.shields.io/badge/Windows%20%C2%B7%20Linux-x64-0b1020" alt="Windows and Linux on x64"></a>
-  <a href="#package-managers"><img src="https://img.shields.io/badge/Homebrew-damiendrash%2Ftap%2Fsayglyph-0b1020?logo=homebrew" alt="Homebrew"></a>
-  <a href="#package-managers"><img src="https://img.shields.io/scoop/v/sayglyph?bucket=https%3A%2F%2Fgithub.com%2FDamienDrash%2Fscoop-bucket&label=Scoop&color=0b1020" alt="Scoop"></a>
-  <br>
-  <img src="https://img.shields.io/badge/runs-100%25%20local-ee7f2d" alt="Runs 100 % local">
-  <img src="https://img.shields.io/badge/telemetry-none-ee7f2d" alt="Telemetry: none">
-  <img src="https://img.shields.io/badge/account-none-ee7f2d" alt="Account: none">
-  <img src="https://img.shields.io/badge/dictation-99%20languages-ee7f2d" alt="Dictation in 99 languages">
-  <img src="https://img.shields.io/badge/app-12%20languages-ee7f2d" alt="App in 12 languages">
-  <img src="https://img.shields.io/badge/Rust-1.94%2B-b7410e?logo=rust" alt="Rust 1.94+">
-  <img src="https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri" alt="Tauri 2">
-  <a href="docs/MCP.md"><img src="https://img.shields.io/badge/MCP-server-7c5cff" alt="MCP server"></a>
-  <br>
   <a href="https://www.bestpractices.dev/projects/17437"><img src="https://www.bestpractices.dev/projects/17437/badge" alt="OpenSSF Best Practices: silver"></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/DamienDrash/sayglyph"><img src="https://api.scorecard.dev/projects/github.com/DamienDrash/sayglyph/badge" alt="OpenSSF Scorecard"></a>
-  <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml/badge.svg" alt="REUSE compliant"></a>
-  <a href="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml"><img src="https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
-  <a href="docs/enterprise/DEPLOYMENT.md"><img src="https://img.shields.io/badge/MDM-managed%20preferences-0b1020" alt="MDM: managed preferences"></a>
-  <a href="https://github.com/jaywcjlove/awesome-mac#voice-to-text"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome Mac"></a>
-  <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph"><img src="https://img.shields.io/badge/MCP%20Registry-io.github.DamienDrash%2Fsayglyph-7c5cff" alt="Official MCP Registry"></a>
-  <a href="https://tensorblock.co/mcp/servers/github-damiendrash-sayglyph-304dbde4"><img src="https://mcp-index.tensorblock.co/v1/servers/github-damiendrash-sayglyph-304dbde4/badge.svg" alt="Indexed on TensorBlock MCP Index" height="20"></a>
-  <a href="https://glama.ai/mcp/servers/DamienDrash/sayglyph"><img src="https://glama.ai/mcp/servers/DamienDrash/sayglyph/badges/score.svg" alt="Sayglyph MCP server on Glama" height="20"></a>
-  <!-- Add each badge once the listing is live (docs/PACKAGING.md):
-  <a href="https://github.com/microsoft/winget-pkgs/tree/master/manifests/d/DamienDrash/Sayglyph"><img src="https://img.shields.io/winget/v/DamienDrash.Sayglyph?label=winget&color=0b1020" alt="winget"></a>
-  <a href="https://aur.archlinux.org/packages/sayglyph-bin"><img src="https://img.shields.io/aur/version/sayglyph-bin?label=AUR&color=0b1020&logo=archlinux" alt="AUR"></a>
-  <a href="https://mcpservers.org/servers/damiendrash/sayglyph"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org" height="20"></a>
-  <a href="https://lobehub.com/mcp/damiendrash-sayglyph"><img src="https://lobehub.com/badge/mcp/damiendrash-sayglyph" alt="MCP Badge" height="20"></a>
-  <a href="https://github.com/punkpeye/awesome-mcp-servers"><img src="https://awesome.re/mentioned-badge.svg" alt="Mentioned in Awesome MCP Servers"></a>
-  -->
 </p>
 
 <p align="center">
+  <a href="#installation"><b>Install</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#why-sayglyph">Why Sayglyph</a> ·
-  <a href="#installation">Installation</a> ·
   <a href="#command-line">Command line</a> ·
   <a href="#with-your-ai-assistant-mcp">AI assistant</a> ·
   <a href="#for-organisations">Organisations</a> ·
@@ -65,10 +34,19 @@
   <a href="#support-sayglyph"><b>Sponsor</b></a>
 </p>
 
-> [!TIP]
-> **Sayglyph is free and stays free – no subscription, no account, no tracking.** The leading cloud dictation apps cost $120–144 a year ([comparison](docs/COMPARISON.md)) and send your voice to their servers. If Sayglyph replaces one for you, consider [sponsoring the project](https://github.com/sponsors/DamienDrash).
+## Dictation for places where voice must not leave the device
 
-> Status: **stable** · version 1.1.0. Everything below works end to end on macOS, was tested by hand with a real microphone and by automated hand tests that drive the bundled app; the download is signed and notarized, and updates are signed. Windows and Linux run the same app, and its tests run on both systems in CI, but it has seen less use on real Windows and Linux desktops than on macOS – please [report](https://github.com/DamienDrash/sayglyph/issues) what you find ([platform notes](docs/PLATFORMS.md)). From 1.0 on, the [stability promise](docs/STABILITY.md) applies.
+Legal, health, public sector, finance, engineering under NDA: Sayglyph gives people push-to-talk dictation and gives IT central control over it.
+
+- **Nothing is sent anywhere.** Recognition and clean-up run on the computer, so there is no processor or sub-processor to assess.
+- **IT decides the rules.** MDM profile on macOS, Group Policy on Windows, a root-owned file on Linux: history and retention, allowed models, downloads, updates, and [apps in which dictation is refused](#for-organisations).
+- **Evidence without content.** The audit log records that a dictation happened, never what was said. The history is encrypted, or off.
+
+[For organisations](#for-organisations) · [deployment guide](docs/enterprise/DEPLOYMENT.md) · [threat model](docs/THREAT-MODEL.md)
+
+It is just as free for one person on one laptop: no subscription, no account, no tracking.
+
+> **Status: stable, version 1.1.0.** On macOS everything below was tested by hand with a real microphone and by automated tests that drive the bundled app; the download is signed and notarized. Windows and Linux run the same app and the same tests in CI, but have seen less use on real desktops, and differ in one point that matters: their released builds use the processor, so **clean-up there starts with rules** (fillers, punctuation, dictionary, snippets, spoken commands) and the local language model is something you switch on ([why](docs/PLATFORMS.md#speed-on-the-processor)). Please [report](https://github.com/DamienDrash/sayglyph/issues) what you find.
 
 ---
 
@@ -78,8 +56,8 @@
 
 ## How it works
 
-1. **Hold the key and speak.** Hold <kbd>fn</kbd> in any app. A small pill grows out of the notch and shows your voice level; it never takes the focus from the app you are in.
-2. **Let go.** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes on your device, then a local language model ([llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen3 4B) cleans up the text.
+1. **Hold the key and speak.** Hold <kbd>fn</kbd> in any app. A small pill grows out of the notch and shows your voice level; it never takes the focus from the app you are in. Where the computer is fast enough, the pill previews the last words as you speak.
+2. **Let go.** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes on your device, then a local language model ([llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen3 4B) cleans up the text. On Windows and Linux, rules do the clean-up until you switch the model on.
 3. **The text is at your cursor**, typically two to three seconds after you let go on an M-series Mac. Your clipboard is restored afterwards.
 
 Tap <kbd>fn</kbd> twice (or press <kbd>space</kbd> while holding) for hands-free, <kbd>esc</kbd> to cancel. Prefer another key? Pick right <kbd>⌥</kbd>, <kbd>⌘</kbd> or <kbd>⌃</kbd>, or record your own shortcut.
@@ -91,6 +69,8 @@ Tap <kbd>fn</kbd> twice (or press <kbd>space</kbd> while holding) for hands-free
 </p>
 
 Fillers ("um", "uh", "äh") go, punctuation comes, and when you correct yourself mid-sentence only the correction stays. Your dictionary fixes names and terms Whisper gets wrong. Guards against rewording, translation and prompt injection fall back to rule-based clean-up, so the model edits your words but never answers them.
+
+Resolving self-corrections and changing the tone need the language model: on from the start on macOS, a switch in Settings on Windows and Linux, where it adds several seconds per dictation on the processor.
 
 ### In the tone of the app you are in
 
@@ -106,7 +86,7 @@ Five categories (personal, work, email, code, other), five styles (formal, casua
   <img src="assets/readme/demo-command.svg" width="100%" alt="Animation: in a document the line 'the numbers look fine i guess, just send them whenever' is selected. fn and control are held, the pill turns lilac with 'Command mode · say what to change', and the speaker says 'make this more formal'. After release the selection is replaced by 'The figures look correct. Please send them at your convenience.'">
 </p>
 
-Select text, hold <kbd>fn</kbd>+<kbd>⌃</kbd> and say "make this more formal", "translate into English" or "turn this into bullet points". The local model rewrites the selection in place.
+Select text, hold <kbd>fn</kbd>+<kbd>⌃</kbd> and say "make this more formal", "translate into English" or "turn this into bullet points". The local model rewrites the selection in place. (On Windows and Linux: right <kbd>Ctrl</kbd>+<kbd>Shift</kbd>, with the language model downloaded.)
 
 ## Why Sayglyph
 
@@ -120,23 +100,23 @@ Select text, hold <kbd>fn</kbd>+<kbd>⌃</kbd> and say "make this more formal", 
 | Where your audio goes | **your device** | cloud | device or cloud | cloud | device or cloud | device or Apple, by language and Mac |
 | Open source | **MIT or Apache-2.0** | no | no | no | GPL-3.0 | no |
 | Account | **none** | yes | licence key | yes | licence key | no |
-| AI clean-up | local model | cloud | local (English) or cloud | cloud | local or cloud | spelling and punctuation (English, M3 or later) |
+| AI clean-up | local model (off by default on Windows and Linux) | cloud | local (English) or cloud | cloud | local or cloud | spelling and punctuation (English, M3 or later) |
 | Rewrite selected text | yes | yes | not documented | yes | yes | in Voice Control |
 | Central policy for IT | MDM, audit log | MDM, SSO, SOC 2 | MDM, SSO, SOC 2 | SSO, SOC 2 | none found | one restriction key |
 | Platforms | macOS, Windows, Linux | macOS, Windows, iOS, Android | macOS, Windows, Linux, iOS, Android | macOS, Windows, iOS, Android | macOS (+ iOS) | Apple devices |
 
-Paid tiers, prices and features as the vendors published them on 2 December 2026. Sayglyph has no mobile apps, no text that streams while you speak, no meeting notes and no screen context. The full table with Willow, MacWhisper, Windows voice typing, Dragon, Talon, Handy, OpenWhispr and nerd-dictation, every claim with its source: **[docs/COMPARISON.md](docs/COMPARISON.md)**.
+Paid tiers, prices and features as the vendors published them on 2 December 2026. Sayglyph has no mobile apps, no meeting notes and no screen context, and it inserts text after you let go, not while you are still speaking (the pill only previews it). The full table with Willow, MacWhisper, Windows voice typing, Dragon, Talon, Handy, OpenWhispr and nerd-dictation, every claim with its source: **[docs/COMPARISON.md](docs/COMPARISON.md)**.
 
 ## What Sayglyph does
 
 - **Push to talk in every app**, hands-free mode, <kbd>esc</kbd> to cancel, accidental short presses ignored. Your own shortcut if you prefer; shortcuts the system uses itself are refused.
-- **Recognition on the device**: Whisper large-v3-turbo on the GPU (Metal on macOS) with Silero voice activity detection, 99 languages.
-- **Clean-up on the device**: fillers, punctuation, self-corrections, spoken commands ("new paragraph"). Or point it at an OpenAI-compatible server on your own computer (Ollama, LM Studio, llama-server; loopback only).
-- **Styles per app category**, a **dictionary** with "heard as" corrections, **snippets** that expand spoken cues ("my address").
+- **Recognition on the device**: Whisper large-v3-turbo on the GPU on macOS, Whisper Small on the processor on Windows and Linux, 99 languages; or NVIDIA Parakeet, a faster engine for 25 European languages.
+- **Clean-up on the device**: by rules (fillers, punctuation, capitals, spoken commands such as "new paragraph") or with a local language model, which also applies self-corrections and the tone of the app. Or point it at an OpenAI-compatible server on your own computer (Ollama, LM Studio, llama-server; loopback only).
+- **Styles per app category**, a **dictionary** with "heard as" corrections that also proposes entries when you correct a word (macOS and Windows), **snippets** that expand spoken cues ("my address").
 - **Command mode** for selected text.
 - **Insert without clean-up**: if the clean-up changed too much, the tray menu or Home puts in what you actually said (only your dictionary spellings applied) – select the cleaned text first and it is swapped.
 - **Encrypted history** (SQLCipher, key in the system keychain) with search and re-insert, 1–3650 days or off. Words per minute, time saved, streaks, a heatmap.
-- **Safe by default**: no insertion into password fields or on the lock screen; the clipboard is restored and clipboard managers are told to ignore the temporary entry.
+- **Safe by default**: no insertion into password fields (Linux does not report them) or on the lock screen; the clipboard is restored and clipboard managers are told to ignore the temporary entry.
 - **Command line and MCP server** for scripts and AI assistants; transcribes audio files too.
 - **For organisations**: managed preferences on macOS, Group Policy on Windows, a root-owned policy file on Linux; apps in which dictation is refused; an audit log without text; offline model roll-out.
 - **App in 12 languages**: English, 中文, हिन्दी, Español, العربية (right to left), Français, বাংলা, Português, Русский, Bahasa Indonesia, Deutsch, Български. Full keyboard control, light and dark, reduced motion respected.
@@ -158,15 +138,15 @@ A menu bar app with guided set-up for the three macOS permissions (microphone, i
 
 ## Installation
 
-| Platform | Status | Download (with the first public release on [Releases](https://github.com/DamienDrash/sayglyph/releases)) | Dictate | Command mode |
+| Platform | Status | Download from [Releases](https://github.com/DamienDrash/sayglyph/releases/latest) | Dictate | Command mode |
 |---|---|---|---|---|
 | **macOS** 13 or later, Apple silicon | stable | `.dmg`, signed and notarized; or build from source (below) | hold <kbd>fn</kbd> | <kbd>fn</kbd>+<kbd>⌃</kbd> |
-| **Windows** 10 and 11, x64 | stable, new | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** X11 | stable, new | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
-| **Linux** Wayland | stable, new | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
+| **Windows** 10 and 11, x64 | stable, less used so far | NSIS installer `.exe` (per user, no admin rights) or `.msi` for software distribution | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** X11 | stable, less used so far | `.deb`, `.rpm` or `.AppImage` | hold right <kbd>Ctrl</kbd> | right <kbd>Ctrl</kbd>+<kbd>Shift</kbd> |
+| **Linux** Wayland | stable, less used so far | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
 
 > [!NOTE]
-> **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech and clean-up run on the processor on Windows and Linux; with a graphics card you can [build Sayglyph for Vulkan or CUDA](docs/PLATFORMS.md#gpu-builds) yourself, which is several times faster. Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
+> **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech recognition and the language model run on the processor on Windows and Linux; with a graphics card you can [build Sayglyph for Vulkan or CUDA](docs/PLATFORMS.md#gpu-builds) yourself, which is several times faster. Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
 
 ### Package managers
 
@@ -251,12 +231,12 @@ It **cannot** start the microphone, type into other apps, change settings or del
 | Record when you are not holding the key | The microphone is open only while the shortcut is held (or hands-free is on) |
 | Store audio | Samples stay in memory for one dictation and are dropped |
 | Log your keystrokes | The key listener looks only for your shortcut, <kbd>esc</kbd> and <kbd>space</kbd>, and keeps nothing |
-| Type into password fields | Insertion is refused for secure text fields and the lock screen; the text is only copied |
+| Type into password fields | Insertion is refused for fields the system reports as secure (macOS, Windows) and the lock screen; the text is only copied |
 | Let an AI assistant listen in | The MCP server has no microphone or insertion tools |
 
 ## For organisations
 
-Sayglyph fits where voice must not leave the device: legal, health, public sector, finance, engineering under NDA. Because nothing is processed anywhere but on the device, it adds no processor or sub-processor in the GDPR sense.
+Because nothing is processed anywhere but on the device, Sayglyph adds no processor or sub-processor in the GDPR sense.
 
 - **Central policy** – managed preferences on macOS (`dev.sayglyph.app`, [sample profile](packaging/mdm/Sayglyph-policy.mobileconfig)), Group Policy on Windows ([ADMX template](packaging/windows/Sayglyph.admx)), `/etc/sayglyph/policy.json` on Linux: history on or off and retention, allowed models, no downloads, no local endpoint, clean-up level, language, command mode, audit log, updates on or off. Managed settings are marked in the app and cannot be changed there.
 - **Apps without dictation** (`BlockedApps`): list the apps in which dictation is refused – checked when the recording starts and again before the text goes in, so nothing reaches them, not even through the clipboard.
@@ -279,6 +259,14 @@ docs/         user guide, FAQ, troubleshooting, enterprise deployment, MCP, comp
 packaging/    MDM sample profile, Group Policy template, Linux policy example
 scripts/      app build, notarization, live end-to-end tests
 ```
+
+## Checked by others, and by you
+
+- [OpenSSF Best Practices](https://www.bestpractices.dev/projects/17437) (silver) and [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/DamienDrash/sayglyph); [CodeQL](https://github.com/DamienDrash/sayglyph/actions/workflows/codeql.yml), [fuzzing](https://github.com/DamienDrash/sayglyph/actions/workflows/fuzz.yml) and [REUSE](https://github.com/DamienDrash/sayglyph/actions/workflows/reuse.yml) run in CI.
+- [Verify a download](docs/VERIFYING.md): signature, notarization, provenance, checksums, reproducible command line and model host.
+- Listed in [Awesome Mac](https://github.com/jaywcjlove/awesome-mac#voice-to-text), the official [MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.DamienDrash/sayglyph), [TensorBlock's MCP Index](https://tensorblock.co/mcp/servers/github-damiendrash-sayglyph-304dbde4) and [Glama](https://glama.ai/mcp/servers/DamienDrash/sayglyph).
+
+## Contributing
 
 Contributions are welcome, translations included: [CONTRIBUTING.md](CONTRIBUTING.md). How the project is run: [GOVERNANCE.md](GOVERNANCE.md); where it is going in the next year: [docs/DIRECTION.md](docs/DIRECTION.md).
 
