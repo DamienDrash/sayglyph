@@ -55,6 +55,7 @@
     "allow-reset-all",
     "allow-show-main",
     "allow-shortcut-presets",
+    "allow-shortcuts-overlap",
     "allow-record-shortcut",
     "allow-cancel-record-shortcut",
     "allow-update-status",

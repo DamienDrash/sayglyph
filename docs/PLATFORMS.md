@@ -49,6 +49,8 @@ Hold the shortcut, speak, let go: the text is inserted where you type. Double-ta
 
 **Rules on Windows and Linux.** Up to three keys with at least one of Ctrl, Alt or Shift. Refused, with the reason: the fn key (handled by the keyboard itself, never seen by the computer), the Windows/Super key alone or with a key, Shift alone or left Ctrl alone (typing and app shortcuts), Ctrl or Ctrl+Shift with a letter or digit (app commands), Esc, Return, Tab, Delete, Caps Lock, arrows, Home, End, Page Up/Down, and shortcuts the system uses: Alt+F4, Alt+Space, Alt+\`, Ctrl+Space (input method), Alt+Shift (input language); on Windows Alt alone (menu) and Ctrl+Alt with a character (that is AltGr); on Linux Super alone (overview), Alt+F1 … F3, F7, F8, F10, Ctrl+Alt+T/L/D/Space and Ctrl+Alt with a function key (virtual terminals). Suggestions: right Ctrl, Ctrl+Alt, Ctrl+Shift+Space. The macOS rules are unchanged.
 
+**A second language.** Settings → Language → *Second language* adds a second shortcut that dictates in a language of its own. The same rules apply, and the two shortcuts must not overlap: pressing one may not be, or pass through, the other or its command mode.
+
 A settings file copied from a Mac that still says fn switches to right Ctrl on Windows and Linux.
 
 ### Windows
@@ -63,7 +65,7 @@ XInput2 raw key events: every shortcut works, including modifier keys alone (rig
 
 ### Linux with Wayland
 
-Wayland gives no app the keyboard, by design. Sayglyph registers two shortcuts with the desktop through the xdg-desktop-portal **GlobalShortcuts** interface: "Dictate" and "Command mode". The desktop asks once and owns the key: change it in the desktop's keyboard settings (GNOME 48 or later, KDE Plasma 5.27 or later, Hyprland). Sayglyph suggests your chosen shortcut; a modifier key alone (right Ctrl) cannot be a portal shortcut, so it suggests Ctrl+Shift+Space instead. Esc and Space while holding are not available there: cancel from the tray menu, double-tap for hands-free.
+Wayland gives no app the keyboard, by design. Sayglyph registers two shortcuts with the desktop through the xdg-desktop-portal **GlobalShortcuts** interface: "Dictate" and "Command mode". The desktop asks once and owns the key: change it in the desktop's keyboard settings (GNOME 48 or later, KDE Plasma 5.27 or later, Hyprland). Sayglyph suggests your chosen shortcut; a modifier key alone (right Ctrl) cannot be a portal shortcut, so it suggests Ctrl+Shift+Space instead. Esc and Space while holding are not available there: cancel from the tray menu, double-tap for hands-free. With a second language, a third shortcut, "Dictate in the second language", is registered; the desktop asks again when you switch it on.
 
 **evdev (opt-in, for compositors without the portal).** `SAYGLYPH_KEYS=evdev` reads `/dev/input/event*` directly. It works on any compositor but only for members of the `input` group — a group that can read every keystroke of the machine, so add yourself (`sudo usermod -aG input $USER`, log in again) only if you accept that. `SAYGLYPH_KEYS=x11` and `SAYGLYPH_KEYS=portal` force the other listeners.
 

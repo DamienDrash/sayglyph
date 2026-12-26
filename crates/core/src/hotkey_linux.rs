@@ -128,27 +128,40 @@ mod x11 {
         })
     }
 
-    /// Grabs the shortcut's key (with every Caps Lock / Num Lock state), so
-    /// it does not also type into the app. Returns the grabbed (key, mask)
-    /// and whether the key is held back (see [`swallows`]).
-    fn grab(
-        conn: &impl Connection,
-        root: u32,
-        s: &Shortcut,
-        old: Option<(u8, ModMask)>,
-    ) -> (Option<(u8, ModMask)>, bool) {
-        let locks = [
+    /// Every Caps Lock / Num Lock state.
+    fn locks() -> [ModMask; 4] {
+        [
             ModMask::from(0u16),
             ModMask::LOCK,
             ModMask::M2,
             ModMask::LOCK | ModMask::M2,
-        ];
-        if let Some((key, m)) = old {
-            for l in locks {
+        ]
+    }
+
+    /// Releases the keys in `grabbed` and grabs those of the current
+    /// shortcuts; returns whether every one of them is held back.
+    fn grab_current(conn: &impl Connection, root: u32, grabbed: &mut Vec<(u8, ModMask)>) -> bool {
+        for (key, m) in grabbed.drain(..) {
+            for l in locks() {
                 let _ = conn.ungrab_key(key, root, m | l);
             }
         }
         let _ = conn.flush();
+        let (first, second) = super::super::current_shortcuts();
+        let mut all = true;
+        for s in std::iter::once(&first).chain(&second) {
+            let (g, swallow) = grab(conn, root, s);
+            grabbed.extend(g);
+            all &= swallow;
+        }
+        all
+    }
+
+    /// Grabs the shortcut's key (with every Caps Lock / Num Lock state), so
+    /// it does not also type into the app. Returns the grabbed (key, mask)
+    /// and whether the key is held back (see [`swallows`]).
+    fn grab(conn: &impl Connection, root: u32, s: &Shortcut) -> (Option<(u8, ModMask)>, bool) {
+        let locks = locks();
         if s.key.is_none() {
             return (None, swallows(false, &[]));
         }
@@ -198,7 +211,8 @@ mod x11 {
         .context("select raw key events")?;
         conn.flush()?;
         let mut generation = super::super::shortcut_generation();
-        let (mut grabbed, swallow) = grab(&conn, root, &super::super::current_shortcut(), None);
+        let mut grabbed = Vec::new();
+        let swallow = grab_current(&conn, root, &mut grabbed);
         // The grab's result, not a constant: a failed XGrabKey means the
         // key also reaches the focused app.
         started(1, swallow, ready);
@@ -221,8 +235,7 @@ mod x11 {
             let now = super::super::shortcut_generation();
             if now != generation {
                 generation = now;
-                let (g, swallow) = grab(&conn, root, &super::super::current_shortcut(), grabbed);
-                grabbed = g;
+                let swallow = grab_current(&conn, root, &mut grabbed);
                 ACTIVE_TAP.store(swallow, Ordering::Release);
             }
             let mut pfd = libc::pollfd {
@@ -245,6 +258,7 @@ mod portal {
 
     pub(super) const DICTATE: &str = "dictate";
     pub(super) const COMMAND: &str = "command";
+    pub(super) const SECOND: &str = "dictate-second-language";
 
     /// The shortcut in the notation of the XDG "shortcuts" specification
     /// ("CTRL+SHIFT+space"); a modifier-only shortcut cannot be bound by
@@ -298,13 +312,23 @@ mod portal {
             .create_session(CreateSessionOptions::default())
             .await
             .context("global shortcuts session")?;
-        let s = super::super::current_shortcut();
-        let shortcuts = [
+        let (s, second) = super::super::current_shortcuts();
+        let mut shortcuts = vec![
             NewShortcut::new(DICTATE, "Dictate (hold to talk)")
                 .preferred_trigger(trigger(&s, None).as_str()),
             NewShortcut::new(COMMAND, "Dictation command mode (hold)")
                 .preferred_trigger(trigger(&s, Some(s.command_modifier())).as_str()),
         ];
+        if let Some(s2) = &second {
+            let n = NewShortcut::new(SECOND, "Dictate in the second language (hold to talk)");
+            // Modifiers alone cannot be bound, and the first shortcut may
+            // already have the replacement: the user picks the keys then.
+            shortcuts.push(match s2.key {
+                Some(_) => n.preferred_trigger(trigger(s2, None).as_str()),
+                None => n,
+            });
+        }
+        let mut check = async_io::Timer::interval(std::time::Duration::from_secs(1)).fuse();
         let mut activated = gs.receive_activated().await?.fuse();
         let mut deactivated = gs.receive_deactivated().await?.fuse();
         started(2, true, ready);
@@ -331,7 +355,8 @@ mod portal {
                     if !held {
                         held = true;
                         let command = a.shortcut_id() == COMMAND;
-                        forward(&tx, Some(KeyEvent::TriggerDown { command }));
+                        let second = a.shortcut_id() == SECOND;
+                        forward(&tx, Some(KeyEvent::TriggerDown { command, second }));
                     }
                 }
                 d = deactivated.next() => {
@@ -339,6 +364,14 @@ mod portal {
                     if held {
                         held = false;
                         forward(&tx, Some(KeyEvent::TriggerUp));
+                    }
+                }
+                _ = check.next() => {
+                    // A session binds its shortcuts once. When the second
+                    // language is switched on or off, this one ends and the
+                    // supervisor opens a new one.
+                    if !held && super::super::current_shortcuts().1.is_some() != second.is_some() {
+                        bail!("the second shortcut was switched on or off");
                     }
                 }
             }

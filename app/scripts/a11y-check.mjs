@@ -50,6 +50,7 @@ const click = async (page, sel) => {
 /** Every screen and state. `url` is relative to the preview; `act` runs after load. */
 const STATES = [
   ...["home", "history", "dictionary", "snippets", "styles", "models", "settings", "help"].map((s) => ({ id: s, url: `/#/${s}` })),
+  { id: "settings-second-language", url: "/?managed=0&second=1#/settings" },
   { id: "home-recording", url: "/#/home", act: (p) => emit(p, "phase", { phase: "recording", mode: "dictate", hands_free: true }) },
   { id: "home-processing", url: "/#/home", act: (p) => emit(p, "phase", { phase: "processing", mode: "dictate" }) },
   { id: "home-unmanaged-first", url: "/?managed=0&history=0#/home" },

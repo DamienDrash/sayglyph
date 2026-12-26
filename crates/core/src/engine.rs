@@ -285,6 +285,7 @@ fn merge_unlocked(current: Settings, mut new: Settings, locked: &[&str]) -> Sett
             "history_retention_days" => new.history_retention_days = current.history_retention_days,
             "cleanup" => new.cleanup = current.cleanup,
             "language" => new.language = current.language.clone(),
+            "second_language" => new.second_language = current.second_language.clone(),
             "command_mode" => new.command_mode = current.command_mode,
             "context_from_selection" => new.context_from_selection = current.context_from_selection,
             "learn_from_corrections" => new.learn_from_corrections = current.learn_from_corrections,
@@ -319,6 +320,22 @@ impl Default for Options {
     }
 }
 
+/// Tells the key listener which shortcuts to act on.
+fn set_shortcuts(s: &Settings) {
+    let second = s.usable_second_language().map(|l| l.trigger.clone());
+    crate::hotkey::set_shortcuts(s.trigger.clone(), second);
+}
+
+/// The language of a dictation started with the first or second shortcut;
+/// `None` detects it.
+fn dictation_language(s: &Settings, second: bool) -> Option<String> {
+    let language = match s.usable_second_language() {
+        Some(l) if second => &l.language,
+        _ => &s.language,
+    };
+    (language != "auto").then(|| language.clone())
+}
+
 pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
     if crate::TEST_HOOKS && !cfg!(debug_assertions) {
         log::warn!("built with test hooks: not for release");
@@ -329,7 +346,7 @@ pub fn spawn(options: Options, callback: Callback) -> Result<Handle> {
         Settings::default()
     });
     let effective = policy.apply(settings);
-    crate::hotkey::set_shortcut(effective.settings.trigger.clone());
+    set_shortcuts(&effective.settings);
     let mut store_error = None;
     let store = match Store::open_default() {
         Ok(s) => Some(s),
@@ -389,6 +406,8 @@ struct Recording {
     /// Set after a short tap: waiting whether a second tap follows.
     tap_released: Option<Instant>,
     app: AppInfo,
+    /// The language of this dictation; `None` detects it.
+    language: Option<String>,
     /// Names and terms near the caret, read when the recording started
     /// (hints from the field, opt-in). In memory only.
     context_terms: Vec<String>,
@@ -471,9 +490,10 @@ impl Worker {
         let allowed = |m: &crate::models::ModelInfo| policy.model_allowed(m.id);
         // Parakeet with a language it does not know, or a Whisper model
         // installed since: the plan changes, and the models are loaded anew.
-        let plan = crate::speech::plan(
+        let plan = crate::speech::plan_two(
             &s.speech_model,
             &s.language,
+            s.usable_second_language().map(|l| l.language.as_str()),
             crate::models::installed,
             allowed,
         );
@@ -488,7 +508,7 @@ impl Worker {
             self.live.shutdown();
             self.live.reset_device();
             self.transcriber = None;
-            match Transcriber::load_configured(&s.speech_model, &s.language, allowed) {
+            match plan.and_then(|p| Transcriber::load_plan(&s.speech_model, p)) {
                 Ok(t) => self.transcriber = Some(Arc::new(t)),
                 Err(e) => {
                     self.phase(Phase::Unavailable {
@@ -597,7 +617,7 @@ impl Worker {
     fn handle(&mut self, cmd: Command) {
         let s = self.settings();
         match cmd {
-            Command::Key(KeyEvent::TriggerDown { command }) => {
+            Command::Key(KeyEvent::TriggerDown { command, second }) => {
                 if let Some(rec) = &mut self.rec {
                     if rec.tap_released.take().is_some() {
                         // Second tap: hands-free until the next tap.
@@ -617,7 +637,7 @@ impl Worker {
                 } else {
                     Mode::Dictate
                 };
-                self.start(mode, false);
+                self.start(mode, false, dictation_language(&s, second));
             }
             Command::Key(KeyEvent::TriggerUp) => {
                 let Some(rec) = &mut self.rec else { return };
@@ -662,7 +682,7 @@ impl Worker {
                 if self.rec.is_some() {
                     self.finish();
                 } else {
-                    self.start(mode, true);
+                    self.start(mode, true, dictation_language(&s, false));
                 }
             }
             Command::Stop => {
@@ -703,7 +723,7 @@ impl Worker {
             }
             Command::InsertRaw => self.insert_raw(&s),
             Command::ReloadSettings | Command::ReloadModels => {
-                crate::hotkey::set_shortcut(s.trigger.clone());
+                set_shortcuts(&s);
                 if self.rec.is_none() {
                     self.load_models();
                 }
@@ -807,7 +827,7 @@ impl Worker {
         }
     }
 
-    fn start(&mut self, mode: Mode, hands_free: bool) {
+    fn start(&mut self, mode: Mode, hands_free: bool, language: Option<String>) {
         if self.refuse_invalid_policy() {
             return;
         }
@@ -860,7 +880,7 @@ impl Worker {
         }
         // Read while the person speaks, so it adds no wait afterwards.
         let context_terms = if mode == Mode::Dictate {
-            self.field_hints(&app, &s)
+            self.field_hints(&app, &s, language.as_deref())
         } else {
             Vec::new()
         };
@@ -870,6 +890,7 @@ impl Worker {
             started: Instant::now(),
             tap_released: None,
             app,
+            language,
             context_terms,
         });
         self.phase(Phase::Recording { mode, hands_free });
@@ -880,7 +901,8 @@ impl Worker {
 
     /// Starts or collects a live-text pass while recording (see `live`).
     fn live_tick(&mut self) {
-        if self.rec.is_none() || !self.options.live_text {
+        let Some(rec) = &self.rec else { return };
+        if !self.options.live_text {
             return;
         }
         let s = self.settings();
@@ -892,7 +914,7 @@ impl Worker {
             return;
         };
         let opts = stt::Options {
-            language: (s.language != "auto").then(|| s.language.clone()),
+            language: rec.language.clone(),
             vocabulary: Vec::new(),
         };
         let recognise = crate::live::recogniser(Arc::clone(t), opts);
@@ -913,14 +935,13 @@ impl Worker {
 
     /// Names and terms before the caret, if hints from the field are on.
     /// The text itself is dropped here; only capped single terms remain.
-    fn field_hints(&self, app: &AppInfo, s: &Settings) -> Vec<String> {
+    fn field_hints(&self, app: &AppInfo, s: &Settings, language: Option<&str>) -> Vec<String> {
         if !s.context_from_field || !self.field_readable(app) {
             return Vec::new();
         }
         let Some(text) = context::text_before_caret(hints::CONTEXT_CHARS) else {
             return Vec::new();
         };
-        let language = (s.language != "auto").then_some(s.language.as_str());
         hints::extract_terms(&text, language)
     }
 
@@ -1114,7 +1135,7 @@ impl Worker {
         let transcript = transcriber.transcribe(
             samples,
             &stt::Options {
-                language: (s.language != "auto").then(|| s.language.clone()),
+                language: rec.language.clone(),
                 vocabulary: hints::stt_vocabulary(
                     &pipeline::vocabulary(&dictionary),
                     &rec.context_terms,
@@ -1384,5 +1405,55 @@ impl TempDir {
 impl Drop for TempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::SecondLanguage;
+
+    fn settings(language: &str, second: Option<(&str, &str)>) -> Settings {
+        Settings {
+            trigger: "ctrl+shift+space".parse().unwrap(),
+            language: language.into(),
+            second_language: second.map(|(trigger, language)| SecondLanguage {
+                trigger: trigger.parse().unwrap(),
+                language: language.into(),
+            }),
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn each_shortcut_dictates_in_its_language() {
+        let lang = |s: &Settings, second| dictation_language(s, second);
+        let s = settings("de", Some(("right-ctrl", "en")));
+        assert_eq!(lang(&s, false).as_deref(), Some("de"));
+        assert_eq!(lang(&s, true).as_deref(), Some("en"));
+        let s = settings("de", Some(("right-ctrl", "auto")));
+        assert_eq!(lang(&s, true), None);
+        // Switched off, or with a shortcut that cannot be used.
+        for s in [
+            settings("de", None),
+            settings("de", Some(("ctrl+shift+space", "en"))),
+        ] {
+            assert_eq!(lang(&s, true).as_deref(), Some("de"));
+        }
+    }
+
+    #[test]
+    fn a_language_set_by_the_organisation_covers_the_second_shortcut() {
+        let policy = Policy {
+            language: Some("de".into()),
+            ..Policy::default()
+        };
+        let mine = settings("fr", Some(("right-ctrl", "en")));
+        let e = policy.apply(mine.clone());
+        assert_eq!(e.settings.language, "de");
+        assert_eq!(e.settings.second_language, None);
+        // The user's own choice is kept for when the policy is gone.
+        let saved = merge_unlocked(mine.clone(), e.settings, &e.locked);
+        assert_eq!(saved.second_language, mine.second_language);
     }
 }
