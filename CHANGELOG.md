@@ -5,6 +5,7 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 ## Unreleased
 
 ### Fixed
+- Speech from a quiet microphone is recognised. Recordings below a fixed level were taken for silence and gave no text. Sayglyph now compares the recording with its own background noise and raises quiet speech to a normal level; silence, steady noise and single clicks are still skipped.
 - Numbers in settings this version does not know keep their exact value when the settings file is saved.
 
 ## Sayglyph v1.1.0 — 2026-12-07

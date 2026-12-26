@@ -346,19 +346,62 @@ pub fn resample_linear(input: &[f32], from: u32, to: u32) -> Vec<f32> {
         .collect()
 }
 
+/// Level (RMS) of each 30 ms frame.
+fn frame_levels(samples: &[f32]) -> Vec<f32> {
+    samples
+        .chunks(480)
+        .map(|f| (f.iter().map(|s| s * s).sum::<f32>() / f.len() as f32).sqrt())
+        .collect()
+}
+
 /// Share of 30 ms frames above a speech energy threshold. Used to skip
 /// recognition of pure silence (where Whisper tends to hallucinate).
+/// Speech from a quiet microphone can stay below it: [`quiet_speech_gain`].
 pub fn speech_ratio(samples: &[f32]) -> f32 {
-    const FRAME: usize = 480;
-    let frames: Vec<f32> = samples
-        .chunks(FRAME)
-        .map(|f| (f.iter().map(|s| s * s).sum::<f32>() / f.len() as f32).sqrt())
-        .collect();
+    let frames = frame_levels(samples);
     if frames.is_empty() {
         return 0.0;
     }
     let loud = frames.iter().filter(|&&r| r > 0.006).count();
     loud as f32 / frames.len() as f32
+}
+
+/// For a recording below the threshold of [`speech_ratio`]: the gain that
+/// brings it to a normal level if it sounds like quiet speech, `None` if it
+/// is silence, steady noise or a few clicks.
+///
+/// Speech stands out from the recording's own background, in stretches of
+/// at least 120 ms. Hum and hiss keep one level, and a click is shorter.
+pub fn quiet_speech_gain(samples: &[f32]) -> Option<f32> {
+    /// Below this even a silent room of a normal microphone is louder.
+    const FAINTEST: f32 = 0.0008;
+    /// How far above the background speech must be (about 10 dB).
+    const ABOVE: f32 = 3.0;
+    const STRETCH: usize = 4;
+    /// At least 0.3 s of such stretches.
+    const ENOUGH: usize = 10;
+    const TARGET: f32 = 0.05;
+    const MAX_GAIN: f32 = 32.0;
+
+    let levels = frame_levels(samples);
+    let mut sorted = levels.clone();
+    sorted.sort_unstable_by(f32::total_cmp);
+    let background = *sorted.get(sorted.len() / 10)?;
+    let threshold = (background * ABOVE).max(FAINTEST);
+    let mut speech: Vec<f32> = levels
+        .chunk_by(|a, b| (*a > threshold) == (*b > threshold))
+        .filter(|c| c[0] > threshold && c.len() >= STRETCH)
+        .flatten()
+        .copied()
+        .collect();
+    if speech.len() < ENOUGH {
+        return None;
+    }
+    speech.sort_unstable_by(f32::total_cmp);
+    let loud = speech[speech.len() * 9 / 10];
+    let peak = samples.iter().fold(0.0f32, |p, s| p.max(s.abs()));
+    // Never clip, never make it quieter.
+    Some((TARGET / loud).min(0.9 / peak).clamp(1.0, MAX_GAIN))
 }
 
 /// Reads a WAV file and returns 16 kHz mono samples.
@@ -427,6 +470,69 @@ mod tests {
         let tone: Vec<f32> = (0..16_000).map(|i| (i as f32 * 0.05).sin() * 0.1).collect();
         assert!(speech_ratio(&tone) > 0.9);
         assert_eq!(speech_ratio(&[]), 0.0);
+    }
+
+    /// `secs` of noise at `level` (RMS), the same on every run.
+    fn noise(secs: f32, level: f32) -> Vec<f32> {
+        let mut x = 0x2545_F491u32;
+        (0..(secs * 16_000.0) as usize)
+            .map(|_| {
+                x ^= x << 13;
+                x ^= x >> 17;
+                x ^= x << 5;
+                (x as f32 / u32::MAX as f32 - 0.5) * 12f32.sqrt() * level
+            })
+            .collect()
+    }
+
+    /// Syllables of 0.2 s with pauses of 0.1 s over background noise.
+    fn syllables(level: f32, background: f32) -> Vec<f32> {
+        noise(4.0, background)
+            .into_iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let on = i % 4_800 < 3_200;
+                n + if on {
+                    (i as f32 * 0.08).sin() * level * 1.414
+                } else {
+                    0.0
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn quiet_speech_is_found_and_raised() {
+        for (level, background) in [(0.005, 0.0005), (0.002, 0.0003), (0.0015, 0.0)] {
+            let s = syllables(level, background);
+            assert!(speech_ratio(&s) < 0.02, "{level}: would not need this");
+            let gain = quiet_speech_gain(&s).expect("quiet speech");
+            let raised: Vec<f32> = s.iter().map(|v| v * gain).collect();
+            assert!(speech_ratio(&raised) > 0.3, "{level}: gain {gain}");
+            assert!(raised.iter().all(|v| v.abs() <= 0.9 + 1e-3));
+        }
+    }
+
+    #[test]
+    fn silence_noise_and_clicks_are_not_quiet_speech() {
+        assert_eq!(quiet_speech_gain(&[]), None);
+        assert_eq!(quiet_speech_gain(&vec![0.0; 48_000]), None);
+        for level in [0.0002, 0.001, 0.003, 0.005] {
+            assert_eq!(quiet_speech_gain(&noise(4.0, level)), None, "{level}");
+        }
+        // Mains hum.
+        let hum: Vec<f32> = (0..64_000)
+            .map(|i| (i as f32 * 50.0 * std::f32::consts::TAU / 16_000.0).sin() * 0.004)
+            .collect();
+        assert_eq!(quiet_speech_gain(&hum), None);
+        // Typing: 40 ms clicks, four a second.
+        let mut typing = noise(5.0, 0.0004);
+        for (i, v) in typing.iter_mut().enumerate() {
+            if i % 4_000 < 640 {
+                *v *= 12.0;
+            }
+        }
+        assert_eq!(quiet_speech_gain(&typing), None);
     }
 
     #[test]
