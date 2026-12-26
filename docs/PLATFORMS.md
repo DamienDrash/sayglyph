@@ -9,7 +9,7 @@ Sayglyph runs on macOS, Windows and Linux. Recognition and clean-up run on your 
 | Dictation shortcut (default) | hold **fn** | hold **right Ctrl** | hold **right Ctrl** (X11); **Ctrl+Shift+Space** on Wayland, set by the desktop |
 | Command mode | shortcut + the first of ⌃, ⌥, ⇧ it does not use | shortcut + **Shift** (right Ctrl+Shift) | as Windows; on Wayland a second shortcut of the desktop |
 | Speech model on | GPU (Metal) | processor (CPU); GPU builds optional | processor (CPU); GPU builds optional |
-| New installations start with | Whisper Large v3 Turbo (Q5), clean-up with the local model, live text | Whisper Small (Q5), clean-up by rules, live text once fast enough | as Windows |
+| New installations start with | Whisper Large v3 Turbo (Q5), clean-up with the local model, live text | Parakeet if it knows your languages, else Whisper Small (Q5); clean-up by rules, live text once fast enough | as Windows |
 | Lives in | menu bar | notification area (system tray) | system tray (needs AppIndicator support, see below) |
 | Database key in | Keychain | Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 | Organisation policy | configuration profile | Group Policy / registry | `/etc/sayglyph/policy.json` |
@@ -106,7 +106,8 @@ Transcribing a file accepts WAV everywhere; other formats need `ffmpeg` on the `
 
 The released Windows and Linux builds run the models on the processor, which works on every computer. The goal is at most 2 seconds from releasing the shortcut to the text for 10 seconds of speech on a 4–8 core laptop. Measured ([latency notes](research/2026-12-02-latency.md)), the default models of the Mac do not reach that there: Whisper Large v3 Turbo takes 10–20 s for 10 s of speech on the processor, the clean-up model Qwen3 4B another 7–15 s. So CPU-only builds start with:
 
-- **Whisper Small (Q5)** (190 MB): about 2 s for 10 s of speech on 4 cores, good for English and the large European languages. *Whisper Base (Q5)* (60 MB) takes under 1 s but makes more mistakes; Large v3 Turbo stays available for accuracy over speed. Choose under Models.
+- **[Parakeet](#parakeet)** (670 MB), recommended in onboarding if it knows all your likely languages: the dictation language or, with *Automatic*, those of your system and of Sayglyph.
+- **Whisper Small (Q5)** (190 MB) otherwise: about 2 s for 10 s of speech on 4 cores, good for English and the large European languages. *Whisper Base (Q5)* (60 MB) takes under 1 s but makes more mistakes; Large v3 Turbo stays available for accuracy over speed. Choose under Models.
 - **Clean-up by rules** (fillers, dictionary, snippets, spoken commands). The local language model can be switched on in Settings → Clean-up; on the processor it adds several seconds per dictation.
 - **Half the logical cores** for recognition (at least 4, at most 8): whisper.cpp's threads wait for each other at every step, so a second thread on a hyper-threaded core or on a busy core slows it down instead of up.
 - **Live text** only after a dictation showed that recognition runs faster than 0.3 × real time on this computer.
@@ -119,7 +120,8 @@ Settings that were saved before keep their values.
 
 - Choose it under Models. For a dictation language it does not know, an installed Whisper model recognises instead; with *Automatic*, speech that turns out to be in another language is recognised again with that Whisper model. The Models screen says which one.
 - It takes no hints from the dictionary while listening; dictionary spellings are applied to the text afterwards.
-- Not the default: it dropped single words in two longer samples where Whisper did not, and it does not cover every language Sayglyph offers.
+- With 30 recordings of people in each of five languages on x86 processors, it made fewer mistakes than Whisper Small in German, French and Russian and about as many in English and Portuguese, in a third to a tenth of the time.
+- It dropped single words in two longer samples where Whisper did not. If that happens to you, choose a Whisper model under Models.
 
 #### Parakeet libraries
 
