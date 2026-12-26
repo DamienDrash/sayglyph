@@ -4335,6 +4335,7 @@ dependencies = [
  "objc2-foundation",
  "plist",
  "rusqlite",
+ "sayglyph-gpu",
  "sayglyph-llm-protocol",
  "semver",
  "serde",
@@ -4347,6 +4348,15 @@ dependencies = [
  "whisper-rs",
  "windows 0.62.2",
  "x11rb 0.14.0",
+]
+
+[[package]]
+name = "sayglyph-gpu"
+version = "1.1.0"
+dependencies = [
+ "cc",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4363,6 +4373,7 @@ version = "1.1.0"
 dependencies = [
  "anyhow",
  "llama-cpp-2",
+ "sayglyph-gpu",
  "sayglyph-llm-protocol",
 ]
 

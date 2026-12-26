@@ -27,7 +27,7 @@ use anyhow::{Context, Result, bail};
 use sayglyph_core::live::{self, Cadence};
 use sayglyph_core::settings::{Category, CleanupLevel, Settings, Style};
 use sayglyph_core::stt::{self, Transcriber};
-use sayglyph_core::{audio, llm::Llm, models, pipeline};
+use sayglyph_core::{audio, gpu, llm::Llm, models, pipeline};
 
 struct Args {
     model: String,
@@ -48,7 +48,7 @@ struct Args {
 
 fn args() -> Result<Args> {
     let mut a = Args {
-        model: models::DEFAULT_SPEECH.into(),
+        model: models::default_speech(gpu::available()).into(),
         file: None,
         cpu: false,
         threads: None,
@@ -116,7 +116,7 @@ fn main() -> Result<()> {
         "model {} loaded in {} ms (gpu: {}, threads: {})",
         a.model,
         t0.elapsed().as_millis(),
-        !a.cpu && stt::GPU_BUILD,
+        !a.cpu && gpu::available(),
         a.threads.unwrap_or_else(stt::default_threads)
     );
     let opts = stt::Options {

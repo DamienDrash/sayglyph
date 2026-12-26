@@ -8,8 +8,8 @@ Sayglyph runs on macOS, Windows and Linux. Recognition and clean-up run on your 
 | Download | `.dmg` | `.exe` (NSIS, per user) or `.msi` | `.deb`, `.rpm` or `.AppImage` |
 | Dictation shortcut (default) | hold **fn** | hold **right Ctrl** | hold **right Ctrl** (X11); **Ctrl+Shift+Space** on Wayland, set by the desktop |
 | Command mode | shortcut + the first of ⌃, ⌥, ⇧ it does not use | shortcut + **Shift** (right Ctrl+Shift) | as Windows; on Wayland a second shortcut of the desktop |
-| Speech model on | GPU (Metal) | processor (CPU); GPU builds optional | processor (CPU); GPU builds optional |
-| New installations start with | Whisper Large v3 Turbo (Q5), clean-up with the local model, live text | Whisper Small (Q5), clean-up by rules, live text once fast enough | as Windows |
+| Speech model on | GPU (Metal) | [graphics card](#graphics-card) (Vulkan) if there is one with 6 GB, else processor | as Windows |
+| New installations start with | Whisper Large v3 Turbo (Q5), clean-up with the local model, live text | without a graphics card: Whisper Small (Q5), clean-up by rules, live text once fast enough; with one: as macOS | as Windows |
 | Lives in | menu bar | notification area (system tray) | system tray (needs AppIndicator support, see below) |
 | Database key in | Keychain | Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 | Organisation policy | configuration profile | Group Policy / registry | `/etc/sayglyph/policy.json` |
@@ -104,7 +104,7 @@ Transcribing a file accepts WAV everywhere; other formats need `ffmpeg` on the `
 
 ## Speed on the processor
 
-The released Windows and Linux builds run the models on the processor, which works on every computer. The goal is at most 2 seconds from releasing the shortcut to the text for 10 seconds of speech on a 4–8 core laptop. Measured ([latency notes](research/2026-12-02-latency.md)), the default models of the Mac do not reach that there: Whisper Large v3 Turbo takes 10–20 s for 10 s of speech on the processor, the clean-up model Qwen3 4B another 7–15 s. So CPU-only builds start with:
+Without a [graphics card](#graphics-card), Windows and Linux run the models on the processor. The goal is at most 2 seconds from releasing the shortcut to the text for 10 seconds of speech on a 4–8 core laptop. Measured ([latency notes](research/2026-12-02-latency.md)), the default models of the Mac do not reach that there: Whisper Large v3 Turbo takes 10–20 s for 10 s of speech on the processor, the clean-up model Qwen3 4B another 7–15 s. So computers without a graphics card start with:
 
 - **Whisper Small (Q5)** (190 MB): about 2 s for 10 s of speech on 4 cores, good for English and the large European languages. *Whisper Base (Q5)* (60 MB) takes under 1 s but makes more mistakes; Large v3 Turbo stays available for accuracy over speed. Choose under Models.
 - **Clean-up by rules** (fillers, dictionary, snippets, spoken commands). The local language model can be switched on in Settings → Clean-up; on the processor it adds several seconds per dictation.
@@ -133,32 +133,48 @@ cd app && npx tauri build --features parakeet
 
 Without the feature, nothing of this is needed, and choosing Parakeet makes a Whisper model recognise instead. Updating sherpa-onnx: raise the exact version of the `sherpa-onnx` crate in `crates/core/Cargo.toml`, then put the new release's version and the SHA-256 of each archive (the `digest` GitHub lists for the release asset, checked against a download) into the script.
 
-A graphics card is faster still: see [GPU builds](#gpu-builds).
+<a id="gpu-builds"></a>
 
-## GPU builds
+## Graphics card
 
-The released Windows and Linux packages run on the processor so that they start on every computer. If you have a graphics card, you can build Sayglyph yourself so that speech recognition and clean-up run on it. That is several times faster and makes the Mac's defaults usable: Large v3 Turbo, clean-up with the local language model and live text.
+The Windows and Linux packages carry a Vulkan back end next to the processor's. When Sayglyph first loads a model or sets the defaults of a new installation, it asks the graphics drivers which devices there are and decides once per run:
 
-**Vulkan** works with most AMD, Intel and NVIDIA graphics cards. **CUDA** is for NVIDIA cards only and is usually the fastest there.
+- **Used**: a graphics card of its own with at least 6 GB of memory (enough for both default models) and a Vulkan 1.2 driver. With several, the one with the most memory; the others get no work.
+- **Not used unless you ask**: a graphics unit inside the processor, a card with less memory, and the virtual cards of virtual machines. It is not measured whether they are faster than the processor.
+- **Never used**: software devices such as llvmpipe and SwiftShader, which are the processor again, only slower.
 
-What you need besides the normal build requirements (Rust, Node.js 22, CMake, a C/C++ compiler):
+Everything else runs on the processor, with the [defaults for it](#speed-on-the-processor). No Vulkan driver is needed to start Sayglyph. With a card, new installations start with the Mac's defaults: Large v3 Turbo, clean-up with the local language model and live text. Settings that were saved before keep their values, also when a card is added or removed; Models marks the speech model recommended for this computer.
 
-| | Vulkan | CUDA |
-|---|---|---|
-| **Linux** (Debian/Ubuntu) | `sudo apt install libvulkan-dev glslc` and a Vulkan driver (`mesa-vulkan-drivers`, or your vendor's driver); check with `vulkaninfo --summary` | the [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) and the NVIDIA driver |
-| **Windows** | the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) (sets `VULKAN_SDK`) and a current graphics driver | the [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) and the NVIDIA driver |
+`sayglyph doctor` says in the line *Models run on* what is used. The variable `SAYGLYPH_GPU` changes the decision: `off` keeps everything on the processor, `on` also accepts the devices of the second group.
 
-Build:
+If the card fails, the processor takes over. The devices are listed in a separate process, so a broken driver cannot stop the app. If loading the speech model on the card ends the app twice in a row, Sayglyph leaves the card alone until its driver or Sayglyph is updated. If the language model fails on the card, the processor answers and runs it until the next start; if the card does not answer in time, that one dictation gets the clean-up by rules.
+
+How much faster a card is has not been measured for these packages: the project's test machines have none. CI checks that the packages build, start without Vulkan, stay on the processor without a card, and that through Vulkan on a software device recognition gives the same text and the language model the same words as on the processor (capitals and commas can differ) ([gpu.yml](../.github/workflows/gpu.yml)). Reports are welcome.
+
+### Building with Vulkan
+
+`scripts/vulkan-sdk.sh` builds the headers and the shader compiler from pinned commits into `target/vulkan-sdk` (a few minutes, needs git, CMake, Python 3 and a C++ compiler); the LunarG SDK is not needed. Then, as the release does:
 
 ```sh
-git clone https://github.com/DamienDrash/sayglyph && cd sayglyph
-scripts/sidecars.sh --features sayglyph-model-host/vulkan    # language model on the GPU
-cd app && npm ci && npx tauri build -- --features vulkan     # speech recognition on the GPU
+scripts/vulkan-sdk.sh
+scripts/sidecars.sh --features sayglyph/vulkan,sayglyph-model-host/vulkan
+cd app && npm ci && npx tauri build --features vulkan
 ```
 
-Replace `vulkan` with `cuda` in both lines for CUDA. The installers are in `target/release/bundle/` (NSIS and MSI on Windows; deb, rpm and AppImage on Linux). Your own build is not code-signed. It still looks for updates to the official releases, and installing one would replace it with the processor build: switch off *Check for updates automatically* in Settings → Updates and build again for a new version.
+On Windows, first set `CMAKE_GENERATOR` to `Ninja` (Visual Studio's CMake component contains it) and `CARGO_TARGET_DIR` to a short folder such as `D:\t`; the installers are then in its `release\bundle`. ggml's build nests two CMake projects: with MSBuild, the paths pass 260 characters.
 
-GPU builds start with the Mac's defaults. A Vulkan build links the Vulkan loader, so it does not start on a computer without a Vulkan driver (virtual machines, some servers). That is why the released packages stay on the processor for now; one package that uses the graphics card when there is one is planned after 1.0.
+`target/vulkan-sdk` also holds an empty library in place of the Vulkan loader. The program must not depend on the loader, so `crates/gpu/src/loader.c` defines the four functions ggml links directly and opens the real loader at run time. If an update of whisper.cpp or llama.cpp links another function, the build fails with its name: add it there. Updating the headers and shaderc: change the commits in the script; the revisions of glslang, SPIRV-Headers and SPIRV-Tools are those in shaderc's `DEPS` file.
+
+### Building with CUDA
+
+NVIDIA cards can also use CUDA. That needs the [CUDA toolkit](https://developer.nvidia.com/cuda-downloads) at build time and always uses the card:
+
+```sh
+scripts/sidecars.sh --features sayglyph-model-host/cuda
+cd app && npm ci && npx tauri build --features cuda
+```
+
+The installers are in `target/release/bundle/`. Your own build is not code-signed. It still looks for updates to the official releases, and installing one would replace it with the package described above: switch off *Check for updates automatically* in Settings → Updates and build again for a new version.
 
 ## Organisation policy
 

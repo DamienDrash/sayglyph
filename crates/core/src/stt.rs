@@ -13,15 +13,6 @@ use whisper_rs::{
     FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters, WhisperVadParams,
 };
 
-/// Whether this build recognises speech on a GPU: Metal on macOS, Vulkan or
-/// CUDA where those features are compiled in. A Vulkan build without a
-/// working driver still falls back to the CPU at run time.
-pub const GPU_BUILD: bool = cfg!(any(
-    target_os = "macos",
-    feature = "vulkan",
-    feature = "cuda"
-));
-
 /// Whether this build has the Parakeet engine (feature `parakeet`).
 pub const PARAKEET_BUILD: bool = cfg!(feature = "parakeet");
 
@@ -56,7 +47,7 @@ pub struct Transcriber {
 pub fn default_threads() -> usize {
     threads_for(
         std::thread::available_parallelism().map_or(4, |n| n.get()),
-        GPU_BUILD,
+        crate::gpu::available(),
     )
 }
 
@@ -95,7 +86,7 @@ pub struct Transcript {
 
 impl Transcriber {
     pub fn load(model_id: &str, model: &Path, vad_model: Option<PathBuf>) -> Result<Self> {
-        Self::load_with(model_id, model, vad_model, GPU_BUILD)
+        Self::load_with(model_id, model, vad_model, crate::gpu::available())
     }
 
     /// Like [`Transcriber::load`]; `gpu: false` keeps everything on the CPU
@@ -110,17 +101,55 @@ impl Transcriber {
         let path = model
             .to_str()
             .ok_or_else(|| anyhow!("model path is not UTF-8"))?;
-        let mut params = WhisperContextParameters::default();
-        params.use_gpu(gpu && GPU_BUILD);
-        let ctx = WhisperContext::new_with_params(path, params)
-            .with_context(|| format!("load speech model {model_id}"))?;
-        Ok(Self {
-            backend: Backend::Whisper { ctx, vad_model },
-            model_id: model_id.to_string(),
-            threads: default_threads(),
-            loaded_for: None,
-            standby: None,
-        })
+        let load = |gpu: bool| -> Result<Self> {
+            let mut params = WhisperContextParameters::default();
+            params.use_gpu(gpu);
+            let ctx = WhisperContext::new_with_params(path, params)
+                .with_context(|| format!("load speech model {model_id}"))?;
+            Ok(Self {
+                backend: Backend::Whisper {
+                    ctx,
+                    vad_model: vad_model.clone(),
+                },
+                model_id: model_id.to_string(),
+                threads: default_threads(),
+                loaded_for: None,
+                standby: None,
+            })
+        };
+        // A graphics card found at run time has to prove itself: load the
+        // model and recognise a second of silence, which also builds the
+        // shaders before the first dictation.
+        if gpu && let Some(d) = crate::gpu::device() {
+            let tried = crate::gpu::trial(|| {
+                anyhow::ensure!(sayglyph_gpu::enable(&d.id()), "no Vulkan loader");
+                let t = load(true)?;
+                t.warm_up()?;
+                Ok(t)
+            });
+            match tried {
+                Ok(t) => return Ok(t),
+                Err(e) => log::warn!("{}: {e:#}; the processor recognises", d.name),
+            }
+        }
+        load(gpu && crate::gpu::BUILT_IN)
+    }
+
+    /// Recognises a second of silence and ignores the result.
+    fn warm_up(&self) -> Result<()> {
+        match &self.backend {
+            Backend::Whisper { ctx, .. } => {
+                let silence = vec![0.0; crate::audio::TARGET_RATE as usize];
+                let opts = Options {
+                    language: Some("en".into()),
+                    ..Options::default()
+                };
+                self.whisper(ctx, None, &silence, &opts, Some(&AtomicBool::new(false)))
+                    .map(drop)
+            }
+            #[cfg(feature = "parakeet")]
+            Backend::Parakeet(_) => Ok(()),
+        }
     }
 
     /// Loads a Parakeet model from its folder. It runs on the processor, with

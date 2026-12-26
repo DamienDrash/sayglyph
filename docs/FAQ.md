@@ -58,7 +58,7 @@ Mostly, yes. Recognition and clean-up run on your computer and need no network.
 - *Organisations*: point Sayglyph at your own model mirror with the policy keys `ModelSource` and `ModelMirrorUrl` (an `https://` address laid out like Hugging Face), or distribute the model files yourself and switch downloads off: [enterprise/DEPLOYMENT.md](enterprise/DEPLOYMENT.md#download-source-and-model-mirror).
 
 **How much memory do I need?**
-On macOS 8 GB; 16 GB is recommended for the default clean-up model. On a Mac with 8 GB, choose Qwen2.5 1.5B. On Windows and Linux the released builds run the models on the processor; smaller models or clean-up level *Light* (no language model) make it faster, and builds for a graphics card can be made from source ([GPU builds](PLATFORMS.md#gpu-builds)).
+On macOS 8 GB; 16 GB is recommended for the default clean-up model. On a Mac with 8 GB, choose Qwen2.5 1.5B. On Windows and Linux the models run on a graphics card with 6 GB or more if there is one ([details](PLATFORMS.md#graphics-card)), otherwise on the processor; there, smaller models or clean-up level *Light* (no language model) make it faster.
 
 **Can I use my own model server?**
 Yes, an OpenAI-compatible server on the same computer (Ollama, LM Studio, llama-server). Your organisation can turn this off.

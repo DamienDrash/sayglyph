@@ -1,6 +1,6 @@
 //! `sayglyph-llm`: a small process that hosts a local GGUF model with
-//! llama.cpp (Metal on Apple Silicon; CPU, or Vulkan/CUDA when built with the
-//! feature, on Windows and Linux).
+//! llama.cpp (Metal on Apple Silicon; on Windows and Linux the CPU, or the
+//! graphics card named with `--gpu`).
 //!
 //! It lives in its own process for three reasons: whisper.cpp and llama.cpp
 //! each bundle their own copy of ggml and must not be linked into one binary;
@@ -22,6 +22,7 @@ use llama_cpp_2::llama_batch::LlamaBatch;
 use llama_cpp_2::model::params::LlamaModelParams;
 use llama_cpp_2::model::{LlamaChatMessage, LlamaModel};
 use llama_cpp_2::sampling::LlamaSampler;
+use llama_cpp_2::{LlamaBackendDevice, LlamaBackendDeviceType, list_llama_ggml_backend_devices};
 use sayglyph_llm_protocol::{Line, MAX_LINE, Message, Request, Response};
 
 /// Upper bound on prompt plus answer; dictation clean-up needs far less.
@@ -38,8 +39,31 @@ fn main() -> Result<()> {
         println!("sayglyph-llm {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
+    // The list of Vulkan devices, for the app to choose from. In this process
+    // because it loads the graphics drivers.
+    if std::env::args().any(|a| a == "--gpu-devices") {
+        println!("{}", sayglyph_gpu::encode_devices(&sayglyph_gpu::list()));
+        return Ok(());
+    }
+    // `--gpu <id>`: compute on this device. Before llama.cpp lists its own.
+    let gpu = match std::env::args().skip_while(|a| a != "--gpu").nth(1) {
+        Some(id) if sayglyph_gpu::enable(&id) => true,
+        Some(id) => bail!("graphics card {id} cannot be used"),
+        None => cfg!(any(target_os = "macos", feature = "cuda")),
+    };
     llama_cpp_2::send_logs_to_tracing(llama_cpp_2::LogOptions::default().with_logs_enabled(false));
     let backend = LlamaBackend::init().context("init llama backend")?;
+    // Without this, a card that llama.cpp leaves out would mean the processor,
+    // with the settings of a card and nobody told.
+    let card = |d: &LlamaBackendDevice| {
+        matches!(
+            d.device_type,
+            LlamaBackendDeviceType::Gpu | LlamaBackendDeviceType::IntegratedGpu
+        )
+    };
+    if gpu && !list_llama_ggml_backend_devices().iter().any(card) {
+        bail!("llama.cpp does not use the graphics card");
+    }
     let mut loaded: Option<Loaded> = None;
 
     let stdin = std::io::stdin();
@@ -53,7 +77,7 @@ fn main() -> Result<()> {
             Line::Text(line) if line.trim().is_empty() => continue,
             Line::Text(line) => match sayglyph_llm_protocol::parse_request(&line) {
                 Err(e) => Response::error(0, e),
-                Ok(req) => handle(&backend, &mut loaded, req),
+                Ok(req) => handle(&backend, &mut loaded, req, gpu),
             },
         };
         stdout.write_all(sayglyph_llm_protocol::encode(&resp).as_bytes())?;
@@ -63,12 +87,17 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn handle(backend: &LlamaBackend, loaded: &mut Option<Loaded>, req: Request) -> Response {
+fn handle(
+    backend: &LlamaBackend,
+    loaded: &mut Option<Loaded>,
+    req: Request,
+    gpu: bool,
+) -> Response {
     let started = Instant::now();
     let ms = || Some(started.elapsed().as_millis().min(u64::MAX as u128) as u64);
     match req {
         Request::Ping { id } => Response::ok(id),
-        Request::Load { id, model, ctx } => match load(backend, &model, ctx) {
+        Request::Load { id, model, ctx } => match load(backend, &model, ctx, gpu) {
             Ok(l) => {
                 *loaded = Some(l);
                 Response {
@@ -102,12 +131,12 @@ fn handle(backend: &LlamaBackend, loaded: &mut Option<Loaded>, req: Request) -> 
     }
 }
 
-fn load(backend: &LlamaBackend, path: &str, ctx: Option<u32>) -> Result<Loaded> {
+fn load(backend: &LlamaBackend, path: &str, ctx: Option<u32>, gpu: bool) -> Result<Loaded> {
     // llama-cpp-2 panics on a path that does not exist; answer with an error instead.
     if !std::path::Path::new(path).is_file() {
         bail!("load {path}: no such file");
     }
-    let params = LlamaModelParams::default().with_n_gpu_layers(u32::MAX);
+    let params = LlamaModelParams::default().with_n_gpu_layers(if gpu { u32::MAX } else { 0 });
     let model = LlamaModel::load_from_file(backend, path, &params)
         .map_err(|e| anyhow!("load {path}: {e}"))?;
     Ok(Loaded {

@@ -15,10 +15,12 @@ path = "src/main.rs"
 [dependencies]
 anyhow.workspace = true
 sayglyph-llm-protocol = { path = "../protocol" }
+sayglyph-gpu = { path = "../gpu" }
 
 [features]
-# GPU back ends on Windows and Linux (macOS always uses Metal); CPU by default.
-vulkan = ["llama-cpp-2/vulkan"]
+# GPU back ends on Windows and Linux (macOS always uses Metal). `vulkan` is on in
+# releases and uses the device the app names with --gpu; `cuda` always uses CUDA.
+vulkan = ["llama-cpp-2/vulkan", "sayglyph-gpu/vulkan"]
 cuda = ["llama-cpp-2/cuda"]
 
 [target.'cfg(target_os = "macos")'.dependencies.llama-cpp-2]

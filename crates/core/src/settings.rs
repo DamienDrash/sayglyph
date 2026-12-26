@@ -126,7 +126,7 @@ pub const UI_LANGUAGES: [&str; 12] = [
 ];
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default = "Settings::file_defaults")]
 pub struct Settings {
     /// File layout version, see [`SETTINGS_VERSION`]. Missing means 0 (a
     /// file from before versions existed); `save` always writes the current one.
@@ -187,6 +187,13 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
+        Self::default_for(crate::gpu::available())
+    }
+}
+
+impl Settings {
+    /// The settings of a new installation, with or without a GPU.
+    pub fn default_for(gpu: bool) -> Self {
         let styles = Category::ALL
             .iter()
             .map(|c| {
@@ -207,12 +214,12 @@ impl Default for Settings {
             max_recording_secs: 600,
             input_device: None,
             sounds: true,
-            speech_model: crate::models::DEFAULT_SPEECH.into(),
+            speech_model: crate::models::default_speech(gpu).into(),
             language: "auto".into(),
             // The clean-up model takes 7–15 s per dictation on the processor
-            // alone (docs/research/2026-12-02-latency.md): CPU-only builds
+            // alone (docs/research/2026-12-02-latency.md): without a GPU,
             // start with the rules and offer the model in Settings.
-            cleanup: if crate::stt::GPU_BUILD {
+            cleanup: if gpu {
                 CleanupLevel::Full
             } else {
                 CleanupLevel::Light
@@ -238,9 +245,28 @@ impl Default for Settings {
             unknown: BTreeMap::new(),
         }
     }
-}
 
-impl Settings {
+    /// For keys a file does not have. serde asks for these on every read, so
+    /// they must not start the graphics drivers; [`Settings::from_json`]
+    /// asks only if one of the two keys that depend on the GPU is missing.
+    fn file_defaults() -> Self {
+        Self::default_for(crate::gpu::BUILT_IN)
+    }
+
+    fn fill_missing(&mut self, has: impl Fn(&str) -> bool, gpu: impl Fn() -> bool) {
+        let (speech, cleanup) = (has("speech_model"), has("cleanup"));
+        if speech && cleanup {
+            return;
+        }
+        let d = Self::default_for(gpu());
+        if !speech {
+            self.speech_model = d.speech_model;
+        }
+        if !cleanup {
+            self.cleanup = d.cleanup;
+        }
+    }
+
     /// Reads the settings file. A missing file gives the defaults. See
     /// [`Settings::from_json`] for unreadable values; a file that is not a
     /// JSON object at all is an error (after a backup copy).
@@ -282,7 +308,8 @@ impl Settings {
         let serde_json::Value::Object(map) = value else {
             anyhow::bail!("settings are not a JSON object");
         };
-        if let Ok(s) = serde_json::from_value::<Self>(serde_json::Value::Object(map.clone())) {
+        if let Ok(mut s) = serde_json::from_value::<Self>(serde_json::Value::Object(map.clone())) {
+            s.fill_missing(|k| map.contains_key(k), crate::gpu::available);
             return Ok((s, Vec::new()));
         }
         let mut good = serde_json::Map::new();
@@ -296,8 +323,9 @@ impl Settings {
                 dropped.push(key);
             }
         }
-        let s = serde_json::from_value(serde_json::Value::Object(good))
+        let mut s: Self = serde_json::from_value(serde_json::Value::Object(good.clone()))
             .context("settings cannot be read")?;
+        s.fill_missing(|k| good.contains_key(k), crate::gpu::available);
         Ok((s, dropped))
     }
 
@@ -423,6 +451,35 @@ mod tests {
         s.validate().unwrap();
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
+    }
+
+    /// A saved choice stays, whatever graphics card is added or removed;
+    /// only a key the file lacks follows the computer.
+    #[test]
+    fn saved_values_do_not_depend_on_the_graphics_card() {
+        let (small, turbo) = (crate::models::SPEECH_CPU, crate::models::SPEECH_GPU);
+        for (gpu, speech, cleanup) in [
+            (true, turbo, CleanupLevel::Full),
+            (false, small, CleanupLevel::Light),
+        ] {
+            let d = Settings::default_for(gpu);
+            assert_eq!((d.speech_model.as_str(), d.cleanup), (speech, cleanup));
+            let saved = Settings::default_for(!gpu);
+            let mut s = saved.clone();
+            s.fill_missing(|_| true, || panic!("complete: nobody asks the drivers"));
+            assert_eq!(s, saved);
+            s.fill_missing(|k| k != "cleanup", || gpu);
+            assert_eq!(s.speech_model, saved.speech_model);
+            assert_eq!(s.cleanup, cleanup);
+            s.fill_missing(|_| false, || gpu);
+            assert_eq!(s, d);
+        }
+        // Through the file, too.
+        let file = serde_json::to_vec(&Settings::default_for(true)).unwrap();
+        let (s, _) = Settings::from_json(&file).unwrap();
+        assert_eq!(s, Settings::default_for(true));
+        let (s, _) = Settings::from_json(b"{}").unwrap();
+        assert_eq!(s.speech_model, Settings::default().speech_model);
     }
 
     #[test]

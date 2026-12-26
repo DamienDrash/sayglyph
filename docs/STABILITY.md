@@ -14,7 +14,7 @@ From version 1.0, Sayglyph follows [Semantic Versioning](https://semver.org): a 
 | **Encrypted database** (`sayglyph.db`) | every later 1.x opens and upgrades the database of an earlier version, from 0.2.0 on, and keeps its data | `crates/core/tests/upgrade.rs`, `crates/core/tests/snapshots/schema.sql` |
 | **Export and import files** | the JSON of `history export`, `dict export` and `snippets export`; each `import` reads what the matching `export` wrote | `crates/core/tests/snapshots/data-shapes.json` |
 | **Audit log** (`audit.jsonl`) | one JSON object per line with `ts`, `event` and `version`; event names and their fields | – |
-| **Data folder and variables** | where the files live ([PLATFORMS.md](PLATFORMS.md#files)); `SAYGLYPH_HOME` and `SAYGLYPH_DB_KEY` | – |
+| **Data folder and variables** | where the files live ([PLATFORMS.md](PLATFORMS.md#files)); `SAYGLYPH_HOME`, `SAYGLYPH_DB_KEY` and `SAYGLYPH_GPU` | – |
 
 The snapshots list every current name, including the learning dictionary's policy keys (`LearnFromCorrections`, `ContextFromField`), settings and MCP tools (`list_dictionary_suggestions`, `accept_dictionary_suggestion`, `dismiss_dictionary_suggestion`), and the updater's policy key `UpdatesEnabled`, setting `update_check` and audit event `update_installed`, the live-text setting `live_text`, and the download source: policy keys `ModelSource` and `ModelMirrorUrl`, settings `model_source` and `model_mirror_url`, `models download --source`, and each catalogue entry's `modelscope` (its pinned copy on ModelScope, or `null`). The model catalogue's `--json` entries carry `engine`, `languages` and `parts` (the files of a model of several files, such as `parakeet-tdt-0.6b-v3-int8`).
 

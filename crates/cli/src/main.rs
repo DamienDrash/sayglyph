@@ -554,6 +554,7 @@ fn doctor(verify: bool, json_out: bool) -> Result<()> {
             "sayglyph-llm".into(),
         ));
     }
+    checks.push(("Models run on".into(), true, sayglyph_core::gpu::describe()));
     let vad = models::find(models::VAD)?;
     checks.push((
         "Voice activity model".into(),
@@ -667,7 +668,9 @@ fn models_cmd(cmd: ModelsCmd, json_out: bool) -> Result<()> {
                 return print_json(
                     &models::MODELS
                         .iter()
-                        .map(|m| json!({"model": m, "installed": models::installed(m)}))
+                        .map(
+                            |m| json!({"model": m.for_device(), "installed": models::installed(m)}),
+                        )
                         .collect::<Vec<_>>(),
                 );
             }
