@@ -48,7 +48,7 @@ pub fn standby_whisper(
     allowed: impl Fn(&ModelInfo) -> bool,
 ) -> Option<&'static ModelInfo> {
     let usable = |m: &&ModelInfo| m.engine == Engine::Whisper && installed(m) && allowed(m);
-    models::find(models::DEFAULT_SPEECH)
+    models::find(models::default_speech(crate::gpu::available()))
         .ok()
         .filter(usable)
         .or_else(|| models::MODELS.iter().find(usable))
@@ -59,7 +59,7 @@ pub fn standby_whisper(
 /// "auto" the languages of the interface and the system (ISO 639-1 or
 /// locale names such as "de-DE").
 ///
-/// A build with a GPU keeps the default. On the processor it is Parakeet,
+/// With a GPU it is the default there. On the processor it is Parakeet,
 /// the faster one there, but only if it knows every one of `languages` and
 /// `usable` (it can run, is allowed and the download source has it).
 pub fn recommended(gpu: bool, languages: &[String], usable: bool) -> &'static str {
@@ -70,7 +70,7 @@ pub fn recommended(gpu: bool, languages: &[String], usable: bool) -> &'static st
     if !gpu && usable && !languages.is_empty() && languages.iter().all(known) {
         models::PARAKEET
     } else {
-        models::DEFAULT_SPEECH
+        models::default_speech(gpu)
     }
 }
 
@@ -278,15 +278,15 @@ mod tests {
         for ok in [&["de"][..], &["de-DE", "en_US"], &["PT-br"]] {
             assert_eq!(recommended(false, &l(ok), true), models::PARAKEET, "{ok:?}");
             // With a GPU, Whisper is as fast and more accurate.
-            assert_eq!(recommended(true, &l(ok), true), models::DEFAULT_SPEECH);
+            assert_eq!(recommended(true, &l(ok), true), models::SPEECH_GPU);
             // Not in this build, not allowed, or not on the download source.
-            assert_eq!(recommended(false, &l(ok), false), models::DEFAULT_SPEECH);
+            assert_eq!(recommended(false, &l(ok), false), models::SPEECH_CPU);
         }
         // One language it does not know is enough to keep Whisper.
         for other in [&[][..], &["zh-Hans-CN"], &["en-IN", "hi-IN"], &[""], &["C"]] {
             assert_eq!(
                 recommended(false, &l(other), true),
-                models::DEFAULT_SPEECH,
+                models::SPEECH_CPU,
                 "{other:?}"
             );
         }
@@ -314,14 +314,20 @@ mod tests {
             for second in ["zh", "auto"] {
                 let p = two(models::PARAKEET, "de", Some(second));
                 assert_eq!(p.primary.id, models::PARAKEET);
-                assert_eq!(p.fallback.unwrap().id, models::DEFAULT_SPEECH);
+                assert_eq!(
+                    p.fallback.unwrap().id,
+                    models::default_speech(crate::gpu::available())
+                );
                 let p = plan_two(models::PARAKEET, "de", Some(second), none, all).unwrap();
                 assert_eq!(p.fallback, None);
             }
         }
         // The first language already needs Whisper: it does both.
         let p = two(models::PARAKEET, "zh", Some("de"));
-        assert_eq!(p.primary.id, models::DEFAULT_SPEECH);
+        assert_eq!(
+            p.primary.id,
+            models::default_speech(crate::gpu::available())
+        );
         assert_eq!(p.fallback, None);
     }
 
@@ -343,14 +349,12 @@ mod tests {
             assert_eq!(p.fallback, None);
             // Chinese: Whisper instead, the default speech model first.
             let p = plan(models::PARAKEET, "zh", all, all).unwrap();
-            assert_eq!(p.primary.id, models::DEFAULT_SPEECH);
+            let default = models::default_speech(crate::gpu::available());
+            assert_eq!(p.primary.id, default);
             assert_eq!(p.instead, Some(Fallback::Language));
             // An organisation that does not allow it: the next one.
-            let p = plan(models::PARAKEET, "zh", all, |m: &ModelInfo| {
-                m.id != models::DEFAULT_SPEECH
-            })
-            .unwrap();
-            assert_ne!(p.primary.id, models::DEFAULT_SPEECH);
+            let p = plan(models::PARAKEET, "zh", all, |m: &ModelInfo| m.id != default).unwrap();
+            assert_ne!(p.primary.id, default);
             assert_eq!(p.primary.engine, Engine::Whisper);
             let e = plan(models::PARAKEET, "zh", none, all).unwrap_err();
             assert!(e.to_string().contains("does not recognise 中文"), "{e}");

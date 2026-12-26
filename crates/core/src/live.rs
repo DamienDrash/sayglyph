@@ -172,7 +172,7 @@ pub struct Live {
 impl Live {
     /// Whether live passes run for a recording with this setting.
     pub fn enabled(&self, setting: bool) -> bool {
-        setting && !self.slow && (stt::GPU_BUILD || self.rtf.is_some_and(|r| r < FAST_RTF))
+        setting && !self.slow && (crate::gpu::available() || self.rtf.is_some_and(|r| r < FAST_RTF))
     }
 
     /// A new speech model: forget what was measured with the old one.
@@ -476,14 +476,14 @@ mod tests {
     fn enabled_follows_setting_device_and_speed() {
         let mut l = Live::default();
         assert!(!l.enabled(false));
-        assert_eq!(l.enabled(true), stt::GPU_BUILD);
+        assert_eq!(l.enabled(true), crate::gpu::available());
         l.note_final(10_000, 2_000);
         assert!(l.enabled(true));
         l.note_final(10_000, 5_000);
-        assert_eq!(l.enabled(true), stt::GPU_BUILD);
+        assert_eq!(l.enabled(true), crate::gpu::available());
         l.slow = true;
         assert!(!l.enabled(true));
         l.reset_device();
-        assert_eq!(l.enabled(true), stt::GPU_BUILD);
+        assert_eq!(l.enabled(true), crate::gpu::available());
     }
 }

@@ -24,7 +24,8 @@
           "xdg-desktop-portal"
         ],
         "recommends": [
-          "wtype"
+          "wtype",
+          "libvulkan1"
         ]
       },
       "rpm": {
@@ -34,7 +35,8 @@
           "xdg-desktop-portal"
         ],
         "recommends": [
-          "wtype"
+          "wtype",
+          "vulkan-loader"
         ]
       }
     }

@@ -26,6 +26,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 [features]
 # The Parakeet speech engine (see crates/core/Cargo.toml); on in releases.
 parakeet = ["sayglyph-core/parakeet"]
+# A graphics card through Vulkan, if there is one (see crates/core/Cargo.toml); on in releases.
+vulkan = ["sayglyph-core/vulkan"]
 
 [dev-dependencies]
 tempfile = "3"

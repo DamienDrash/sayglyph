@@ -49,11 +49,22 @@ struct Host {
 }
 
 impl Host {
-    fn spawn(bin: &PathBuf) -> Result<Self> {
+    /// `gpu`: the graphics card to use (`sayglyph_gpu::Device::id`), if any.
+    fn spawn(bin: &PathBuf, gpu: Option<&str>) -> Result<Self> {
         let mut cmd = Command::new(bin);
-        // Least privilege: the host needs no environment at all.
-        cmd.env_clear()
-            .stdin(Stdio::piped())
+        // Least privilege: the host needs no environment at all, except what
+        // a graphics driver looks for.
+        cmd.env_clear();
+        if let Some(id) = gpu {
+            crate::gpu::driver_env(&mut cmd);
+            // ggml leaves out software devices unless one is named; only
+            // test hooks can have chosen one.
+            if crate::gpu::device().is_some_and(|d| d.is_software()) {
+                cmd.env("GGML_VK_VISIBLE_DEVICES", "0");
+            }
+            cmd.args(["--gpu", id]);
+        }
+        cmd.stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
         #[cfg(windows)]
@@ -186,6 +197,9 @@ fn host_candidates(
 pub struct Llm {
     host: Option<Host>,
     last_used: Instant,
+    /// The model did not run on the graphics card: the processor computes
+    /// for the rest of this run.
+    gpu_failed: bool,
 }
 
 impl Default for Llm {
@@ -193,6 +207,7 @@ impl Default for Llm {
         Self {
             host: None,
             last_used: Instant::now(),
+            gpu_failed: false,
         }
     }
 }
@@ -254,7 +269,33 @@ impl Llm {
         }
         // Checked against the catalogue's SHA-256 before the host loads it.
         let path = crate::models::verified_path(info)?;
-        let mut host = Host::spawn(&host_binary()?)?;
+        let bin = host_binary()?;
+        if !self.gpu_failed
+            && let Some(card) = crate::gpu::device()
+        {
+            match Self::start(&bin, &path, Some(&card.id())) {
+                Ok(host) => {
+                    self.host = Some(host);
+                    return Ok(());
+                }
+                Err(e) => {
+                    log::warn!(
+                        "language model on {}: {e:#}; the processor runs it",
+                        card.name
+                    );
+                    self.gpu_failed = true;
+                }
+            }
+        }
+        self.host = Some(Self::start(&bin, &path, None)?);
+        Ok(())
+    }
+
+    /// Starts a host and loads the model. On a graphics card it also has to
+    /// answer once: that builds the shaders before the first dictation and
+    /// shows whether the card computes at all.
+    fn start(bin: &PathBuf, path: &std::path::Path, gpu: Option<&str>) -> Result<Host> {
+        let mut host = Host::spawn(bin, gpu)?;
         let model = path.to_string_lossy().into_owned();
         host.call(
             |id| Request::Load {
@@ -264,9 +305,21 @@ impl Llm {
             },
             LOAD_TIMEOUT,
         )?;
-        host.model_path = Some(path);
-        self.host = Some(host);
-        Ok(())
+        if gpu.is_some() {
+            host.call(
+                |id| Request::Generate {
+                    id,
+                    messages: vec![Message {
+                        role: "user".into(),
+                        content: "OK?".into(),
+                    }],
+                    max_tokens: Some(1),
+                },
+                LOAD_TIMEOUT,
+            )?;
+        }
+        host.model_path = Some(path.to_path_buf());
+        Ok(host)
     }
 
     fn builtin(
@@ -295,7 +348,11 @@ impl Llm {
         match result {
             Ok(r) => Ok(r.text.unwrap_or_default()),
             Err(e) => {
-                // A hung or crashed host is replaced on the next call.
+                // A hung or crashed host is replaced on the next call; one
+                // that ended while the graphics card computed, by one on the
+                // processor.
+                let ended = !matches!(host.child.try_wait(), Ok(None));
+                self.gpu_failed |= ended && crate::gpu::device().is_some();
                 self.host = None;
                 Err(e)
             }
@@ -412,12 +469,12 @@ done
         let bin = dir.path().join("fake-llm");
         std::fs::write(&bin, FAKE_HOST).unwrap();
         std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
-        assert!(Host::spawn(&dir.path().join("missing")).is_err());
+        assert!(Host::spawn(&dir.path().join("missing"), None).is_err());
         // Another test thread may still hold the freshly written file open
         // for a fork (ETXTBSY on Linux); try again briefly.
         let mut host = None;
         for _ in 0..50 {
-            match Host::spawn(&bin) {
+            match Host::spawn(&bin, None) {
                 Ok(h) => {
                     host = Some(h);
                     break;

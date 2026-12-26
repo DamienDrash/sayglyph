@@ -14,6 +14,7 @@ log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sayglyph-llm-protocol = { path = "../protocol" }
+sayglyph-gpu = { path = "../gpu" }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
 cpal = "0.18"
 enigo = "0.6"
@@ -35,10 +36,11 @@ sherpa-onnx = { version = "=2.0.3", optional = true, default-features = false, f
 
 [features]
 # GPU back ends for speech recognition on Windows and Linux (macOS always
-# uses Metal). CPU is the default there: it needs no SDK and runs everywhere.
-# vulkan: the Vulkan SDK at build time and a Vulkan driver at run time.
+# uses Metal). Without them the processor computes, and no SDK is needed.
+# vulkan: on in releases. Needs scripts/vulkan-sdk.sh at build time and
+# nothing at run time: a graphics card is used when there is one (src/gpu.rs).
 # cuda: the CUDA toolkit at build time, an NVIDIA GPU at run time.
-vulkan = ["whisper-rs/vulkan"]
+vulkan = ["whisper-rs/vulkan", "sayglyph-gpu/vulkan"]
 cuda = ["whisper-rs/cuda"]
 # NVIDIA Parakeet TDT through sherpa-onnx (ONNX Runtime) as a second, fast
 # speech engine. Needs the libraries of scripts/sherpa-onnx.sh; on in releases.

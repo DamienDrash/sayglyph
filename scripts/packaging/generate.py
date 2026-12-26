@@ -284,7 +284,8 @@ arch=('x86_64')
 url="{HOME}"
 license=('MIT OR Apache-2.0')
 depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'alsa-lib' 'libxkbcommon' 'xdg-desktop-portal' 'gcc-libs' 'glibc')
-optdepends=('wtype: text insertion on Wayland')
+optdepends=('wtype: text insertion on Wayland'
+            'vulkan-icd-loader: use the graphics card')
 provides=('sayglyph')
 conflicts=('sayglyph')
 options=('!strip' '!debug')
@@ -317,6 +318,7 @@ write("aur/sayglyph-bin/.SRCINFO", f"""pkgbase = sayglyph-bin
 \tdepends = gcc-libs
 \tdepends = glibc
 \toptdepends = wtype: text insertion on Wayland
+\toptdepends = vulkan-icd-loader: use the graphics card
 \tprovides = sayglyph
 \tconflicts = sayglyph
 \tnoextract = Sayglyph_{ver}_amd64.deb

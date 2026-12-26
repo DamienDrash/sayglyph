@@ -1,0 +1,109 @@
+name: Graphics card
+
+# The Windows and Linux programs with the Vulkan back end, as released: they build, do not need
+# Vulkan to start, stay on the processor without a graphics card, and do not take a software
+# device (llvmpipe) for one. The runners have no graphics card: on Linux the Vulkan path itself
+# runs on llvmpipe, which shows that it computes correctly and says nothing about speed.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "Cargo.lock"
+      - "crates/**"
+      - "app/src-tauri/**"
+      - "scripts/vulkan-sdk.sh"
+      - "scripts/sidecars.sh"
+      - "scripts/gpu-check.sh"
+      - ".cargo/config.toml"
+      - ".github/workflows/gpu.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: Package with Vulkan (${{ matrix.os }})
+    # The release's runners.
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain pinned in rust-toolchain.toml (reproducible builds, docs/VERIFYING.md).
+      - run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal -c clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config cmake clang libclang-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libasound2-dev \
+            libxkbcommon-dev libxdo-dev libdbus-1-dev patchelf file
+      - if: runner.os == 'Windows'
+        run: |
+          echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
+          echo "OPENSSL_SRC_PERL=C:\\Strawberry\\perl\\bin\\perl.exe" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Headers and shader compiler, from pinned commits
+        run: scripts/vulkan-sdk.sh
+      - name: Command line and model host
+        run: scripts/sidecars.sh --features sayglyph/vulkan,sayglyph-model-host/vulkan
+      - name: Starts without Vulkan, stays on the processor
+        run: scripts/gpu-check.sh processor
+      - name: The same with a software Vulkan device (llvmpipe)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1
+          scripts/gpu-check.sh llvmpipe
+      - name: Recognition and clean-up through Vulkan, on llvmpipe
+        if: runner.os == 'Linux'
+        timeout-minutes: 40
+        run: |
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          espeak-ng -v en-us -s 140 -w speech.wav "The quick brown fox jumps over the lazy dog. We meet on Wednesday at three."
+          cargo build --release --locked -p sayglyph --features sayglyph/vulkan,sayglyph-core/test-hooks
+          scripts/gpu-check.sh compute speech.wav
+      - name: Tests and lint with the feature
+        run: |
+          f=sayglyph-core/vulkan,sayglyph-gpu/vulkan
+          cargo clippy --locked -p sayglyph-gpu -p sayglyph-core --all-targets --features $f -- -D warnings
+          cargo test --locked -p sayglyph-gpu -p sayglyph-core --lib --features $f
+      - name: Desktop app and installer
+        run: |
+          cd app
+          npm ci --no-audit --no-fund
+          b=deb; if [[ $RUNNER_OS == Windows ]]; then b=nsis; fi
+          CI=true npx tauri build --ci --bundles $b --features vulkan \
+            --config '{"bundle":{"createUpdaterArtifacts":false}}' -- --locked
+          cd .. && scripts/gpu-check.sh links target/release/sayglyph-app
+          ls -l target/release/bundle/*/
+      - name: The app starts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SAYGLYPH_HOME = "$env:RUNNER_TEMP\home"
+          $p = Start-Process target\release\sayglyph-app.exe -PassThru
+          Start-Sleep 20
+          if ($p.HasExited) { throw "the app ended with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id

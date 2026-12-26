@@ -152,7 +152,8 @@ struct ModelView {
     on_source: bool,
 }
 
-#[tauri::command]
+// Not on the main thread: which model is recommended may ask the graphics drivers.
+#[tauri::command(async)]
 pub fn list_models(state: State<AppState>) -> R<Value> {
     let s = state.engine.settings();
     let policy = &state.engine.shared.policy;
@@ -178,7 +179,7 @@ pub fn list_models(state: State<AppState>) -> R<Value> {
     let parakeet = models::find(models::PARAKEET)
         .is_ok_and(|m| m.available() && allowed(m) && (models::installed(m) || source.has(m)));
     let speech =
-        sayglyph_core::speech::recommended(sayglyph_core::stt::GPU_BUILD, &languages, parakeet);
+        sayglyph_core::speech::recommended(sayglyph_core::gpu::available(), &languages, parakeet);
     let v: Vec<ModelView> = models::MODELS
         .iter()
         .map(|m| ModelView {

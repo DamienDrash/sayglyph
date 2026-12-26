@@ -60,7 +60,7 @@ export CARGO_INCREMENTAL=0
 export GGML_NATIVE=OFF
 # Only what this script sets reaches the compilers.
 unset RUSTUP_TOOLCHAIN RUSTFLAGS CARGO_ENCODED_RUSTFLAGS CARGO_BUILD_RUSTFLAGS RUSTC_WRAPPER CARGO_BUILD_RUSTC_WRAPPER \
-  CFLAGS CXXFLAGS LDFLAGS CPPFLAGS
+  CFLAGS CXXFLAGS LDFLAGS CPPFLAGS VULKAN_SDK CMAKE_PREFIX_PATH
 case "$(uname -s)" in
   Darwin) export MACOSX_DEPLOYMENT_TARGET=13.0 ;;
 esac
@@ -81,7 +81,14 @@ export RUSTFLAGS
 # fetched into this checkout and checked against the SHA-256 pinned in the script. They are fixed
 # bytes, linked like any object file.
 scripts/sherpa-onnx.sh >&2
-cargo build --release --locked -p sayglyph-model-host -p sayglyph --features sayglyph/parakeet >&2
+features=sayglyph/parakeet
+# Linux: with Vulkan, as released. The headers and the shader compiler are built here from pinned
+# commits, so the shaders in the binaries are the same everywhere, too.
+if [[ "$(uname -s)" == Linux ]]; then
+  scripts/vulkan-sdk.sh >&2
+  features="$features,sayglyph/vulkan,sayglyph-model-host/vulkan"
+fi
+cargo build --release --locked -p sayglyph-model-host -p sayglyph --features "$features" >&2
 
 out=("$CARGO_TARGET_DIR/release/sayglyph" "$CARGO_TARGET_DIR/release/sayglyph-llm")
 if command -v sha256sum >/dev/null; then sha256sum "${out[@]}"; else shasum -a 256 "${out[@]}"; fi
