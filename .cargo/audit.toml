@@ -10,9 +10,17 @@
 # Sayglyph, and when to look again. Review this file with every release.
 
 [advisories]
-# Nothing is ignored. RUSTSEC-2024-0429 (glib 0.18 unsound VariantStrIter) went away with
-# Tauri 2.13, which moved to gtk-rs 0.19 / glib 0.22 on Linux.
-ignore = []
+ignore = [
+  # zbus 5 (Linux only): a D-Bus message with an unknown header field ends the connection.
+  # Fixed only in zbus 6.9, which the global shortcuts and the portals (ashpd) use here. zbus 5
+  # remains through tauri-plugin-single-instance, tauri-plugin-opener and keyring 4, whose newest
+  # stable versions require it. These use the user's session bus: only programs of the same user
+  # can send such a message, and they could end Sayglyph anyway. What can fail until a restart is
+  # handing a second start to the running window, showing a file in its folder and access to the
+  # Secret Service; no data is disclosed. The entry covers every version of zbus, so keep zbus 6 at 6.9 or newer.
+  # Look again with every release, at the latest on 2027-03-01.
+  "RUSTSEC-2026-0724",
+]
 informational_warnings = ["unmaintained", "unsound", "notice"]
 
 [output]

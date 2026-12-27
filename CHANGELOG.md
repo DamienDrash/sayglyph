@@ -16,6 +16,7 @@ Stage: stable on macOS, Windows and Linux; `sayglyph serve` and the Raycast exte
 
 ### Security
 - Temporary files of an audio conversion are in a folder only the user can read.
+- Linux: a malformed message from another program of the same user can no longer cut the global shortcuts off from the desktop (zbus 6.9, RUSTSEC-2026-0724). Other parts still use zbus 5, for which there is no fix yet: the single-window check, showing a file in its folder and the Secret Service.
 
 ## Sayglyph v1.1.1 — 2026-12-27
 
