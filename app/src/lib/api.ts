@@ -12,6 +12,7 @@ import type {
   PermissionKind,
   RunningApp,
   Settings,
+  Shortcut,
   SettingsView,
   ShortcutView,
   SnippetEntry,
@@ -41,6 +42,8 @@ export const api = {
   getSettings: () => invoke<SettingsView>("get_settings"),
   saveSettings: (settings: Settings) => invoke<SettingsView>("save_settings", { settings }),
   shortcutPresets: () => invoke<ShortcutView[]>("shortcut_presets"),
+  /** Whether pressing one shortcut could also be, or pass through, the other. */
+  shortcutsOverlap: (first: Shortcut, second: Shortcut) => invoke<boolean>("shortcuts_overlap", { first, second }),
   /** Waits up to 10 s for a key combination; null after Esc or timeout. Saves nothing. */
   recordShortcut: () => invoke<ShortcutView | null>("record_shortcut"),
   /** Ends a running `recordShortcut`, which then returns null. */

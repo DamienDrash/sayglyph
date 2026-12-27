@@ -69,7 +69,7 @@ Yes, an OpenAI-compatible server on the same computer (Ollama, LM Studio, llama-
 ## Languages
 
 **Which languages can I dictate in?**
-The 99 languages Whisper recognises. The language is detected per dictation by default; you can fix it in Settings.
+The 99 languages Whisper recognises. The language is detected per dictation by default; you can fix it in Settings. If you switch between two languages, give the second one its own shortcut there.
 
 **Which languages is the app in?**
 12: English, Chinese (Simplified), Hindi, Spanish, Arabic, French, Bengali, Portuguese, Russian, Indonesian, German and Bulgarian. The app language is independent of the dictation language.

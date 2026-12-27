@@ -99,7 +99,10 @@ fn without_a_speech_model_nothing_starts() {
     assert!(!message.is_empty());
 
     // Holding the shortcut or a button: told why nothing happens.
-    handle.send(Command::Key(KeyEvent::TriggerDown { command: false }));
+    handle.send(Command::Key(KeyEvent::TriggerDown {
+        command: false,
+        second: false,
+    }));
     assert!(!notice(&events, "not_ready").is_empty());
     events.lock().unwrap().clear();
     handle.send(Command::Toggle {
@@ -167,7 +170,10 @@ fn an_unusable_policy_refuses_dictation_and_inserting() {
     assert!(message.contains("policy"), "{message}");
     assert!(!handle.shared.updates_allowed());
     for c in [
-        Command::Key(KeyEvent::TriggerDown { command: true }),
+        Command::Key(KeyEvent::TriggerDown {
+            command: true,
+            second: false,
+        }),
         Command::PasteLast,
         Command::InsertRaw,
     ] {

@@ -104,6 +104,26 @@ pub fn plan(
     }
 }
 
+/// Like [`plan`], for a second dictation language as well (the second
+/// shortcut): when Parakeet is chosen and does not know that one, an
+/// installed Whisper model is on standby for it.
+pub fn plan_two(
+    selected: &str,
+    language: &str,
+    second: Option<&str>,
+    installed: impl Fn(&ModelInfo) -> bool,
+    allowed: impl Fn(&ModelInfo) -> bool,
+) -> Result<Plan> {
+    let mut p = plan(selected, language, &installed, &allowed)?;
+    if p.fallback.is_none()
+        && p.primary.engine == Engine::Parakeet
+        && second.is_some_and(|l| l == "auto" || !p.primary.supports_language(l))
+    {
+        p.fallback = standby_whisper(installed, allowed);
+    }
+    Ok(p)
+}
+
 /// The ISO 639-3 codes whatlang gives Parakeet's languages, with their
 /// ISO 639-1 code.
 const WHATLANG_CODES: &[(&str, &str)] = &[
@@ -239,6 +259,30 @@ mod tests {
         assert_eq!((p.fallback, p.instead), (None, None));
         assert!(plan("qwen3-4b", "en", all, all).is_err());
         assert!(plan("nope", "en", all, all).is_err());
+    }
+
+    #[test]
+    fn a_second_language_keeps_whisper_on_standby_if_parakeet_needs_it() {
+        let two = |sel, l, second| plan_two(sel, l, second, all, all).unwrap();
+        // Whisper takes any language per dictation: nothing to add.
+        assert_eq!(
+            two("whisper-base-q5", "de", Some("zh")),
+            two("whisper-base-q5", "de", None)
+        );
+        if crate::stt::PARAKEET_BUILD {
+            assert_eq!(two(models::PARAKEET, "de", Some("en")).fallback, None);
+            for second in ["zh", "auto"] {
+                let p = two(models::PARAKEET, "de", Some(second));
+                assert_eq!(p.primary.id, models::PARAKEET);
+                assert_eq!(p.fallback.unwrap().id, models::DEFAULT_SPEECH);
+                let p = plan_two(models::PARAKEET, "de", Some(second), none, all).unwrap();
+                assert_eq!(p.fallback, None);
+            }
+        }
+        // The first language already needs Whisper: it does both.
+        let p = two(models::PARAKEET, "zh", Some("de"));
+        assert_eq!(p.primary.id, models::DEFAULT_SPEECH);
+        assert_eq!(p.fallback, None);
     }
 
     #[test]

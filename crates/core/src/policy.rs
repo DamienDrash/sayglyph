@@ -897,6 +897,9 @@ impl Policy {
         if let Some(lang) = &self.language {
             s.language = lang.clone();
             locked.push("language");
+            // A second shortcut would get around the organisation's language.
+            s.second_language = None;
+            locked.push("second_language");
         }
         if let Some(v) = self.command_mode_enabled {
             s.command_mode = v;

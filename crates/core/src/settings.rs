@@ -16,6 +16,14 @@ use serde::{Deserialize, Serialize};
 use crate::paths;
 pub use crate::shortcut::Shortcut;
 
+/// Dictating in a second language with a shortcut of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecondLanguage {
+    pub trigger: Shortcut,
+    /// "auto" or an ISO 639-1 code.
+    pub language: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum Style {
@@ -146,6 +154,8 @@ pub struct Settings {
     pub speech_model: String,
     /// "auto" or an ISO 639-1 code.
     pub language: String,
+    /// A second shortcut that dictates in a language of its own.
+    pub second_language: Option<SecondLanguage>,
     pub cleanup: CleanupLevel,
     pub llm: LlmProvider,
     pub styles: BTreeMap<Category, Style>,
@@ -209,6 +219,7 @@ impl Default for Settings {
             sounds: true,
             speech_model: crate::models::DEFAULT_SPEECH.into(),
             language: "auto".into(),
+            second_language: None,
             // The clean-up model takes 7–15 s per dictation on the processor
             // alone (docs/research/2026-12-02-latency.md): CPU-only builds
             // start with the rules and offer the model in Settings.
@@ -313,6 +324,13 @@ impl Settings {
         if self.trigger.check() == Err(crate::shortcut::Conflict::NoFnKey) {
             self.trigger = Shortcut::default();
         }
+        if self
+            .second_language
+            .as_ref()
+            .is_some_and(|s| s.trigger.check() == Err(crate::shortcut::Conflict::NoFnKey))
+        {
+            self.second_language = None;
+        }
         self.version = self.version.max(SETTINGS_VERSION);
     }
 
@@ -349,6 +367,16 @@ impl Settings {
         self.styles.get(&category).copied().unwrap_or_default()
     }
 
+    /// The second language, if its shortcut can be used. A hand-edited file
+    /// may hold one that [`Settings::validate`] would refuse: ignored.
+    pub fn usable_second_language(&self) -> Option<&SecondLanguage> {
+        self.second_language.as_ref().filter(|s| {
+            s.trigger.check().is_ok()
+                && !s.trigger.overlaps(&self.trigger)
+                && (s.language == "auto" || crate::lang::is_known(&s.language))
+        })
+    }
+
     /// Checks values a UI or a hand-edited file could get wrong.
     pub fn validate(&self) -> Result<()> {
         anyhow::ensure!(
@@ -383,6 +411,22 @@ impl Settings {
         self.trigger
             .check()
             .map_err(|c| anyhow::anyhow!("shortcut {}: {c}", self.trigger))?;
+        if let Some(s) = &self.second_language {
+            anyhow::ensure!(
+                s.language == "auto" || crate::lang::is_known(&s.language),
+                "unknown language {}",
+                s.language
+            );
+            s.trigger
+                .check()
+                .map_err(|c| anyhow::anyhow!("shortcut {}: {c}", s.trigger))?;
+            anyhow::ensure!(
+                !s.trigger.overlaps(&self.trigger),
+                "the shortcuts {} and {} overlap",
+                self.trigger,
+                s.trigger
+            );
+        }
         Ok(())
     }
 }
@@ -423,6 +467,38 @@ mod tests {
         s.validate().unwrap();
         let json = serde_json::to_string(&s).unwrap();
         assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), s);
+    }
+
+    #[test]
+    fn the_second_language_is_checked() {
+        let with = |trigger: &str, language: &str| Settings {
+            trigger: "ctrl+shift+space".parse().unwrap(),
+            second_language: Some(SecondLanguage {
+                trigger: trigger.parse().unwrap(),
+                language: language.into(),
+            }),
+            ..Settings::default()
+        };
+        let s = with("right-ctrl", "de");
+        s.validate().unwrap();
+        assert_eq!(s.usable_second_language(), s.second_language.as_ref());
+        let json = serde_json::to_vec(&s).unwrap();
+        assert_eq!(Settings::from_json(&json).unwrap(), (s, Vec::new()));
+        for (trigger, language) in [
+            ("right-ctrl", "klingon"),
+            ("ctrl+shift+space", "de"),
+            ("shift", "de"),
+        ] {
+            let s = with(trigger, language);
+            assert!(s.validate().is_err(), "{trigger} {language}");
+            assert_eq!(s.usable_second_language(), None);
+        }
+        // Half an entry is dropped, the rest of the file stays.
+        let (s, dropped) =
+            Settings::from_json(br#"{"language":"fr","second_language":{"language":"de"}}"#)
+                .unwrap();
+        assert_eq!((s.language.as_str(), s.second_language), ("fr", None));
+        assert_eq!(dropped, ["second_language"]);
     }
 
     #[test]

@@ -38,6 +38,7 @@ pub(crate) fn eff_view(e: &sayglyph_core::policy::Effective) -> Value {
         "organization": e.organization,
         "audit_forced": e.audit_forced,
         "shortcut": shortcut_view(&e.settings.trigger),
+        "second_shortcut": e.settings.second_language.as_ref().map(|s| shortcut_view(&s.trigger)),
     })
 }
 
@@ -66,6 +67,12 @@ fn shortcut_view(s: &Shortcut) -> Value {
 #[tauri::command]
 pub fn shortcut_presets() -> Vec<Value> {
     shortcut::presets().iter().map(shortcut_view).collect()
+}
+
+/// Whether two shortcuts get in each other's way (first and second language).
+#[tauri::command]
+pub fn shortcuts_overlap(first: Shortcut, second: Shortcut) -> bool {
+    first.overlaps(&second)
 }
 
 /// Waits up to 10 s for the user to press a key combination. Returns its
