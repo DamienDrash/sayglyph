@@ -3,6 +3,7 @@ MaxHistoryRetentionDays: Days -> SuspendHistory
 AllowModelDownload: Bool -> Bool(false)
 AllowedModels: List -> EmptyList
 AllowLocalEndpoint: Bool -> Bool(false)
+AllowLocalServer: Bool -> Bool(false)
 CleanupLevel: Cleanup -> Ignore
 Language: Text -> Ignore
 CommandModeEnabled: Bool -> Bool(false)

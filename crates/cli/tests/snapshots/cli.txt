@@ -32,4 +32,5 @@ sayglyph shortcut --check <spec>
 sayglyph policy
 sayglyph audit --tail
 sayglyph reset --yes
+sayglyph serve --cleanup --port
 sayglyph mcp --no-history --read-only
