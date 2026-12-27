@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: 3d529ef0fc1ae2bf44f8f25b7e7ea4ba607bc7fc -->
+<!-- translation-of: README.md blob: 63dbe1d025580b8115fee00b5070ea0651810b1a -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -48,7 +48,7 @@
 
 对于一台笔记本上的个人用户，它同样免费：没有订阅，无需账户，没有跟踪。
 
-> **状态：稳定版，版本 1.1.1。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
+> **状态：稳定版，版本 1.2.0。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
 
 ---
 
@@ -117,8 +117,8 @@
 <a id="what-sayglyph-does"></a>
 ## Sayglyph 能做什么
 
-- **在每个 App 中按住说话**，免按住模式，<kbd>esc</kbd> 取消，意外的短按会被忽略。也可以用你自己的快捷键；系统自身使用的快捷键会被拒绝。
-- **在设备上识别**：macOS 上为在 GPU 上运行的 Whisper large-v3-turbo，Windows 和 Linux 上为在处理器上运行的 Whisper Small，支持 99 种语言；也可以选用 NVIDIA Parakeet，一个更快的引擎，支持 25 种欧洲语言。
+- **在每个 App 中按住说话**，免按住模式，<kbd>esc</kbd> 取消，意外的短按会被忽略。也可以用你自己的快捷键；系统自身使用的快捷键会被拒绝。还可以为第二种语言设置第二个快捷键。
+- **在设备上识别**：macOS 上为在 GPU 上运行的 Whisper large-v3-turbo，Windows 和 Linux 上为在处理器上运行的 Whisper Small，支持 99 种语言；也可以选用 NVIDIA Parakeet，一个更快的引擎，支持 25 种欧洲语言；在 Windows 和 Linux 上，如果它支持你的语言，首次设置时会推荐它。
 - **在设备上润色**：按规则进行（语气词、标点、大小写，以及 "new paragraph"（另起一段）等口述命令），或使用本地语言模型，它还会处理口头更正并采用 App 的语气。也可以指向你自己电脑上的 OpenAI 兼容服务器（Ollama、LM Studio、llama-server；仅限 loopback）。
 - **按 App 类别设置风格**，带“听成”更正、并会在你改正某个词时建议新条目（macOS 和 Windows）的**词典**，以及能展开口述提示词（"my address"，我的地址）的**文本片段**。
 - 针对所选文本的**命令模式**。
@@ -220,6 +220,8 @@ sayglyph shortcut ctrl+shift+space               # choose your own shortcut
 sayglyph stats                                   # words, wpm, streaks, top apps
 sayglyph policy                                  # what your organisation fixes
 ```
+
+`sayglyph serve`（实验性）以 OpenAI API 的格式为同一台电脑上的其他程序转写音频：[docs/LOCAL-SERVER.md](docs/LOCAL-SERVER.md)（英文）。
 
 每个命令都支持 `--json`。分步说明：[docs/USER-GUIDE.md](docs/USER-GUIDE.md)（英文）。
 
