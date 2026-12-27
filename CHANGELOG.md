@@ -2,7 +2,9 @@
 
 All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org).
 
-## Unreleased
+## Sayglyph v1.2.0 — 2026-12-27
+
+Stage: stable on macOS, Windows and Linux; `sayglyph serve` and the Raycast extension are experimental.
 
 ### Added
 - A second language with its own shortcut: choose the language in Settings → Language and hold the second shortcut to dictate in it, whatever the recognition language is. Command mode and hands-free work with both shortcuts. If Parakeet does not know the second language, an installed Whisper model recognises it. New setting `second_language`; an organisation that sets `Language` switches it off.

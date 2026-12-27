@@ -46,7 +46,7 @@ Legal, health, public sector, finance, engineering under NDA: Sayglyph gives peo
 
 It is just as free for one person on one laptop: no subscription, no account, no tracking.
 
-> **Status: stable, version 1.1.1.** On macOS everything below was tested by hand with a real microphone and by automated tests that drive the bundled app; the download is signed and notarized. Windows and Linux run the same app and the same tests in CI, but have seen less use on real desktops, and differ in one point that matters: their released builds use the processor, so **clean-up there starts with rules** (fillers, punctuation, dictionary, snippets, spoken commands) and the local language model is something you switch on ([why](docs/PLATFORMS.md#speed-on-the-processor)). Please [report](https://github.com/DamienDrash/sayglyph/issues) what you find.
+> **Status: stable, version 1.2.0.** On macOS everything below was tested by hand with a real microphone and by automated tests that drive the bundled app; the download is signed and notarized. Windows and Linux run the same app and the same tests in CI, but have seen less use on real desktops, and differ in one point that matters: their released builds use the processor, so **clean-up there starts with rules** (fillers, punctuation, dictionary, snippets, spoken commands) and the local language model is something you switch on ([why](docs/PLATFORMS.md#speed-on-the-processor)). Please [report](https://github.com/DamienDrash/sayglyph/issues) what you find.
 
 ---
 
@@ -109,8 +109,8 @@ Paid tiers, prices and features as the vendors published them on 2 December 2026
 
 ## What Sayglyph does
 
-- **Push to talk in every app**, hands-free mode, <kbd>esc</kbd> to cancel, accidental short presses ignored. Your own shortcut if you prefer; shortcuts the system uses itself are refused.
-- **Recognition on the device**: Whisper large-v3-turbo on the GPU on macOS, Whisper Small on the processor on Windows and Linux, 99 languages; or NVIDIA Parakeet, a faster engine for 25 European languages.
+- **Push to talk in every app**, hands-free mode, <kbd>esc</kbd> to cancel, accidental short presses ignored. Your own shortcut if you prefer; shortcuts the system uses itself are refused. A second shortcut for a second language.
+- **Recognition on the device**: Whisper large-v3-turbo on the GPU on macOS, Whisper Small on the processor on Windows and Linux, 99 languages; or NVIDIA Parakeet, a faster engine for 25 European languages, which onboarding recommends on Windows and Linux if it knows yours.
 - **Clean-up on the device**: by rules (fillers, punctuation, capitals, spoken commands such as "new paragraph") or with a local language model, which also applies self-corrections and the tone of the app. Or point it at an OpenAI-compatible server on your own computer (Ollama, LM Studio, llama-server; loopback only).
 - **Styles per app category**, a **dictionary** with "heard as" corrections that also proposes entries when you correct a word (macOS and Windows), **snippets** that expand spoken cues ("my address").
 - **Command mode** for selected text.
