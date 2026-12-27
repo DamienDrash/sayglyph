@@ -1,7 +1,7 @@
 {
-  "lang": "de", "og_locale": "de_DE", "other_lang": "en", "other_name": "English", "other_href": "../",
-  "title": "Sayglyph: privates Diktieren für macOS, Windows und Linux",
-  "description": "Taste halten, sprechen, loslassen: Der Text steht an deiner Einfügemarke. Kostenlose, quelloffene Diktier-App, die ganz auf deinem Computer läuft. Ohne Cloud, Konto und Telemetrie.",
+  "lang": "de", "og_locale": "de_DE", "other_lang": "en", "other_name": "English",
+  "title": "Sayglyph: Diktiersoftware offline für Mac, Windows, Linux",
+  "description": "Kostenlose, quelloffene Diktier-App mit Spracherkennung ohne Internet. Taste halten, sprechen, loslassen: Der Text steht an der Einfügemarke. Ohne Cloud und Konto.",
   "og_image_alt": "Sayglyph. Dictation that never leaves your computer. Eine Punktreihe bildet eine Schallwelle und dann den Namen Sayglyph.",
   "skip": "Zum Inhalt", "nav_label": "Hauptmenü", "nav_org": "Organisationen", "nav_install": "Installieren", "nav_guide": "Handbuch (englisch)",
   "h1": "Diktieren, ohne dass etwas den Computer verlässt",
@@ -43,7 +43,12 @@
   "verify": "Download prüfen (englisch)",
   "shot_alt": "Startseite von Sayglyph: Wörter heute, Wörter pro Minute, gesparte Zeit, die Kürzel und ein Diagramm der Wörter pro Tag.",
   "shot_cap": "Die App gibt es in 12 Sprachen, hell und dunkel. Beispieldaten. Windows und Linux nutzen dieselbe App, sind auf echten Desktops aber weniger erprobt als macOS.",
+  "m_h": "Vor der Entscheidung",
+  "m1_h": "Vergleich mit anderen Diktier-Apps", "m1": "Wispr Flow, Superwhisper, VoiceInk, Handy und OpenWhispr nebeneinander, auch mit dem, was Sayglyph fehlt.",
+  "m2_h": "Diktieren unter Linux", "m2": "Was mit X11 und Wayland geht, welche Pakete es gibt und wie schnell es ohne Grafikkarte ist.",
+  "m3_h": "Häufige Fragen", "m3": "Datenschutz, Kosten, Sprachen, Arbeitsspeicher, Nutzung ohne Internet und Verwaltung durch die IT.",
+  "f_linux": "Diktieren unter Linux",
   "foot": "Etwas funktioniert nicht? Ein kurzer Bericht hilft mehr als ein Stern.",
-  "foot_label": "Mehr", "f_compare": "Vergleich (englisch)", "f_mcp": "Für KI-Assistenten (MCP, englisch)", "f_a11y": "Barrierefreiheit (englisch)", "f_bug": "Problem melden", "f_sponsor": "Unterstützen",
+  "foot_label": "Mehr", "f_compare": "Vergleich", "f_mcp": "Für KI-Assistenten (MCP, englisch)", "f_a11y": "Barrierefreiheit (englisch)", "f_bug": "Problem melden", "f_sponsor": "Unterstützen",
   "f_site": "Diese Seite setzt keine Cookies, führt keine Skripte aus und lädt nichts von anderen Seiten. Sie liegt auf GitHub Pages."
 }

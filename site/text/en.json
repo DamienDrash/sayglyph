@@ -1,7 +1,7 @@
 {
-  "lang": "en", "og_locale": "en_US", "other_lang": "de", "other_name": "Deutsch", "other_href": "de/",
-  "title": "Sayglyph: private dictation for macOS, Windows and Linux",
-  "description": "Hold a key, speak, let go: the text is where your cursor is. Free, open-source dictation that runs entirely on your computer. No cloud, no account, no telemetry.",
+  "lang": "en", "og_locale": "en_US", "other_lang": "de", "other_name": "Deutsch",
+  "title": "Sayglyph: offline dictation app for Mac, Windows and Linux",
+  "description": "Free, open-source dictation app with offline speech to text. Hold a key, speak, let go: clean text appears where your cursor is. No cloud, no account.",
   "og_image_alt": "Sayglyph. Dictation that never leaves your computer. A row of dots forms a sound wave and then the name Sayglyph.",
   "skip": "Skip to content", "nav_label": "Main", "nav_org": "Organisations", "nav_install": "Install", "nav_guide": "User guide",
   "h1": "Dictation that never leaves your computer",
@@ -43,6 +43,11 @@
   "verify": "Verify your download",
   "shot_alt": "The Sayglyph home screen: words today, words per minute, time saved, the shortcuts and a chart of words per day.",
   "shot_cap": "The app comes in 12 languages, light and dark. Sample data. Windows and Linux run the same app and have seen less use on real desktops than macOS.",
+  "m_h": "Before you decide",
+  "m1_h": "Compared with other dictation apps", "m1": "Wispr Flow, Superwhisper, VoiceInk, Handy and OpenWhispr side by side, with what they have and Sayglyph does not.",
+  "m2_h": "Dictation on Linux", "m2": "What works with X11 and Wayland, which packages there are, and how fast it is without a graphics card.",
+  "m3_h": "Frequently asked questions", "m3": "Privacy, cost, languages, memory, offline use and management by IT.",
+  "f_linux": "Dictation on Linux",
   "foot": "Found something that does not work? A short report helps more than a star.",
   "foot_label": "More", "f_compare": "Comparison", "f_mcp": "For AI assistants (MCP)", "f_a11y": "Accessibility", "f_bug": "Report a problem", "f_sponsor": "Sponsor",
   "f_site": "This page sets no cookies, runs no scripts and loads nothing from other sites. It is hosted on GitHub Pages."
