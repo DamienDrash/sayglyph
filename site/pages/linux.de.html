@@ -1,0 +1,44 @@
+title: Spracherkennung unter Linux, offline diktieren | Sayglyph
+description: Unter Linux in jede App diktieren, mit Whisper oder Parakeet, ohne Internet und quelloffen. Pakete als .deb, .rpm und AppImage für X11 und Wayland.
+h1: Diktieren unter Linux, ohne Internet
+lede: Taste halten, sprechen, loslassen, und der Text steht in deiner App. Erkannt wird auf deinem Computer mit Whisper oder Parakeet, mit oder ohne Grafikkarte.
+
+<h2>Installieren</h2>
+<p>Für x64 mit glibc 2.35 oder neuer: ab Ubuntu 22.04, Debian 12 und Fedora 38. Das Paket gibt es in der <a href="{{repo}}/releases/latest">neuesten Version</a>.</p>
+<h3>Debian und Ubuntu</h3>
+<pre tabindex="0"><code>sudo apt install ./sayglyph_*_amd64.deb</code></pre>
+<h3>Fedora und openSUSE</h3>
+<pre tabindex="0"><code>sudo dnf install ./sayglyph-*.x86_64.rpm</code></pre>
+<h3>Andere Distributionen</h3>
+<pre tabindex="0"><code>chmod +x Sayglyph_*_amd64.AppImage
+./Sayglyph_*_amd64.AppImage</code></pre>
+<p>Das AppImage braucht FUSE 2 (<code>libfuse2</code>). Den Schlüssel des verschlüsselten Verlaufs verwahrt GNOME Keyring, KWallet oder KeePassXC. Root-Rechte verlangt Sayglyph nie.</p>
+
+<h2>X11 oder Wayland</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Unterschiede zwischen X11 und Wayland">
+<table>
+<thead><tr><td></td><th scope="col">X11</th><th scope="col">Wayland</th></tr></thead>
+<tbody>
+<tr><th scope="row">Tastenkürzel</th><td>rechte Strg oder ein eigenes</td><td>anfangs Strg+Umschalt+Leertaste; es gehört dem Desktop (ab GNOME 48, KDE Plasma 5.27 oder Hyprland)</td></tr>
+<tr><th scope="row">Text einsetzen</th><td>fügt ein und stellt die Zwischenablage wieder her, wenn sie Text oder ein Bild enthielt</td><td>über <code>wtype</code>, <code>ydotool</code> oder das Portal des Desktops; sonst wartet der Text in der Zwischenablage</td></tr>
+<tr><th scope="row">Stil je App</th><td>ja</td><td>nein, Wayland verrät nicht, welche App den Fokus hat</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Wie schnell ist es ohne Grafikkarte?</h2>
+<p>Die fertigen Pakete nutzen den Prozessor. Für zehn Sekunden Sprache:</p>
+<ul>
+<li><b>Whisper Small</b>, voreingestellt: etwa zwei Sekunden auf vier Kernen, 99 Sprachen.</li>
+<li><b>Parakeet TDT 0.6B v3</b>: zwei- bis fünfmal schneller, 25 europäische Sprachen. Auswahl unter „Modelle“.</li>
+<li><b>Whisper Large v3 Turbo</b>: am genauesten, braucht aber 10 bis 20 Sekunden.</li>
+</ul>
+<p>Füllwörter, Satzzeichen, Wörterbuch und Bausteine erledigen Regeln sofort. Das lokale Sprachmodell für Selbstkorrekturen und Ton ist wahlweise und kostet mehrere Sekunden. Für eine Grafikkarte kannst du <a href="{{repo}}/blob/main/docs/PLATFORMS.md#gpu-builds">Sayglyph selbst bauen (englisch)</a>.</p>
+
+<h2>Gut zu wissen</h2>
+<ul>
+<li>Linux verrät Apps nicht, welches Feld ein Passwortfeld ist. Diktiere also nicht in solche Felder.</li>
+<li>Unter GNOME braucht das Symbol in der Leiste die Erweiterung AppIndicator; Ubuntu bringt sie mit.</li>
+<li>Die Linux-Version ist auf echten Desktops weniger erprobt als die für macOS. <a href="{{repo}}/issues">Berichte</a> helfen.</li>
+</ul>
+<p>Alle Einzelheiten auf Englisch: <a href="{{repo}}/blob/main/docs/PLATFORMS.md">Systeme</a> und <a href="{{repo}}/blob/main/docs/TROUBLESHOOTING.md">Fehlerhilfe</a>.</p>

@@ -1,0 +1,44 @@
+title: Offline speech to text on Linux, X11 and Wayland | Sayglyph
+description: Dictate into any app on Linux with Whisper or Parakeet, offline and open source. Packages as .deb, .rpm and AppImage, for X11 and Wayland, no GPU needed.
+h1: Dictation on Linux, offline
+lede: Hold a key, speak, let go, and the text is in your app. Recognition runs on your computer with Whisper or Parakeet, with or without a graphics card.
+
+<h2>Install</h2>
+<p>For x64 with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 38 and later. Get the package from the <a href="{{repo}}/releases/latest">latest release</a>.</p>
+<h3>Debian and Ubuntu</h3>
+<pre tabindex="0"><code>sudo apt install ./sayglyph_*_amd64.deb</code></pre>
+<h3>Fedora and openSUSE</h3>
+<pre tabindex="0"><code>sudo dnf install ./sayglyph-*.x86_64.rpm</code></pre>
+<h3>Any other distribution</h3>
+<pre tabindex="0"><code>chmod +x Sayglyph_*_amd64.AppImage
+./Sayglyph_*_amd64.AppImage</code></pre>
+<p>The AppImage needs FUSE 2 (<code>libfuse2</code>). The key of the encrypted history is kept by GNOME Keyring, KWallet or KeePassXC. Sayglyph never asks for root.</p>
+
+<h2>X11 or Wayland</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Differences between X11 and Wayland">
+<table>
+<thead><tr><td></td><th scope="col">X11</th><th scope="col">Wayland</th></tr></thead>
+<tbody>
+<tr><th scope="row">Shortcut</th><td>right Ctrl, or one you choose</td><td>starts as Ctrl+Shift+Space; the desktop owns it (GNOME 48, KDE Plasma 5.27 or Hyprland, and later)</td></tr>
+<tr><th scope="row">Inserting text</th><td>pastes and restores the clipboard if it held text or an image</td><td>through <code>wtype</code>, <code>ydotool</code> or the desktop's portal; otherwise the text waits on the clipboard</td></tr>
+<tr><th scope="row">A style per app</th><td>yes</td><td>no, Wayland does not tell which app has the focus</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>How fast is it without a graphics card?</h2>
+<p>The released packages use the processor. For ten seconds of speech:</p>
+<ul>
+<li><b>Whisper Small</b>, the default: about two seconds on four cores, 99 languages.</li>
+<li><b>Parakeet TDT 0.6B v3</b>: two to five times faster, 25 European languages. Choose it under Models.</li>
+<li><b>Whisper Large v3 Turbo</b>: the most accurate, but 10 to 20 seconds.</li>
+</ul>
+<p>Fillers, punctuation, your dictionary and snippets are handled by rules at once. The local language model for self-corrections and tone is optional and adds several seconds. For a graphics card you can <a href="{{repo}}/blob/main/docs/PLATFORMS.md#gpu-builds">build Sayglyph from source</a>.</p>
+
+<h2>Good to know</h2>
+<ul>
+<li>Linux does not tell apps which field is a password field, so do not dictate into one.</li>
+<li>On GNOME the tray icon needs the AppIndicator extension; Ubuntu has it already.</li>
+<li>The Linux version has seen less use on real desktops than the one for macOS. <a href="{{repo}}/issues">Reports</a> help.</li>
+</ul>
+<p>All details: <a href="{{repo}}/blob/main/docs/PLATFORMS.md">platforms</a> and <a href="{{repo}}/blob/main/docs/TROUBLESHOOTING.md">troubleshooting</a>.</p>

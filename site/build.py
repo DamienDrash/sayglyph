@@ -3,9 +3,10 @@
 
     python3 -I site/build.py <output folder>     default: target/site
 
-One template, one text file per language, no dependencies. The build fails when a text is missing
-or unused, a local link or image does not exist, a link names a file that is not in the repository,
-or the page would load anything from another site.
+template.html is the start page, page.html every other page; both share parts/. Texts are in
+text/<language>.json, the other pages in pages/<name>.<language>.html. No dependencies. The build
+fails when a text is missing or unused, a page lacks a language, a title or description is too long
+for search results, a link or image does not exist, or a page would load anything from another site.
 """
 import html
 import html.parser
@@ -21,6 +22,7 @@ ROOT = SITE.parent
 BASE = 'https://damiendrash.github.io/sayglyph/'
 REPO = 'https://github.com/DamienDrash/sayglyph'
 LANGUAGES = {'en': '', 'de': 'de/'}
+PAGES = ['', 'compare/', 'linux/', 'faq/']
 ASSETS = ['logo.svg', 'social-preview.png', 'readme/demo-dictate.svg', 'readme/demo-cleanup.svg',
           'readme/demo-styles.svg', 'readme/demo-command.svg', 'screenshots/home-dark.png']
 
@@ -68,6 +70,7 @@ class Refs(html.parser.HTMLParser):
     def __init__(self):
         super().__init__()
         self.links, self.loads, self.ids, self.problems = [], [], set(), []
+        self.headings = 0
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -83,31 +86,40 @@ class Refs(html.parser.HTMLParser):
                 self.problems.append(f'no alt text: {a.get("src")}')
         if tag == 'link' and a.get('rel') in ('icon', 'stylesheet'):
             self.loads.append(a['href'])
-        if tag in ('script', 'iframe', 'object', 'embed'):
+        self.headings += tag == 'h1'
+        # Structured data for search engines is not executed.
+        if tag in ('script', 'iframe', 'object', 'embed') and a.get('type') != 'application/ld+json':
             self.problems.append(f'<{tag}> is not allowed here')
 
 
 def check(out: pathlib.Path) -> list:
     problems = []
-    for lang, folder in LANGUAGES.items():
-        page = out / folder / 'index.html'
-        refs = Refs()
-        refs.feed(page.read_text(encoding='utf-8'))
-        problems += [f'{lang}: {p}' for p in refs.problems]
+    pages = {}
+    for folder in LANGUAGES.values():
+        for path in PAGES:
+            pages[(out / folder / path / 'index.html').resolve()] = refs = Refs()
+            refs.feed((out / folder / path / 'index.html').read_text(encoding='utf-8'))
+    for page, refs in pages.items():
+        name = page.parent.relative_to(out.resolve())
+        problems += [f'{name}: {p}' for p in refs.problems]
+        if refs.headings != 1:
+            problems.append(f'{name}: {refs.headings} main headings instead of one')
         for ref in refs.loads:
             if '://' in ref or ref.startswith('//'):
-                problems.append(f'{lang}: loads from another site: {ref}')
+                problems.append(f'{name}: loads from another site: {ref}')
             elif not (page.parent / ref).is_file():
-                problems.append(f'{lang}: missing file: {ref}')
+                problems.append(f'{name}: missing file: {ref}')
         for ref in refs.links:
-            if ref.startswith('#'):
-                if ref[1:] not in refs.ids:
-                    problems.append(f'{lang}: no such section: {ref}')
-            elif ref.startswith(REPO + '/blob/main/'):
+            if ref.startswith(REPO + '/blob/main/'):
                 if not (ROOT / ref[len(REPO + '/blob/main/'):].split('#')[0]).is_file():
-                    problems.append(f'{lang}: not in the repository: {ref}')
-            elif not ref.startswith('https://') and not (page.parent / ref).exists():
-                problems.append(f'{lang}: broken link: {ref}')
+                    problems.append(f'{name}: not in the repository: {ref}')
+            elif not ref.startswith('https://'):
+                path, _, section = ref.partition('#')
+                target = pages.get((page.parent / path / 'index.html').resolve())
+                if target is None:
+                    problems.append(f'{name}: broken link: {ref}')
+                elif section and section not in target.ids:
+                    problems.append(f'{name}: no such section: {ref}')
     if not (out / 'assets/social-preview.png').stat().st_size:
         problems.append('assets/social-preview.png is empty: run site/social-preview.mjs')
     if re.search(r'@import|url\(', (out / 'style.css').read_text(encoding='utf-8')):
@@ -115,10 +127,44 @@ def check(out: pathlib.Path) -> list:
     return problems
 
 
+def include(name: str) -> str:
+    text = (SITE / name).read_text(encoding='utf-8')
+    return re.sub(r'\{\{>(\w+)\}\}', lambda m: include(f'parts/{m.group(1)}.html'), text)
+
+
+def fill(template: str, values: dict) -> str:
+    def one(m):
+        value = values.get(m.group(1), '')
+        # Inside an attribute, a quotation mark would end the value.
+        inside_attribute = template[:m.start()].rfind('<') > template[:m.start()].rfind('>')
+        return html.escape(html.unescape(value)) if inside_attribute else value
+    return re.sub(r'\{\{(\w+)\}\}', one, template)
+
+
+def read_page(path: pathlib.Path) -> dict:
+    """The lines `key: text` up to the first empty line, then the content."""
+    top, body = path.read_text(encoding='utf-8').split('\n\n', 1)
+    return dict(line.split(': ', 1) for line in top.splitlines()) | {'body': body.strip()}
+
+
+def app_data(text: dict, url: str) -> str:
+    """What the program is, for search engines (schema.org)."""
+    data = {'@context': 'https://schema.org', '@type': 'SoftwareApplication', 'name': 'Sayglyph', 'url': url,
+            'description': text['description'], 'applicationCategory': 'UtilitiesApplication',
+            'operatingSystem': 'macOS 13 or later, Windows 10, Windows 11, Linux', 'inLanguage': text['lang'],
+            'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'USD'},
+            'image': BASE + 'assets/social-preview.png', 'screenshot': BASE + 'assets/screenshots/home-dark.png',
+            'downloadUrl': REPO + '/releases/latest', 'license': REPO + '/blob/main/LICENSE-MIT',
+            'author': {'@type': 'Person', 'name': 'Damien Frigewski', 'url': 'https://github.com/DamienDrash'},
+            'sameAs': [REPO]}
+    return json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')
+
+
 def main() -> int:
     out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'target' / 'site'
-    template = (SITE / 'template.html').read_text(encoding='utf-8')
-    wanted = set(re.findall(r'\{\{(\w+)\}\}', template))
+    templates = {'': include('template.html')}
+    templates |= {path: include('page.html') for path in PAGES if path}
+    wanted = {path: set(re.findall(r'\{\{(\w+)\}\}', t)) for path, t in templates.items()}
     problems = []
     for asset in ASSETS:
         target = out / 'assets' / asset
@@ -127,21 +173,24 @@ def main() -> int:
     shutil.copyfile(SITE / 'style.css', out / 'style.css')
     for lang, folder in LANGUAGES.items():
         text = json.loads((SITE / 'text' / f'{lang}.json').read_text(encoding='utf-8'))
-        values = {'base': BASE, 'repo': REPO, 'canonical': BASE + folder,
-                  'root': '../' * folder.count('/'), 'raster': raster()}
-        problems += [f'{lang}: text missing: {k}' for k in sorted(wanted - set(text) - set(values))]
-        problems += [f'{lang}: text not used: {k}' for k in sorted(set(text) - wanted)]
-        values.update(text)
-
-        def fill(m):
-            value = values.get(m.group(1), '')
-            # Inside an attribute, a quotation mark would end the value.
-            inside_attribute = template[:m.start()].rfind('<') > template[:m.start()].rfind('>')
-            return html.escape(html.unescape(value)) if inside_attribute else value
-
-        (out / folder).mkdir(parents=True, exist_ok=True)
-        (out / folder / 'index.html').write_text(re.sub(r'\{\{(\w+)\}\}', fill, template), encoding='utf-8')
-    urls = ''.join(f'<url><loc>{BASE}{f}</loc></url>' for f in LANGUAGES.values())
+        problems += [f'{lang}: text not used: {k}' for k in sorted(set(text) - set().union(*wanted.values()))]
+        for path in PAGES:
+            root = '../' * (folder + path).count('/')
+            up = '../' * path.count('/')
+            values = {'base': BASE, 'repo': REPO, 'path': path, 'canonical': BASE + folder + path, 'root': root,
+                      'home': up, 'root_lang': up, 'raster': raster(), 'app_data': app_data(text, BASE + folder),
+                      'other_href': root + LANGUAGES[text['other_lang']] + path} | text
+            if path:
+                own = read_page(SITE / 'pages' / f'{path[:-1]}.{lang}.html')
+                # Links in the content use the same names as the templates.
+                values |= own | {'body': fill(own['body'], values)}
+            problems += [f'{lang}/{path}: text missing: {k}' for k in sorted(wanted[path] - set(values))]
+            for key, limit in ('title', 62), ('description', 165):
+                if len(values[key]) > limit:
+                    problems.append(f'{lang}/{path}: {key} has {len(values[key])} characters, at most {limit}')
+            (out / folder / path).mkdir(parents=True, exist_ok=True)
+            (out / folder / path / 'index.html').write_text(fill(templates[path], values), encoding='utf-8')
+    urls = ''.join(f'<url><loc>{BASE}{f}{p}</loc></url>' for f in LANGUAGES.values() for p in PAGES)
     (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/'
                                      f'schemas/sitemap/0.9">{urls}</urlset>\n', encoding='utf-8')
     # Read only at the root of a host, so today this is a courtesy; it counts once the site has its own domain.
@@ -149,7 +198,7 @@ def main() -> int:
     problems += check(out)
     for p in problems:
         print('error:', p, file=sys.stderr)
-    print(f'{out}: {len(LANGUAGES)} pages, {len(problems)} problems')
+    print(f'{out}: {len(LANGUAGES) * len(PAGES)} pages, {len(problems)} problems')
     return 1 if problems else 0
 
 

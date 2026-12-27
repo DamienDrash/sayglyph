@@ -1,0 +1,40 @@
+title: Questions about offline dictation with Sayglyph
+description: Does speech leave the computer? What does it cost, which languages and systems work, how much memory does it need? Short answers about Sayglyph.
+h1: Frequently asked questions
+lede: Short answers about privacy, cost, languages and systems.
+
+<h2>Privacy</h2>
+<h3>Does anything I say leave my computer?</h3>
+<p>No. Recognition and clean-up run on your computer. Audio stays in memory for one dictation and is never written to disk. There is no server, no account and no telemetry.</p>
+<h3>What does Sayglyph use the network for?</h3>
+<p>For models you download, and for a daily look for a new version on GitHub, which you can switch off.</p>
+<h3>Does it listen when I am not holding the key?</h3>
+<p>No. The microphone is open only while you hold the shortcut or use hands-free.</p>
+<h3>Where is my history?</h3>
+<p>In an encrypted database on your computer. You can limit how long it is kept, or switch it off.</p>
+
+<h2>Everyday use</h2>
+<h3>Does it work without internet?</h3>
+<p>Yes, once the models are downloaded: about 3.1 GB on macOS and 190 MB on Windows and Linux.</p>
+<h3>What does it cost?</h3>
+<p>Nothing, at work too. Sayglyph is open source under MIT or Apache-2.0. There is no subscription and no paid version.</p>
+<h3>Which languages can I dictate in?</h3>
+<p>The 99 languages Whisper knows, detected for each dictation or fixed in the settings. The app itself comes in 12 languages.</p>
+<h3>How much memory does it need?</h3>
+<p>8 GB on a Mac, 16 GB recommended for the default clean-up model. On Windows and Linux it starts with smaller models.</p>
+<h3>Does the text appear while I speak?</h3>
+<p>As a preview, if the computer is fast enough. The final text is inserted when you let go.</p>
+
+<h2>Systems</h2>
+<h3>Which computers are supported?</h3>
+<p>Macs with Apple silicon and macOS 13 or later, Windows 10 and 11 on x64, and <a href="../linux/">Linux with X11 or Wayland</a>. There is no version for Intel Macs, iPhone or Android.</p>
+<h3>Why does Windows warn about the installer?</h3>
+<p>The Windows builds are not code-signed, so SmartScreen does not know the publisher. <a href="{{repo}}/blob/main/docs/VERIFYING.md">Check your download</a> before you run it.</p>
+
+<h2>At work</h2>
+<h3>Can IT manage it?</h3>
+<p>Yes, with a configuration profile on macOS, Group Policy on Windows and a policy file on Linux. The <a href="{{repo}}/blob/main/docs/enterprise/DEPLOYMENT.md">deployment guide</a> lists every setting.</p>
+<h3>Does it add a processor under the GDPR?</h3>
+<p>No. Data is processed only on the device.</p>
+
+<p>More answers are in the <a href="{{repo}}/blob/main/docs/FAQ.md">long version</a>, and <a href="../compare/">the comparison</a> shows other dictation apps.</p>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+{{>head}}</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<div class="top band">
+{{>header}}</div>
+<main id="main" tabindex="-1">
+<div class="top band intro">
+  <h1>{{h1}}</h1>
+  <p class="lede">{{lede}}</p>
+</div>
+<div class="band text">
+{{body}}
+<p class="actions"><a class="button" href="{{repo}}/releases/latest">{{download}}</a> <a class="quiet" href="{{home}}#install">{{nav_install}}</a></p>
+</div>
+</main>
+
+{{>footer}}</body>
+</html>

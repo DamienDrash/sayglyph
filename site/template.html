@@ -1,46 +1,14 @@
 <!DOCTYPE html>
 <html lang="{{lang}}">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="referrer" content="no-referrer">
-<title>{{title}}</title>
-<meta name="description" content="{{description}}">
-<link rel="canonical" href="{{canonical}}">
-<link rel="alternate" hreflang="en" href="{{base}}">
-<link rel="alternate" hreflang="de" href="{{base}}de/">
-<link rel="alternate" hreflang="x-default" href="{{base}}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Sayglyph">
-<meta property="og:title" content="{{title}}">
-<meta property="og:description" content="{{description}}">
-<meta property="og:url" content="{{canonical}}">
-<meta property="og:locale" content="{{og_locale}}">
-<meta property="og:image" content="{{base}}assets/social-preview.png">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="{{og_image_alt}}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ee7f2d" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b0f07" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="{{root}}assets/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{{root}}style.css">
+{{>head}}<meta name="google-site-verification" content="2ECpJujWOnPQMiJ5hYfD0oTC7qByS4a-7PT4LCJXKa8">
+<meta name="msvalidate.01" content="E25F98B75408FB595A8781E6AA0617C4">
+<script type="application/ld+json">{{app_data}}</script>
 </head>
 <body>
 <a class="skip" href="#main">{{skip}}</a>
 <div class="top band">
-<header>
-  <a class="brand" href="#main"><img src="{{root}}assets/logo.svg" width="36" height="36" alt="">Sayglyph</a>
-  <nav aria-label="{{nav_label}}">
-    <a href="#organisations">{{nav_org}}</a>
-    <a href="#install">{{nav_install}}</a>
-    <a href="{{repo}}/blob/main/docs/USER-GUIDE.md">{{nav_guide}}</a>
-    <a href="{{repo}}">GitHub</a>
-    <a href="{{other_href}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_name}}</a>
-  </nav>
-</header>
-<main id="main" tabindex="-1">
+{{>header}}<main id="main" tabindex="-1">
 <div class="hero">
   <h1>{{h1}}</h1>
   <div>
@@ -146,17 +114,14 @@ scoop install sayglyph/sayglyph</code></pre>
   </figure>
 </section>
 
-<footer class="band">
-  <p>{{foot}}</p>
-  <nav aria-label="{{foot_label}}">
-    <a href="{{repo}}/blob/main/docs/FAQ.md">FAQ</a>
-    <a href="{{repo}}/blob/main/docs/COMPARISON.md">{{f_compare}}</a>
-    <a href="{{repo}}/blob/main/docs/MCP.md">{{f_mcp}}</a>
-    <a href="{{repo}}/blob/main/docs/ACCESSIBILITY.md">{{f_a11y}}</a>
-    <a href="{{repo}}/issues">{{f_bug}}</a>
-    <a href="https://github.com/sponsors/DamienDrash">{{f_sponsor}}</a>
-  </nav>
-  <p class="small">© 2026 Damien Frigewski and the Sayglyph contributors. MIT OR Apache-2.0. {{f_site}}</p>
-</footer>
-</body>
+<section class="band more" aria-labelledby="more">
+  <h2 id="more">{{m_h}}</h2>
+  <ul>
+    <li><a href="compare/">{{m1_h}}</a><p>{{m1}}</p></li>
+    <li><a href="linux/">{{m2_h}}</a><p>{{m2}}</p></li>
+    <li><a href="faq/">{{m3_h}}</a><p>{{m3}}</p></li>
+  </ul>
+</section>
+
+{{>footer}}</body>
 </html>
