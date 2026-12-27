@@ -28,7 +28,7 @@
   "w2_alt": "Animation auf Englisch: Ein gesprochener Satz wird zur lockeren Chatnachricht, zur förmlichen Mail und zum wörtlichen Codekommentar.",
   "w3_h": "Text per Stimme ändern", "w3": "Markiere einen Absatz und sag „mach das förmlicher“ oder „mach eine Liste daraus“. Er wird an Ort und Stelle umgeschrieben.",
   "w3_alt": "Animation auf Englisch: Ein lockerer Satz ist markiert, auf Zuruf ersetzt ihn ein förmlicher.",
-  "w_note": "<b>Unter Windows und Linux</b> nutzen die fertigen Pakete den Prozessor. Die Glättung beginnt dort mit Regeln: Füllwörter, Satzzeichen, Wörterbuch, Bausteine, gesprochene Befehle. Selbstkorrekturen, Ton und Ändern per Stimme brauchen das lokale Sprachmodell. Du kannst es einschalten; ohne Grafikkarte kostet es mehrere Sekunden je Diktat.",
+  "w_note": "<b>Unter Windows und Linux</b> nutzen die Pakete eine Grafikkarte ab 6 GB, wenn eine da ist, sonst den Prozessor. Auf dem Prozessor beginnt die Glättung mit Regeln: Füllwörter, Satzzeichen, Wörterbuch, Bausteine, gesprochene Befehle. Selbstkorrekturen, Ton und Ändern per Stimme brauchen das lokale Sprachmodell. Du kannst es einschalten; ohne Grafikkarte kostet es mehrere Sekunden je Diktat.",
   "n_h": "Was es nicht tut",
   "n1_h": "Keine Cloud.", "n1": "Das Netz wird nur für Modell-Downloads genutzt, die du startest, und für eine tägliche Update-Prüfung, die du abschalten kannst.",
   "n2_h": "Keine Telemetrie.", "n2": "Keine Nutzungsstatistik, keine Absturzberichte.",

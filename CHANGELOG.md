@@ -4,6 +4,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+### Added
+- Windows and Linux: the packages use a graphics card (Vulkan) for speech recognition and clean-up when there is one with 6 GB of memory or more, and the processor otherwise. It is the same package for every computer: Vulkan is not needed to start, software devices such as llvmpipe do not count, and the processor takes over when the card fails. New installations with a card start with Large v3 Turbo (onboarding recommends it there instead of Parakeet), clean-up with the language model and live text; saved settings stay as they are. `sayglyph doctor` shows what the models run on, and `SAYGLYPH_GPU=off` or `on` changes the decision. The speed on a graphics card has not been measured yet. See [Graphics card](docs/PLATFORMS.md#graphics-card).
+
 ### Security
 - Linux: a malformed message from another program of the same user can no longer cut the single-window check, showing a file in its folder and the Secret Service off from the desktop either (zbus 5.19.1, RUSTSEC-2026-0724).
 
@@ -15,7 +18,6 @@ Stage: stable on macOS, Windows and Linux; `sayglyph serve` and the Raycast exte
 - A second language with its own shortcut: choose the language in Settings → Language and hold the second shortcut to dictate in it, whatever the recognition language is. Command mode and hands-free work with both shortcuts. If Parakeet does not know the second language, an installed Whisper model recognises it. New setting `second_language`; an organisation that sets `Language` switches it off.
 - `sayglyph serve` (experimental): transcribes audio for other programs on the same computer, in the format of OpenAI's transcription API. Off unless you start it, on 127.0.0.1 only, with a key, not usable by web pages; no microphone, no insertion, no history ([Local server](docs/LOCAL-SERVER.md)). Organisations block it with the new policy key `AllowLocalServer`. New audit event `local_server_started`.
 - Raycast extension (experimental, macOS and Windows) in [`integrations/raycast`](integrations/raycast/README.md): clean up selected text, transcribe a file, search dictations, add a dictionary term. It runs the command line tool on the same computer; it is not in the Raycast Store yet.
-- Windows and Linux: the packages use a graphics card (Vulkan) for speech recognition and clean-up when there is one with 6 GB of memory or more, and the processor otherwise. It is the same package for every computer: Vulkan is not needed to start, software devices such as llvmpipe do not count, and the processor takes over when the card fails. New installations with a card start with Large v3 Turbo (onboarding recommends it there instead of Parakeet), clean-up with the language model and live text; saved settings stay as they are. `sayglyph doctor` shows what the models run on, and `SAYGLYPH_GPU=off` or `on` changes the decision. The speed on a graphics card has not been measured yet. See [Graphics card](docs/PLATFORMS.md#graphics-card).
 
 ### Changed
 - Windows and Linux: onboarding recommends the speech model Parakeet if it knows all your likely languages; otherwise Whisper Small as before. On the processor it is 3 to 10 times faster and about as accurate or better ([measurements](docs/research/2026-12-03-parakeet.md)). The download is larger (670 instead of 190 MB). Existing installations keep their model.

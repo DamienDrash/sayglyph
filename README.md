@@ -46,7 +46,7 @@ Legal, health, public sector, finance, engineering under NDA: Sayglyph gives peo
 
 It is just as free for one person on one laptop: no subscription, no account, no tracking.
 
-> **Status: stable, version 1.2.0.** On macOS everything below was tested by hand with a real microphone and by automated tests that drive the bundled app; the download is signed and notarized. Windows and Linux run the same app and the same tests in CI, but have seen less use on real desktops, and differ in one point that matters: their released builds use the processor, so **clean-up there starts with rules** (fillers, punctuation, dictionary, snippets, spoken commands) and the local language model is something you switch on ([why](docs/PLATFORMS.md#speed-on-the-processor)). Please [report](https://github.com/DamienDrash/sayglyph/issues) what you find.
+> **Status: stable, version 1.2.0.** On macOS everything below was tested by hand with a real microphone and by automated tests that drive the bundled app; the download is signed and notarized. Windows and Linux run the same app and the same tests in CI, but have seen less use on real desktops, and differ in one point that matters: without a graphics card of 6 GB or more they use the processor, so **clean-up there starts with rules** (fillers, punctuation, dictionary, snippets, spoken commands) and the local language model is something you switch on ([why](docs/PLATFORMS.md#speed-on-the-processor)). Please [report](https://github.com/DamienDrash/sayglyph/issues) what you find.
 
 ---
 
@@ -57,7 +57,7 @@ It is just as free for one person on one laptop: no subscription, no account, no
 ## How it works
 
 1. **Hold the key and speak.** Hold <kbd>fn</kbd> in any app. A small pill grows out of the notch and shows your voice level; it never takes the focus from the app you are in. Where the computer is fast enough, the pill previews the last words as you speak.
-2. **Let go.** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes on your device, then a local language model ([llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen3 4B) cleans up the text. On Windows and Linux, rules do the clean-up until you switch the model on.
+2. **Let go.** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) transcribes on your device, then a local language model ([llama.cpp](https://github.com/ggml-org/llama.cpp) with Qwen3 4B) cleans up the text. On Windows and Linux without a graphics card, rules do the clean-up until you switch the model on.
 3. **The text is at your cursor**, typically two to three seconds after you let go on an M-series Mac. Your clipboard is restored afterwards.
 
 Tap <kbd>fn</kbd> twice (or press <kbd>space</kbd> while holding) for hands-free, <kbd>esc</kbd> to cancel. Prefer another key? Pick right <kbd>⌥</kbd>, <kbd>⌘</kbd> or <kbd>⌃</kbd>, or record your own shortcut.
@@ -70,7 +70,7 @@ Tap <kbd>fn</kbd> twice (or press <kbd>space</kbd> while holding) for hands-free
 
 Fillers ("um", "uh", "äh") go, punctuation comes, and when you correct yourself mid-sentence only the correction stays. Your dictionary fixes names and terms Whisper gets wrong. Guards against rewording, translation and prompt injection fall back to rule-based clean-up, so the model edits your words but never answers them.
 
-Resolving self-corrections and changing the tone need the language model: on from the start on macOS, a switch in Settings on Windows and Linux, where it adds several seconds per dictation on the processor.
+Resolving self-corrections and changing the tone need the language model: on from the start on macOS and on Windows and Linux with a graphics card; otherwise a switch in Settings that adds several seconds per dictation on the processor.
 
 ### In the tone of the app you are in
 
@@ -110,7 +110,7 @@ Paid tiers, prices and features as the vendors published them on 2 December 2026
 ## What Sayglyph does
 
 - **Push to talk in every app**, hands-free mode, <kbd>esc</kbd> to cancel, accidental short presses ignored. Your own shortcut if you prefer; shortcuts the system uses itself are refused. A second shortcut for a second language.
-- **Recognition on the device**: Whisper large-v3-turbo on the GPU on macOS, Whisper Small on the processor on Windows and Linux, 99 languages; or NVIDIA Parakeet, a faster engine for 25 European languages, which onboarding recommends on Windows and Linux if it knows yours.
+- **Recognition on the device**: Whisper large-v3-turbo on the GPU on macOS and on a graphics card on Windows and Linux, Whisper Small on the processor, 99 languages; or NVIDIA Parakeet, a faster engine for 25 European languages, which onboarding recommends on Windows and Linux without a graphics card if it knows yours.
 - **Clean-up on the device**: by rules (fillers, punctuation, capitals, spoken commands such as "new paragraph") or with a local language model, which also applies self-corrections and the tone of the app. Or point it at an OpenAI-compatible server on your own computer (Ollama, LM Studio, llama-server; loopback only).
 - **Styles per app category**, a **dictionary** with "heard as" corrections that also proposes entries when you correct a word (macOS and Windows), **snippets** that expand spoken cues ("my address").
 - **Command mode** for selected text.
@@ -146,7 +146,7 @@ A menu bar app with guided set-up for the three macOS permissions (microphone, i
 | **Linux** Wayland | stable, less used so far | same packages | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd> through the desktop's GlobalShortcuts portal (the desktop asks once; change it in its keyboard settings) | a second portal shortcut |
 
 > [!NOTE]
-> **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. Speech recognition and the language model run on the processor on Windows and Linux; with a graphics card you can [build Sayglyph for Vulkan or CUDA](docs/PLATFORMS.md#gpu-builds) yourself, which is several times faster. Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
+> **Windows builds are not code-signed.** SmartScreen warns the first time you run the installer: click **More info**, check the file name, then **Run anyway**. Compare the file with `SHA256SUMS` from the release first. On Windows and Linux, speech recognition and the language model run on a [graphics card](docs/PLATFORMS.md#graphics-card) with 6 GB or more if there is one, otherwise on the processor. Per-app styles and blocked apps need to know the focused app, which Wayland does not tell. Everything that differs per system – permissions, tray, text insertion, policy – is in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
 
 ### Package managers
 

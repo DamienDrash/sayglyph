@@ -86,7 +86,7 @@ No. Sayglyph also has no meeting notes and no screen context.
 As a preview: the recording indicator shows the last words recognised so far, where the computer is fast enough (Settings → Dictation → *Live text*). The text is inserted into your app after you let go, from the full recognition.
 
 **Is the clean-up the same on Windows and Linux?**
-Not from the start. The released builds there run on the processor, where the language model takes several seconds per dictation, so clean-up starts with rules (level *Light*): fillers, punctuation, dictionary, snippets and spoken commands. Self-corrections, tone and command mode need the language model; download it under Models and set the clean-up level to *Full*. Details: [speed on the processor](PLATFORMS.md#speed-on-the-processor).
+With a [graphics card](PLATFORMS.md#graphics-card) of 6 GB or more, yes. Without one, not from the start: on the processor the language model takes several seconds per dictation, so clean-up starts with rules (level *Light*): fillers, punctuation, dictionary, snippets and spoken commands. Self-corrections, tone and command mode need the language model; download it under Models and set the clean-up level to *Full*. Details: [speed on the processor](PLATFORMS.md#speed-on-the-processor).
 
 ## For organisations
 
