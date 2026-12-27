@@ -29,8 +29,8 @@ lede: Hold a key, speak, let go, and the text is in your app. Recognition runs o
 <h2>How fast is it without a graphics card?</h2>
 <p>The released packages use the processor. For ten seconds of speech:</p>
 <ul>
-<li><b>Whisper Small</b>, the default: about two seconds on four cores, 99 languages.</li>
-<li><b>Parakeet TDT 0.6B v3</b>: two to five times faster, 25 European languages. Choose it under Models.</li>
+<li><b>Parakeet TDT 0.6B v3</b>: two to five times faster, 25 European languages. The first start recommends it if it knows yours.</li>
+<li><b>Whisper Small</b>, for all other languages: about two seconds on four cores, 99 languages.</li>
 <li><b>Whisper Large v3 Turbo</b>: the most accurate, but 10 to 20 seconds.</li>
 </ul>
 <p>Fillers, punctuation, your dictionary and snippets are handled by rules at once. The local language model for self-corrections and tone is optional and adds several seconds. For a graphics card you can <a href="{{repo}}/blob/main/docs/PLATFORMS.md#gpu-builds">build Sayglyph from source</a>.</p>
