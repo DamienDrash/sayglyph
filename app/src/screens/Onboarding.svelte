@@ -85,6 +85,12 @@
     if (!(await app.flush())) app.refreshModels();
   }
 
+  // The recommended speech model depends on the languages in use.
+  async function chooseLanguage(code: string) {
+    app.patch({ ui_language: code });
+    if (!(await app.flush())) app.refreshModels();
+  }
+
   async function download(m: ModelView) {
     app.progress = { ...app.progress, [m.id]: { done: 0, total: m.size } };
     const r = await attempt(() => api.downloadModel(m.id));
@@ -168,7 +174,7 @@
           </ul>
           <div class="langrow">
             <span class="label" id="ob-lang">{t("settings.language.ui")}</span>
-            <select aria-labelledby="ob-lang" value={app.settings?.ui_language ?? "system"} onchange={(e) => app.patch({ ui_language: (e.currentTarget as HTMLSelectElement).value })}>
+            <select aria-labelledby="ob-lang" value={app.settings?.ui_language ?? "system"} onchange={(e) => chooseLanguage((e.currentTarget as HTMLSelectElement).value)}>
               <option value="system">{t("settings.language.system")}</option>
               {#each LOCALES as l (l.code)}<option value={l.code} lang={l.code} dir={l.dir}>{l.name}</option>{/each}
             </select>

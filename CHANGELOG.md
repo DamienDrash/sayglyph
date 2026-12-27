@@ -9,6 +9,9 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 - `sayglyph serve` (experimental): transcribes audio for other programs on the same computer, in the format of OpenAI's transcription API. Off unless you start it, on 127.0.0.1 only, with a key, not usable by web pages; no microphone, no insertion, no history ([Local server](docs/LOCAL-SERVER.md)). Organisations block it with the new policy key `AllowLocalServer`. New audit event `local_server_started`.
 - Raycast extension (experimental, macOS and Windows) in [`integrations/raycast`](integrations/raycast/README.md): clean up selected text, transcribe a file, search dictations, add a dictionary term. It runs the command line tool on the same computer; it is not in the Raycast Store yet.
 
+### Changed
+- Windows and Linux: onboarding recommends the speech model Parakeet if it knows all your likely languages; otherwise Whisper Small as before. On the processor it is 3 to 10 times faster and about as accurate or better ([measurements](docs/research/2026-12-03-parakeet.md)). The download is larger (670 instead of 190 MB). Existing installations keep their model.
+
 ### Security
 - Temporary files of an audio conversion are in a folder only the user can read.
 
