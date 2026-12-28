@@ -1,6 +1,6 @@
 pkgbase = sayglyph-bin
 	pkgdesc = Local push-to-talk dictation with Whisper and a local language model
-	pkgver = 1.2.0
+	pkgver = 1.2.1
 	pkgrel = 1
 	url = https://github.com/DamienDrash/sayglyph
 	arch = x86_64
@@ -16,12 +16,12 @@ pkgbase = sayglyph-bin
 	optdepends = wtype: text insertion on Wayland
 	provides = sayglyph
 	conflicts = sayglyph
-	noextract = Sayglyph_1.2.0_amd64.deb
+	noextract = Sayglyph_1.2.1_amd64.deb
 	options = !strip
 	options = !debug
-	source = https://github.com/DamienDrash/sayglyph/releases/download/v1.2.0/Sayglyph_1.2.0_amd64.deb
-	source = LICENSE-MIT::https://github.com/DamienDrash/sayglyph/raw/v1.2.0/LICENSE-MIT
-	sha256sums = 7216e9c64b8e3e76c51470925d2fab4545de30159196326ddf287e2138bce884
+	source = https://github.com/DamienDrash/sayglyph/releases/download/v1.2.1/Sayglyph_1.2.1_amd64.deb
+	source = LICENSE-MIT::https://github.com/DamienDrash/sayglyph/raw/v1.2.1/LICENSE-MIT
+	sha256sums = 5c0f1ceed3ef4ab479af39da875471a9f8f31bf286e17fa0fc39a1e64bfcb7be
 	sha256sums = SKIP
 
 pkgname = sayglyph-bin
