@@ -4,8 +4,13 @@ All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangel
 
 ## Unreleased
 
+## Sayglyph v1.2.1 — 2026-12-28
+
+Stage: stable on macOS, Windows and Linux; `sayglyph serve` and the Raycast extension are experimental.
+
 ### Security
 - Linux: a malformed message from another program of the same user can no longer cut the single-window check, showing a file in its folder and the Secret Service off from the desktop either (zbus 5.19.1, RUSTSEC-2026-0724).
+- Linux: `field-offset` 0.3.8, a library used by the window toolkit, replaces a version its author withdrew because of a memory error.
 
 ## Sayglyph v1.2.0 — 2026-12-27
 
