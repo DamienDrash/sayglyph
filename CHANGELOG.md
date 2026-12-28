@@ -2,6 +2,11 @@
 
 All notable changes to Sayglyph. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org).
 
+## Unreleased
+
+### Security
+- Linux: a malformed message from another program of the same user can no longer cut the single-window check, showing a file in its folder and the Secret Service off from the desktop either (zbus 5.19.1, RUSTSEC-2026-0724).
+
 ## Sayglyph v1.2.0 — 2026-12-27
 
 Stage: stable on macOS, Windows and Linux; `sayglyph serve` and the Raycast extension are experimental.
