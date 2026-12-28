@@ -11,14 +11,11 @@
 
 [advisories]
 ignore = [
-  # zbus 5 (Linux only): a D-Bus message with an unknown header field ends the connection.
-  # Fixed only in zbus 6.9, which the global shortcuts and the portals (ashpd) use here. zbus 5
-  # remains through tauri-plugin-single-instance, tauri-plugin-opener and keyring 4, whose newest
-  # stable versions require it. These use the user's session bus: only programs of the same user
-  # can send such a message, and they could end Sayglyph anyway. What can fail until a restart is
-  # handing a second start to the running window, showing a file in its folder and access to the
-  # Secret Service; no data is disclosed. The entry covers every version of zbus, so keep zbus 6 at 6.9 or newer.
-  # Look again with every release, at the latest on 2027-03-01.
+  # zbus (Linux only): a D-Bus message with an unknown header field ended the connection.
+  # Fixed here: Cargo.lock has zbus 6.9.0 (ashpd) and 5.19.1 (tauri-plugin-single-instance,
+  # tauri-plugin-opener, keyring 4), whose changelog names this advisory. The advisory database
+  # does not list 5.19.1 as patched yet: https://github.com/rustsec/advisory-db/pull/3841.
+  # Remove this entry when it does. Until then keep zbus 5 at 5.19.1 and zbus 6 at 6.9 or newer.
   "RUSTSEC-2026-0724",
 ]
 informational_warnings = ["unmaintained", "unsound", "notice"]

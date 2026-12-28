@@ -1,12 +1,12 @@
 # OSV-Scanner configuration (https://google.github.io/osv-scanner/configuration/), also read by
-# the OpenSSF Scorecard "Vulnerabilities" check. Except for the first
-# entry none of these is a vulnerability: they are "unmaintained" or "unsound" notices, which
+# the OpenSSF Scorecard "Vulnerabilities" check. The first entry
+# is fixed in Cargo.lock; the others are no vulnerabilities: "unmaintained" or "unsound" notices, which
 # `cargo audit` still reports in each CI run. All are explained in .cargo/audit.toml. Keep both files in step; every entry expires and must be reviewed.
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0724"
-ignoreUntil = 2027-03-01
-reason = "zbus 5 via Tauri plugins and keyring (Linux, session bus only); fixed only in zbus 6.9, which our own code uses. See .cargo/audit.toml."
+ignoreUntil = 2027-01-31
+reason = "Fixed in Cargo.lock (zbus 5.19.1 and 6.9.0); the advisory does not list 5.19.1 as patched yet. See .cargo/audit.toml."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
