@@ -1,4 +1,4 @@
-<!-- translation-of: README.md blob: 63dbe1d025580b8115fee00b5070ea0651810b1a -->
+<!-- translation-of: README.md blob: 8eab1fd498ef82c7c5f763eb8062484774504628 -->
 <!-- 本文件是 README.md 的简体中文译文。两者不一致时以英文版为准。上一行记录了翻译所依据的英文版本（git blob）。翻译规则见 docs/TRANSLATIONS.md。 -->
 <p align="center">
   <img src="assets/banner.svg" width="100%" alt="Sayglyph：按住一个键、说话、松开，干净的文字就出现在任何 App 中。Whisper 和本地语言模型在你自己的电脑上运行。仅在本机运行，支持 99 种语言，加密的历史记录，MDM 策略，MCP 服务器。">
@@ -48,7 +48,7 @@
 
 对于一台笔记本上的个人用户，它同样免费：没有订阅，无需账户，没有跟踪。
 
-> **状态：稳定版，版本 1.2.0。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：它们的发布版本使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
+> **状态：稳定版，版本 1.2.0。** 在 macOS 上，下面介绍的一切都用真实麦克风手动测试过，也经过驱动打包后 App 的自动化测试；下载文件已签名并经过公证。Windows 和 Linux 运行同一个 App，并在 CI 中运行同样的测试，但在真实桌面上的使用较少，而且有一个重要的不同：没有 6 GB 或以上显存的显卡时，它们使用处理器（CPU），因此**那里的润色默认按规则进行**（语气词、标点、词典、文本片段、口述命令），本地语言模型需要你自己开启（[原因](docs/PLATFORMS.md#speed-on-the-processor)，英文）。欢迎[报告](https://github.com/DamienDrash/sayglyph/issues)你发现的问题。
 
 ---
 
@@ -60,7 +60,7 @@
 ## 工作原理
 
 1. **按住按键并说话。** 在任意 App 中按住 <kbd>fn</kbd>。一个小胶囊从刘海中伸出，显示你的音量；它绝不会抢走你所在 App 的焦点。在速度足够快的电脑上，胶囊会在你说话时预览最近的几个词。
-2. **松开。** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 在你的设备上转写，然后由本地语言模型（[llama.cpp](https://github.com/ggml-org/llama.cpp) 加 Qwen3 4B）润色文字。在 Windows 和 Linux 上，在你开启模型之前由规则完成润色。
+2. **松开。** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 在你的设备上转写，然后由本地语言模型（[llama.cpp](https://github.com/ggml-org/llama.cpp) 加 Qwen3 4B）润色文字。在没有显卡的 Windows 和 Linux 上，在你开启模型之前由规则完成润色。
 3. **文字出现在光标处**，在 M 系列 Mac 上通常是松开后两到三秒。剪贴板随后会被恢复。
 
 连按两下 <kbd>fn</kbd>（或在按住时按 <kbd>space</kbd>）进入免按住模式，按 <kbd>esc</kbd> 取消。想用别的键？可以选择右侧的 <kbd>⌥</kbd>、<kbd>⌘</kbd> 或 <kbd>⌃</kbd>，或者录制你自己的快捷键。
@@ -74,7 +74,7 @@
 
 语气词（"um"、"uh"、"äh"）被去掉，标点被补上；你在句中改口时，只保留更正后的内容。你的词典会修正 Whisper 识别错的名字和术语。防止改写原意、擅自翻译和提示注入的保护机制会在触发时退回到基于规则的润色，因此模型只编辑你的话，绝不回答你的话。
 
-处理口头更正和改变语气需要语言模型：在 macOS 上一开始就启用，在 Windows 和 Linux 上则是“设置”中的一个开关；在那里它在处理器上运行，每次听写会多花几秒钟。
+处理口头更正和改变语气需要语言模型：在 macOS 上以及在有显卡的 Windows 和 Linux 上一开始就启用；否则它是“设置”中的一个开关，在处理器上运行，每次听写会多花几秒钟。
 
 <a id="in-the-tone-of-the-app-you-are-in"></a>
 ### 按你所在 App 的语气
@@ -118,7 +118,7 @@
 ## Sayglyph 能做什么
 
 - **在每个 App 中按住说话**，免按住模式，<kbd>esc</kbd> 取消，意外的短按会被忽略。也可以用你自己的快捷键；系统自身使用的快捷键会被拒绝。还可以为第二种语言设置第二个快捷键。
-- **在设备上识别**：macOS 上为在 GPU 上运行的 Whisper large-v3-turbo，Windows 和 Linux 上为在处理器上运行的 Whisper Small，支持 99 种语言；也可以选用 NVIDIA Parakeet，一个更快的引擎，支持 25 种欧洲语言；在 Windows 和 Linux 上，如果它支持你的语言，首次设置时会推荐它。
+- **在设备上识别**：macOS 的 GPU 上以及 Windows 和 Linux 的显卡上为 Whisper large-v3-turbo，处理器上为 Whisper Small，支持 99 种语言；也可以选用 NVIDIA Parakeet，一个更快的引擎，支持 25 种欧洲语言；在没有显卡的 Windows 和 Linux 上，如果它支持你的语言，首次设置时会推荐它。
 - **在设备上润色**：按规则进行（语气词、标点、大小写，以及 "new paragraph"（另起一段）等口述命令），或使用本地语言模型，它还会处理口头更正并采用 App 的语气。也可以指向你自己电脑上的 OpenAI 兼容服务器（Ollama、LM Studio、llama-server；仅限 loopback）。
 - **按 App 类别设置风格**，带“听成”更正、并会在你改正某个词时建议新条目（macOS 和 Windows）的**词典**，以及能展开口述提示词（"my address"，我的地址）的**文本片段**。
 - 针对所选文本的**命令模式**。
@@ -156,7 +156,7 @@
 | **Linux** Wayland | 稳定，目前使用较少 | 同样的软件包 | 通过桌面的 GlobalShortcuts portal 使用 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Space</kbd>（桌面会询问一次；可在其键盘设置中更改） | 第二个 portal 快捷键 |
 
 > [!NOTE]
-> **Windows 版本没有代码签名。** 第一次运行安装程序时 SmartScreen 会发出警告：点击 **More info**（更多信息），核对文件名，然后点击 **Run anyway**（仍要运行）。请先用发布中的 `SHA256SUMS` 核对文件。在 Windows 和 Linux 上，语音识别和语言模型在处理器（CPU）上运行；如果有显卡，你可以自行[为 Vulkan 或 CUDA 构建 Sayglyph](docs/PLATFORMS.md#gpu-builds)（英文），速度会快好几倍。按 App 设置的风格和被禁止的 App 需要知道当前聚焦的 App，而 Wayland 不提供这一信息。各系统之间的所有差异（权限、托盘、文本插入、策略）见 **[docs/PLATFORMS.md](docs/PLATFORMS.md)**（英文）。
+> **Windows 版本没有代码签名。** 第一次运行安装程序时 SmartScreen 会发出警告：点击 **More info**（更多信息），核对文件名，然后点击 **Run anyway**（仍要运行）。请先用发布中的 `SHA256SUMS` 核对文件。在 Windows 和 Linux 上，如果有 6 GB 或以上显存的[显卡](docs/PLATFORMS.md#graphics-card)（英文），语音识别和语言模型在显卡上运行，否则在处理器（CPU）上运行。按 App 设置的风格和被禁止的 App 需要知道当前聚焦的 App，而 Wayland 不提供这一信息。各系统之间的所有差异（权限、托盘、文本插入、策略）见 **[docs/PLATFORMS.md](docs/PLATFORMS.md)**（英文）。
 
 <a id="package-managers"></a>
 ### 软件包管理器

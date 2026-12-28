@@ -28,7 +28,7 @@
   "w2_alt": "Animation: one spoken sentence becomes a casual chat message, a formal email and a verbatim code comment.",
   "w3_h": "Change text by voice", "w3": "Select a paragraph and say “make this more formal” or “turn this into bullet points”. It is rewritten in place.",
   "w3_alt": "Animation: a casual sentence is selected, the speaker says make this more formal, and a formal sentence replaces it.",
-  "w_note": "<b>On Windows and Linux</b> the released packages use the processor. Clean-up there starts with rules: fillers, punctuation, dictionary, snippets, spoken commands. Self-corrections, tone and changing text by voice need the local language model. You can switch it on; it adds several seconds per dictation without a graphics card.",
+  "w_note": "<b>On Windows and Linux</b> the packages use a graphics card with 6 GB or more if there is one, otherwise the processor. On the processor, clean-up starts with rules: fillers, punctuation, dictionary, snippets, spoken commands. Self-corrections, tone and changing text by voice need the local language model. You can switch it on; it adds several seconds per dictation without a graphics card.",
   "n_h": "What it does not do",
   "n1_h": "No cloud.", "n1": "The network is used for model downloads you start and a daily update check you can switch off.",
   "n2_h": "No telemetry.", "n2": "No usage statistics and no crash reports.",

@@ -76,6 +76,8 @@ pub struct ModelInfo {
     /// format of `sha256sum`), so one value still names the exact content.
     pub sha256: &'static str,
     pub license: &'static str,
+    /// For a build that decides about the GPU at run time, see
+    /// [`ModelInfo::for_device`].
     pub recommended: bool,
     /// Recognition languages (ISO 639-1) of a speech model that does not
     /// cover all of [`crate::lang::LANGUAGES`]; empty: all of them.
@@ -99,18 +101,18 @@ pub struct Mirror {
     pub revision: &'static str,
 }
 
-/// Builds that recognise speech on a GPU (see [`crate::stt::GPU_BUILD`]).
-const GPU: bool = crate::stt::GPU_BUILD;
+/// The speech model of a new installation with a GPU.
+pub const SPEECH_GPU: &str = "whisper-large-v3-turbo-q5";
+/// And on the processor alone, where Large v3 Turbo takes 10–20 s for 10 s
+/// of speech; Small (Q5) is about ten times faster. See
+/// docs/research/2026-12-02-latency.md.
+pub const SPEECH_CPU: &str = "whisper-small-q5";
 
-/// The speech model of a new installation. Large v3 Turbo with a GPU; on the
-/// processor alone it takes 10–20 s for 10 s of speech, so CPU-only builds
-/// (the released Windows and Linux builds) start with Small (Q5), about ten
-/// times faster. See docs/research/2026-12-02-latency.md.
-pub const DEFAULT_SPEECH: &str = if GPU {
-    "whisper-large-v3-turbo-q5"
-} else {
-    "whisper-small-q5"
-};
+/// The speech model of a new installation, with or without a GPU.
+pub fn default_speech(gpu: bool) -> &'static str {
+    if gpu { SPEECH_GPU } else { SPEECH_CPU }
+}
+
 pub const DEFAULT_LLM: &str = "qwen3-4b";
 pub const VAD: &str = "silero-vad-v5";
 /// The Parakeet model (see [`Engine::Parakeet`]).
@@ -146,7 +148,7 @@ pub const MODELS: &[ModelInfo] = &[
         size: 574_041_195,
         sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
         license: "MIT",
-        recommended: GPU,
+        recommended: crate::gpu::BUILT_IN,
         languages: &[],
         parts: &[],
         modelscope: Some(WHISPER_MODELSCOPE),
@@ -180,7 +182,7 @@ pub const MODELS: &[ModelInfo] = &[
         size: 190_085_487,
         sha256: "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb",
         license: "MIT",
-        recommended: !GPU,
+        recommended: !crate::gpu::BUILT_IN,
         languages: &[],
         parts: &[],
         modelscope: Some(WHISPER_MODELSCOPE),
@@ -531,6 +533,22 @@ impl Source {
 }
 
 impl ModelInfo {
+    /// The entry with `recommended` as it applies on this computer: which
+    /// speech model depends on whether there is a GPU.
+    pub fn for_device(&self) -> Self {
+        self.for_gpu(crate::gpu::available())
+    }
+
+    fn for_gpu(&self, gpu: bool) -> Self {
+        Self {
+            recommended: match self.kind {
+                Kind::Speech => self.id == default_speech(gpu),
+                _ => self.recommended,
+            },
+            ..*self
+        }
+    }
+
     /// Where the file comes from; for a model of several files, the
     /// pinned revision of its repository.
     pub fn url(&self) -> String {
@@ -1210,22 +1228,32 @@ mod tests {
                 m.kind == Kind::Speech
             );
         }
-        assert_eq!(find(DEFAULT_SPEECH).unwrap().kind, Kind::Speech);
-        assert!(find(DEFAULT_SPEECH).unwrap().recommended);
-        let recommended = |k| {
-            MODELS
-                .iter()
-                .filter(|m| m.kind == k && m.recommended)
-                .count()
-        };
-        assert_eq!(recommended(Kind::Speech), 1);
-        assert_eq!(recommended(Kind::Language), 1);
+        for gpu in [true, false] {
+            let recommended = |k| {
+                MODELS
+                    .iter()
+                    .map(|m| m.for_gpu(gpu))
+                    .filter(|m| m.kind == k && m.recommended)
+                    .map(|m| m.id)
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(recommended(Kind::Speech), [default_speech(gpu)]);
+            assert_eq!(recommended(Kind::Language), [DEFAULT_LLM]);
+            let speech = find(default_speech(gpu)).unwrap();
+            assert_eq!(speech.kind, Kind::Speech);
+            assert!(speech.supports_language("zh"));
+        }
+        // The catalogue itself says what holds without asking the drivers.
+        assert!(
+            find(default_speech(crate::gpu::BUILT_IN))
+                .unwrap()
+                .recommended
+        );
         assert_eq!(find(DEFAULT_LLM).unwrap().kind, Kind::Language);
         assert_eq!(find(VAD).unwrap().kind, Kind::Vad);
         let p = find(PARAKEET).unwrap();
         assert_eq!(p.engine, Engine::Parakeet);
         assert!(p.supports_language("de") && !p.supports_language("zh"));
-        assert!(find(DEFAULT_SPEECH).unwrap().supports_language("zh"));
         assert_eq!(p.available(), crate::stt::PARAKEET_BUILD);
         assert_eq!(p.files().len(), 4);
         assert_eq!(find(VAD).unwrap().files()[0].file, find(VAD).unwrap().file);

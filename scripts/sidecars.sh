@@ -6,7 +6,7 @@
 #   scripts/sidecars.sh --placeholder   empty files, enough for cargo check,
 #                                       clippy and tests of the app crate
 #
-# Extra cargo arguments (e.g. --features vulkan) go to the release build.
+# Extra cargo arguments (e.g. --features sayglyph/parakeet) go to the release build.
 # Runs on macOS, Linux and in Git Bash on Windows.
 set -euo pipefail
 cd "$(dirname "$0")/.."

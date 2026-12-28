@@ -114,6 +114,21 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
 
+      # ggml's Vulkan build nests a second CMake project. MSBuild's file tracker passes 260
+      # characters there, and without the tracker MSBuild runs the project's steps in the wrong
+      # order. Ninja has neither problem; the short folder keeps the compiler below the limit.
+      # `target` leads there, so every other path stays as it is.
+      - name: Ninja and a short build folder (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          ninja --version
+          short="${GITHUB_WORKSPACE:0:2}/t"
+          mkdir -p "$short"
+          MSYS_NO_PATHCONV=1 cmd /c "mklink /J target ${short/\//\\}"
+          echo "CARGO_TARGET_DIR=$short" >> "$GITHUB_ENV"
+          echo "CMAKE_GENERATOR=Ninja" >> "$GITHUB_ENV"
+
       - name: Build
         shell: bash
         run: |
@@ -125,10 +140,13 @@ jobs:
           # The Parakeet engine links sherpa-onnx's static libraries, pinned by SHA-256 in
           # scripts/sherpa-onnx.sh (reproducible-build.sh fetches its own copy the same way).
           scripts/sherpa-onnx.sh
-          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh --features sayglyph/parakeet; fi
+          # The Vulkan back end: used on computers with a graphics card, never needed to start
+          # (docs/PLATFORMS.md#graphics-card).
+          scripts/vulkan-sdk.sh
+          if [[ $RUNNER_OS == Linux ]]; then scripts/reproducible-build.sh --install; else scripts/sidecars.sh --features sayglyph/parakeet,sayglyph/vulkan,sayglyph-model-host/vulkan; fi
           cd app
           npm ci --no-audit --no-fund
-          CI=true npx tauri build --ci --features parakeet -- --locked
+          CI=true npx tauri build --ci --features parakeet,vulkan -- --locked
 
       - name: AppImage readable and executable for every user
         if: runner.os == 'Linux'

@@ -595,7 +595,7 @@ fn the_builtin_model_must_be_an_installed_language_model() {
     let msgs = [("user".to_string(), "hi".to_string())];
     for (model, expected) in [
         ("no-such-model", "unknown model"),
-        (models::DEFAULT_SPEECH, "not a language model"),
+        (models::SPEECH_CPU, "not a language model"),
         (models::DEFAULT_LLM, "not installed"),
     ] {
         let p = LlmProvider::Builtin {

@@ -1,0 +1,20 @@
+[package]
+name = "sayglyph-gpu"
+description = "Sayglyph: finds a usable graphics card and opens the Vulkan loader only then"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+# Compiles the Vulkan loader shim (src/loader.c) on Windows and Linux; needs scripts/vulkan-sdk.sh.
+vulkan = []
+
+[build-dependencies]
+cc = "1"

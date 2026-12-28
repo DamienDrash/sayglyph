@@ -8,7 +8,7 @@ What Sayglyph intends to do over the next twelve months (December 2026 to Decemb
 
 ## Next (within the year)
 
-- **Speed on Windows and Linux**: packages that use the graphics card, aiming for at most 2 seconds from releasing the key to text. Until then the released packages use the processor and clean up by rules; a [GPU build](PLATFORMS.md#gpu-builds) is do-it-yourself.
+- **Speed on Windows and Linux**: at most 2 seconds from releasing the key to text. The packages use a [graphics card](PLATFORMS.md#graphics-card) when there is one; next come measurements on real cards. Without one they use the processor and clean up by rules.
 - **Windows and Linux as well tried as macOS**: hand-tested on real desktops (X11, Wayland on GNOME and KDE) as users report back; Authenticode signing for Windows once it is funded.
 - **More interface languages** beyond the current twelve.
 - **More package managers and listings** (Homebrew, Scoop and MCP registries are in place, winget is in review; others as they come).

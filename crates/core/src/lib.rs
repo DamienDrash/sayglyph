@@ -10,6 +10,7 @@ pub mod audio;
 pub mod audit;
 pub mod context;
 pub mod engine;
+pub mod gpu;
 pub mod hints;
 pub mod hotkey;
 pub mod insert;
