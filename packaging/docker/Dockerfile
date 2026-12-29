@@ -13,7 +13,7 @@
 # There is no keychain in a container: the database key comes from SAYGLYPH_DB_KEY. The image
 # has a throwaway demo key and an empty data folder so automated checks can start the server;
 # for real use pass your own key and keep /data in a volume.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG VERSION=v1.2.1
 
