@@ -76,7 +76,7 @@
     "@raycast/api": "^2.18.1"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.9.0"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   }
 }
