@@ -31,7 +31,7 @@ whatlang = "0.18"
 semver = "1"
 # Parakeet speech engine (feature `parakeet`). Its native libraries come from
 # scripts/sherpa-onnx.sh, pinned by SHA-256 (see .cargo/config.toml).
-sherpa-onnx = { version = "=2.0.3", optional = true, default-features = false, features = ["static"] }
+sherpa-onnx = { version = "=2.0.4", optional = true, default-features = false, features = ["static"] }
 
 [features]
 # GPU back ends for speech recognition on Windows and Linux (macOS always
